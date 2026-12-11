@@ -17,7 +17,7 @@
 ### 古兰经
 
 - **阿拉伯语 Uthmani 原文**：Tanzil v1.1，114 章 / 6,236 节。逐字保留，无括号注释；不再默认附带马坚中文译本。
-- **DS V4 Pro 中文**：用户提供的 `DS V4 Pro .txt`，114 章 / 6,236 节，原样导入。
+- **DeepSeek Flash 2 中文**：用户提供的 `deepseek-flash-quran2.txt`，114 章 / 6,236 节，原样导入。
 - **DS V4 Pro English**：用户提供的 `DS V4 Pro-english.txt`，114 章 / 6,236 节，原样导入。
 
 三个古兰经版本独立阅读、检索、收藏和朗读，不自动并排显示。
@@ -59,7 +59,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-版本：`versionCode = 4`、`versionName = 0.4.0`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+版本：`versionCode = 5`、`versionName = 0.5.0`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ## iPhone / iOS
 
@@ -90,7 +90,7 @@ app/src/main/
     ui/theme/Theme.kt
 texts/                              可直接在 GitHub 阅读／下载的八个文本
 tools/build_library_db.py           从原始文本重建离线数据库
-tools/validate_library.py           逐节校验阿拉伯语及两份 DS 文本
+tools/validate_library.py           逐节校验阿拉伯语及两份中文／英文译本
 docs/                               隐私政策、商店素材和上架清单
 .sources/                           本地原始输入，不上传 GitHub
 signing/                            本地签名密钥和密码，不上传 GitHub
@@ -98,7 +98,7 @@ signing/                            本地签名密钥和密码，不上传 GitH
 
 ## 重建与验证
 
-`.sources/` 保留构建输入：五个 eBible VPL 文本、`tanzil.xml`、Tanzil 来源自带的章名信息，以及两份 DS 文件。注意：`sura_*.json` 仅提供辅助元数据，应用使用内置的中文意译章名和 Tanzil 阿拉伯文章名。
+`.sources/` 保留构建输入：五个 eBible VPL 文本、`tanzil.xml`、Tanzil 来源自带的章名信息、新的 `deepseek-flash-quran2.txt` 中文译本和 `DS V4 Pro-english.txt`。注意：`sura_*.json` 仅提供辅助元数据，应用使用内置的中文意译章名和 Tanzil 阿拉伯文章名。
 
 **不需要也不使用 `chinese_makin.sqlite`。** 旧的马坚译本和「阿拉伯文 + 马坚译本」对照版本已从新版移除。
 
@@ -110,8 +110,8 @@ python tools/validate_library.py .
 构建器验证 66 卷 / 1,189 章圣经、古兰经 114 章、每版 6,236 节、节号一一对应、阿拉伯语正文无括号，并生成可阅读的阿拉伯语文本。验证脚本还会：
 
 - 对 6,236 节阿拉伯语与 Tanzil XML 逐字比对；
-- 对两份 DS 译本的 12,472 节逐字比对；
-- 检查八版数据、无旧译本、无双语对照；
+- 对中文及英文译本的 12,472 节逐字比对；
+- 检查八版数据、无旧 DS V4 Pro 中文译本、无马坚旧译本、无双语对照；
 - 验证三种语言的全文检索索引；
 - 检查 SQLite 完整性。
 
@@ -124,9 +124,9 @@ python tools/validate_library.py .
 | KJV 1769 / ASV 1901 / WEB / YLT | 公有领域；KJV 在英国受永久皇家版权限制 |
 | 和合本 1919（简体，eBible `cmn-cu89s`） | eBible 标注公有领域 |
 | 古兰经阿拉伯语（Tanzil Uthmani v1.1） | CC BY 3.0；逐字复制、须署名并链接 tanzil.net |
-| DS V4 Pro 中文 / English | 项目所有者提供；来源及公开再分发许可未注明，见 `texts/README.md` |
+| DeepSeek Flash 2 中文 / DS V4 Pro English | 项目所有者提供；来源及公开再分发许可未注明，见 `texts/README.md` |
 
-经文内容的许可与应用代码相互独立。请在上架或公开传播 DS 文本前确认其来源及授权。
+经文内容的许可与应用代码相互独立。请在上架或公开传播这两份译本前确认其来源及授权。
 
 ## 发布前必须处理
 

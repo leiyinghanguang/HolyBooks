@@ -53,7 +53,7 @@ class EditionLanguageTest {
             .performScrollToNode(hasText("Quran / 古兰经"))
         compose.onNodeWithText("Quran / 古兰经").assertExists()
         compose.onNodeWithText("القرآن الكريم").assertExists()
-        compose.onNodeWithText("古兰经 · DS V4 Pro").assertExists()
+        compose.onNodeWithText("古兰经 · DeepSeek Flash 2").assertExists()
         compose.onNodeWithText("Quran · DS V4 Pro English").assertExists()
         compose.onNodeWithText("Public domain", substring = true).assertDoesNotExist()
         compose.onNodeWithText("公有领域", substring = true).assertDoesNotExist()
@@ -79,7 +79,7 @@ class EditionLanguageTest {
 
     @Test
     fun chineseQuranHasNoArabicChapterSubtitle() {
-        selectEdition("quran_ds_zh")
+        selectEdition("quran_deepseek_zh")
         compose.onAllNodesWithText("阅读").assertCountEquals(2)
         compose.onNodeWithText("开端章").assertExists()
         compose.onAllNodesWithText("开端章").assertCountEquals(1)

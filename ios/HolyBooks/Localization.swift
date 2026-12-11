@@ -15,7 +15,7 @@ enum LocaleStrings {
             "no_bookmarks": "还没有书签。阅读时点击经文即可收藏。", "listen_chapter": "朗读本章", "listen_verse": "朗读本节",
             "previous_chapter": "上一章", "next_chapter": "下一章", "bookmark": "书签", "remove_bookmark": "取消书签",
             "note": "笔记", "copy": "复制", "share": "分享", "save": "保存", "cancel": "取消", "close": "关闭",
-            "verses": "节", "about": "关于", "about_text": "阿拉伯语古兰经原文逐字取自 Tanzil Project（Uthmani v1.1，CC BY 3.0）。DS V4 Pro 中文和英文为独立版本。朗读使用设备系统语音，经文、书签和笔记均离线保存在设备上。"
+            "verses": "节", "about": "关于", "about_text": "阿拉伯语古兰经原文逐字取自 Tanzil Project（Uthmani v1.1，CC BY 3.0）。DeepSeek Flash 2 中文和 DS V4 Pro 英文为独立版本。朗读使用设备系统语音，经文、书签和笔记均离线保存在设备上。"
         ],
         "ar": [
             "choose_edition": "اختيار النسخة", "tab_read": "قراءة", "tab_search": "بحث", "tab_bookmarks": "العلامات",

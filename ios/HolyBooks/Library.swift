@@ -18,7 +18,7 @@ struct Edition: Identifiable, Hashable {
     var displayName: String {
         switch code {
         case "quran_ar": "القرآن الكريم"
-        case "quran_ds_zh": "古兰经 · DS V4 Pro"
+        case "quran_deepseek_zh": "古兰经 · DeepSeek Flash 2"
         case "quran_ds_en": "Quran · DS V4 Pro English"
         default: name
         }
@@ -26,7 +26,7 @@ struct Edition: Identifiable, Hashable {
     var badge: String {
         switch code {
         case "quran_ar": "العربية"
-        case "quran_ds_zh": "中文"
+        case "quran_deepseek_zh": "中文"
         case "quran_ds_en": "English"
         default: shortName
         }
@@ -100,7 +100,7 @@ final class ScriptureLibrary {
     ]
 
     private func copyBundledLibraryIfNeeded(to libraryURL: URL) throws {
-        let bundledVersion = 4
+        let bundledVersion = 5
         let installedVersion = UserDefaults.standard.integer(forKey: "libraryVersion")
         let valid = FileManager.default.fileExists(atPath: libraryURL.path) && installedVersion == bundledVersion
         if valid { return }

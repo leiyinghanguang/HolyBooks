@@ -22,7 +22,7 @@ All 66 books, 1,189 chapters, stored on your device. Switch editions at any time
 
 QURAN
 • The complete Arabic original (Tanzil Uthmani), reproduced verbatim
-• DS V4 Pro Chinese and DS V4 Pro English, provided by the project owner
+• DeepSeek Flash 2 Chinese and DS V4 Pro English, provided by the project owner
 • Three standalone editions, with independent reading, search and bookmarks
 • The Arabic basmala is displayed separately, never merged into another verse
 • No bracketed annotations are added to the Arabic text
@@ -54,11 +54,11 @@ PRIVATE BY DESIGN
 • Bookmarks and notes never leave your device
 
 SOURCES AND LICENCES
-Bible texts are public domain outside the United Kingdom; the KJV is under perpetual Crown rights in the UK. The Arabic Quran text is reproduced verbatim from the Tanzil Project (CC BY 3.0, tanzil.net). DS V4 Pro Chinese and English are supplied by the project owner; their origin and redistribution licences are not stated in the supplied files.
+Bible texts are public domain outside the United Kingdom; the KJV is under perpetual Crown rights in the UK. The Arabic Quran text is reproduced verbatim from the Tanzil Project (CC BY 3.0, tanzil.net). DeepSeek Flash 2 Chinese and DS V4 Pro English are supplied by the project owner; their origin and redistribution licences are not stated in the supplied files.
 
 ## What's new (first release)
 
 • Offline Bible with five editions
-• Quran with standalone Arabic, DS V4 Pro Chinese and DS V4 Pro English editions
+• Quran with standalone Arabic, DeepSeek Flash 2 Chinese and DS V4 Pro English editions
 • Offline text-to-speech using installed device voices
 • Full-text search, bookmarks and notes

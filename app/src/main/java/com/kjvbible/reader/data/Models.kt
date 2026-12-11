@@ -16,14 +16,14 @@ data class Edition(
 
     val displayName: String get() = when (code) {
         "quran_ar" -> "القرآن الكريم"
-        "quran_ds_zh" -> "古兰经 · DS V4 Pro"
+        "quran_deepseek_zh" -> "古兰经 · DeepSeek Flash 2"
         "quran_ds_en" -> "Quran · DS V4 Pro English"
         else -> name
     }
 
     val languageBadge: String get() = when (code) {
         "quran_ar" -> "العربية"
-        "quran_ds_zh" -> "中文"
+        "quran_deepseek_zh" -> "中文"
         "quran_ds_en" -> "English"
         else -> shortName
     }

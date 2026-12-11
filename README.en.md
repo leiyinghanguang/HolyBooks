@@ -17,7 +17,7 @@ An offline Android scripture reader built with Kotlin and Jetpack Compose. Five 
 ### Quran
 
 - **Arabic Uthmani original** — Tanzil v1.1; 114 surahs and 6,236 verses preserved verbatim, with no bracketed annotations added.
-- **DS V4 Pro Chinese** — 6,236 verses, imported exactly as supplied by the project owner.
+- **DeepSeek Flash 2 Chinese** — 6,236 verses, imported exactly as supplied by the project owner from `deepseek-flash-quran2.txt`.
 - **DS V4 Pro English** — 6,236 verses, imported exactly as supplied.
 
 Each Quran edition has its own reading interface, search index, bookmarks and speech language. The Chinese and English editions do not display Arabic chapter names. The Arabic edition uses an Arabic interface and right-to-left layout. The English edition uses English chapter names, not transliterated Arabic titles.
@@ -49,9 +49,9 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Current version: `0.4.0` (`versionCode = 4`); minimum Android 8.0 (API 26).
+Current version: `0.5.0` (`versionCode = 5`); minimum Android 8.0 (API 26).
 
-The project ships the offline library at `app/src/main/assets/library.db.bin`. It is roughly 20.3 MB compressed and 67.5 MB uncompressed. The original Arabic text is unchanged; the supplied DS files are retained verbatim.
+The project ships the offline library at `app/src/main/assets/library.db.bin`. It is roughly 20.3 MB compressed and 67.5 MB uncompressed. The original Arabic text is unchanged; the supplied Chinese and English translations are retained verbatim.
 
 ## iOS status
 
@@ -62,19 +62,19 @@ See [ios/README.md](ios/README.md) for build and signing instructions.
 
 ## Rebuild and validate
 
-Keep the original eBible files, `tanzil.xml`, auxiliary surah-name metadata, and the two DS files in the local `.sources/` directory:
+Keep the original eBible files, `tanzil.xml`, auxiliary surah-name metadata, `deepseek-flash-quran2.txt` and `DS V4 Pro-english.txt` in the local `.sources/` directory:
 
 ```powershell
 python tools/build_library_db.py .sources app/src/main/assets
 python tools/validate_library.py .
 ```
 
-The validator compares every Arabic verse with Tanzil, checks every verse of both DS editions against the supplied files, tests the three search indexes, and verifies SQLite integrity. No Ma Jian bilingual edition is used in the current app.
+The validator compares every Arabic verse with Tanzil, checks every verse of both supplied translations against the source files, tests the three search indexes, and verifies SQLite integrity. The old DS V4 Pro Chinese edition and the Ma Jian bilingual edition are not included.
 
 When regenerating content, update `ASSET_CONTENT_VERSION` in `BibleRepository.kt`. Bookmarks and notes are stored separately from the scripture database.
 
 ## Rights and release signing
 
-Bible and Arabic Quran source notices are listed in [texts/README.md](texts/README.md). The DS files were supplied by the project owner and do not state their origin or redistribution licence. Verify those rights before commercial or public distribution.
+Bible and Arabic Quran source notices are listed in [texts/README.md](texts/README.md). The supplied Chinese and English translation files do not state their origin or redistribution licence. Verify those rights before commercial or public distribution.
 
 Local signing keys and passwords under `signing/`, the original `.sources/` working directory, and generated packages are excluded from Git. Keep a secure backup of your release signing key. A replacement key cannot be used to update an already published app without following the store's key-recovery process.

@@ -17,7 +17,7 @@ def validate(root: Path) -> None:
     database = sqlite3.connect(":memory:")
     database.deserialize(gzip.decompress(asset.read_bytes()))
     assert database.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-    assert database.execute("PRAGMA user_version").fetchone()[0] == 4
+    assert database.execute("PRAGMA user_version").fetchone()[0] == 5
     assert database.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 180
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=1").fetchone()[0] == 66
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=2").fetchone()[0] == 114
@@ -27,10 +27,11 @@ def validate(root: Path) -> None:
         "SELECT id, code, primary_version_id, secondary_version_id FROM editions ORDER BY id"
     ).fetchall()
     assert [row[1] for row in editions] == [
-        "kjv", "asv", "web", "ylt", "cuv", "quran_ar", "quran_ds_zh", "quran_ds_en"
+        "kjv", "asv", "web", "ylt", "cuv", "quran_ar", "quran_deepseek_zh", "quran_ds_en"
     ]
     assert all(row[3] is None for row in editions), "Every edition must be single-language"
-    assert database.execute("SELECT COUNT(*) FROM versions WHERE code='quran_zh'").fetchone()[0] == 0
+    assert database.execute("SELECT COUNT(*) FROM versions WHERE code='quran_ds_zh'").fetchone()[0] == 0
+    assert database.execute("SELECT COUNT(*) FROM editions WHERE code='quran_ds_zh'").fetchone()[0] == 0
 
     for sura, ayah, text in database.execute(
         "SELECT book_id-1000, verse, text FROM verses WHERE version_id=6"
@@ -51,8 +52,8 @@ def validate(root: Path) -> None:
     }
     assert packaged_arabic == source_arabic, "Arabic text differs from Tanzil"
 
-    # Each DS verse must match byte-for-decoded-character, including punctuation.
-    for version_id, filename in [(7, "DS V4 Pro .txt"), (8, "DS V4 Pro-english.txt")]:
+    # Each supplied verse must match byte-for-decoded-character, including punctuation.
+    for version_id, filename in [(7, "deepseek-flash-quran2.txt"), (8, "DS V4 Pro-english.txt")]:
         source_rows = []
         for line in (sources / filename).read_text(encoding="utf-8-sig").splitlines():
             sura, ayah, text = line.split("\t", 2)
@@ -61,13 +62,13 @@ def validate(root: Path) -> None:
             "SELECT book_id-1000, verse, text FROM verses WHERE version_id=? ORDER BY book_id, verse",
             (version_id,),
         ).fetchall()
-        assert packaged_rows == source_rows, f"DS text differs: {filename}"
+        assert packaged_rows == source_rows, f"Translation differs: {filename}"
         assert len(source_rows) == 6236
         assert len(set((sura, ayah) for sura, ayah, _ in source_rows)) == 6236
 
-    # The readable resources preserve the supplied DS files exactly.
+    # The readable resources preserve the supplied translation files exactly.
     for filename, source in [
-        ("quran-ds-v4-pro-zh.txt", "DS V4 Pro .txt"),
+        ("quran-deepseek-flash-2-zh.txt", "deepseek-flash-quran2.txt"),
         ("quran-ds-v4-pro-en.txt", "DS V4 Pro-english.txt"),
     ]:
         assert hashlib.sha256((root / "texts" / filename).read_bytes()).digest() == hashlib.sha256(
@@ -88,7 +89,7 @@ def validate(root: Path) -> None:
     ).fetchall()
     print("Verse counts:", dict(counts))
     print("Arabic source: 6,236/6,236 verses match; no parentheses or brackets")
-    print("DS translations: 12,472/12,472 verses match the supplied files")
+    print("Supplied translations: 12,472/12,472 verses match the source files")
     print("Database integrity, eight editions, 66 Bible books, 114 surahs: PASS")
 
 

@@ -55,5 +55,5 @@
     <string name="speech_language_missing">设备未安装此语言的离线语音。请先在 Android 文字转语音设置中安装离线语音，再重试。</string>
     <string name="speech_engine_missing">设备朗读引擎不可用。请安装或启用支持离线的文字转语音引擎，再重试。</string>
 
-    <string name="about_text">圣经版本：钦定本 KJV（1769）、美国标准本 ASV（1901）、世界英语圣经 WEB、杨氏直译本 YLT、和合本（1919）。均为公有领域（KJV 在英国受永久皇家版权限制）。\n\n古兰经：阿拉伯原文逐字取自 Tanzil Project（Uthmani，v1.1，CC BY 3.0，https://tanzil.net）。原文没有括号注释，应用也不添加。DS V4 Pro 中文及 DS V4 Pro English 为项目所有者提供的独立译本，按提供的文本原样导入。译本表达经义，并非阿拉伯语原文。\n\n朗读由 Android 文字转语音引擎和设备已安装的离线语音完成，应用本身不下载音频。本应用无广告、无统计、不申请任何权限。书签与笔记只保存在你的设备上。</string>
+    <string name="about_text">圣经版本：钦定本 KJV（1769）、美国标准本 ASV（1901）、世界英语圣经 WEB、杨氏直译本 YLT、和合本（1919）。均为公有领域（KJV 在英国受永久皇家版权限制）。\n\n古兰经：阿拉伯原文逐字取自 Tanzil Project（Uthmani，v1.1，CC BY 3.0，https://tanzil.net）。原文没有括号注释，应用也不添加。DeepSeek Flash 2 中文及 DS V4 Pro English 为项目所有者提供的独立译本，按提供的文本原样导入。译本表达经义，并非阿拉伯语原文。\n\n朗读由 Android 文字转语音引擎和设备已安装的离线语音完成，应用本身不下载音频。本应用无广告、无统计、不申请任何权限。书签与笔记只保存在你的设备上。</string>
 </resources>

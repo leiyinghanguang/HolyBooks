@@ -31,7 +31,7 @@ The app does not knowingly collect any information from anyone, including childr
 
 Bible texts: King James Version (1769), American Standard Version (1901), World English Bible, Young's Literal Translation and the Chinese Union Version (1919). These are public domain outside the United Kingdom; the KJV is under perpetual Crown rights in the UK.
 
-Quran: the Arabic text is reproduced verbatim from the Tanzil Project (Uthmani, v1.1, CC BY 3.0, https://tanzil.net) and contains no added bracketed annotations. DS V4 Pro Chinese and DS V4 Pro English are standalone editions supplied by the project owner; the supplied texts are imported unchanged. Their origin and redistribution licences are not stated in the supplied files.
+Quran: the Arabic text is reproduced verbatim from the Tanzil Project (Uthmani, v1.1, CC BY 3.0, https://tanzil.net) and contains no added bracketed annotations. DeepSeek Flash 2 Chinese and DS V4 Pro English are standalone editions supplied by the project owner; the supplied texts are imported unchanged. Their origin and redistribution licences are not stated in the supplied files.
 
 ## Changes
 
