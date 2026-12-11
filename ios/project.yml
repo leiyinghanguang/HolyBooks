@@ -1,0 +1,30 @@
+name: HolyBooks
+options:
+  bundleIdPrefix: com.kjvbible
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+packages: {}
+targets:
+  HolyBooks:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: HolyBooks
+        excludes: ["Resources/**"]
+      - path: HolyBooks/Resources
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kjvbible.reader
+        INFOPLIST_FILE: HolyBooks/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: "5.9"
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_BITCODE: NO
+        CURRENT_PROJECT_VERSION: "4"
+        MARKETING_VERSION: "0.4.0"
+    scheme:
+      gatherCoverageData: false

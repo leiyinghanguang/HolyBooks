@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,12 +40,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kjvbible.reader.R
-import com.kjvbible.reader.data.Book
 import com.kjvbible.reader.data.Edition
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,6 +64,7 @@ fun HomeScreen(vm: BibleViewModel) {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(titleRes)) },
                 actions = {
+                    EditionLanguageIconButton(onClick = vm::openPicker)
                     IconButton(onClick = { showAbout = true }) {
                         Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.about))
                     }
@@ -132,7 +131,7 @@ private fun ReadTab(vm: BibleViewModel) {
     val newTestament = books.filter { it.collectionId == 1 && it.sort > 39 }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().testTag("bookList"),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -141,18 +140,18 @@ private fun ReadTab(vm: BibleViewModel) {
         }
 
         if (edition.isQuran) {
-            item(key = "quran") { SectionLabel(stringResource(R.string.quran_section)) }
+            item(key = "quran") { SectionLabel(stringResource(R.string.quran_collection)) }
             items(books, key = { "book-${it.id}" }) { book ->
-                BookRow(book, edition) { vm.openBook(book.id) }
+                BookRow(vm.bookName(book), book.verseCount, book.chapters, edition.isQuran) { vm.openBook(book.id) }
             }
         } else {
             item(key = "ot") { SectionLabel(stringResource(R.string.old_testament)) }
             items(oldTestament, key = { "book-${it.id}" }) { book ->
-                BookRow(book, edition) { vm.openBook(book.id) }
+                BookRow(vm.bookName(book), book.verseCount, book.chapters, edition.isQuran) { vm.openBook(book.id) }
             }
             item(key = "nt") { SectionLabel(stringResource(R.string.new_testament)) }
             items(newTestament, key = { "book-${it.id}" }) { book ->
-                BookRow(book, edition) { vm.openBook(book.id) }
+                BookRow(vm.bookName(book), book.verseCount, book.chapters, edition.isQuran) { vm.openBook(book.id) }
             }
         }
     }
@@ -168,29 +167,17 @@ private fun EditionCard(edition: Edition, onClick: () -> Unit) {
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = edition.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = edition.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
-                )
-            }
             Text(
-                text = stringResource(R.string.switch_edition),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                text = edition.displayName,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+            EditionLanguageButton(onClick = onClick)
         }
     }
 }
@@ -206,7 +193,7 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun BookRow(book: Book, edition: Edition, onClick: () -> Unit) {
+private fun BookRow(bookName: String, verseCount: Int, chapterCount: Int = 1, isQuran: Boolean = false, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -216,22 +203,15 @@ private fun BookRow(book: Book, edition: Edition, onClick: () -> Unit) {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = book.displayName(edition.language),
+                text = bookName,
                 style = MaterialTheme.typography.bodyLarge,
             )
-            if (edition.isQuran && edition.primaryVersionId != 6) {
-                Text(
-                    text = book.nameAr.orEmpty(),
-                    style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Rtl),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
         Text(
-            text = if (edition.isQuran) {
-                stringResource(R.string.ayah_count, book.verseCount)
+            text = if (isQuran) {
+                stringResource(R.string.ayah_count, verseCount)
             } else {
-                pluralStringResource(R.plurals.chapter_count, book.chapters, book.chapters)
+                pluralStringResource(R.plurals.chapter_count, chapterCount, chapterCount)
             },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -6,7 +6,6 @@ data class Edition(
     val collectionId: Int,
     val name: String,
     val shortName: String,
-    val subtitle: String,
     val language: String,
     val primaryVersionId: Int,
     val secondaryVersionId: Int?,
@@ -14,6 +13,20 @@ data class Edition(
 ) {
     val isQuran: Boolean get() = collectionId == 2
     val ttsLanguage: String get() = if (primaryVersionId == 6) "ar" else language
+
+    val displayName: String get() = when (code) {
+        "quran_ar" -> "القرآن الكريم"
+        "quran_ds_zh" -> "古兰经 · DS V4 Pro"
+        "quran_ds_en" -> "Quran · DS V4 Pro English"
+        else -> name
+    }
+
+    val languageBadge: String get() = when (code) {
+        "quran_ar" -> "العربية"
+        "quran_ds_zh" -> "中文"
+        "quran_ds_en" -> "English"
+        else -> shortName
+    }
 }
 
 data class Book(

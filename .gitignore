@@ -14,6 +14,12 @@ keystore.properties
 signing/
 *.apk
 *.aab
+*.ipa
+*.xcarchive/
+# The iOS resource is generated from the one shared compressed Android asset.
+ios/HolyBooks/Resources/library.db
+ios/HolyBooks.xcodeproj/
+ios/build/
 
 # Original inputs are kept locally; curated readable editions are in texts/.
 .sources/

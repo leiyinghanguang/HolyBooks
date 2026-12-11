@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">الكتاب المقدس والقرآن</string>
+    <string name="tab_read">قراءة</string>
+    <string name="tab_search">بحث</string>
+    <string name="tab_bookmarks">العلامات</string>
+    <string name="bible_section" translatable="false">الكتاب المقدس / Bible</string>
+    <string name="quran_section" translatable="false">القرآن الكريم / Quran</string>
+    <string name="quran_collection">القرآن الكريم</string>
+    <string name="old_testament">العهد القديم</string>
+    <string name="new_testament">العهد الجديد</string>
+    <plurals name="chapter_count">
+        <item quantity="zero">%1$d إصحاح</item>
+        <item quantity="one">%1$d إصحاح</item>
+        <item quantity="two">%1$d إصحاحان</item>
+        <item quantity="few">%1$d إصحاحات</item>
+        <item quantity="many">%1$d إصحاحًا</item>
+        <item quantity="other">%1$d إصحاح</item>
+    </plurals>
+    <string name="ayah_count">%1$d آيات</string>
+    <string name="chapter">سورة</string>
+    <string name="chapter_label">الإصحاح %1$d</string>
+    <string name="surah_number">السورة %1$d</string>
+    <string name="choose_edition">اختيار النسخة</string>
+    <string name="switch_edition">تغيير النسخة / اللغة</string>
+    <string name="switch_edition_hint">اختر النسخة ولغة الواجهة</string>
+    <string name="decrease_font">تصغير الخط</string>
+    <string name="increase_font">تكبير الخط</string>
+    <string name="search_hint">ابحث في النص…</string>
+    <string name="search_empty">اكتب كلمة أو عبارة للبحث في النسخة المختارة.</string>
+    <string name="search_in">البحث في %1$s</string>
+    <string name="no_results">لا توجد نتائج.</string>
+    <string name="no_bookmarks">لا توجد علامات.\nاضغط على آية أثناء القراءة لحفظها.</string>
+    <string name="bookmark">إضافة علامة</string>
+    <string name="remove_bookmark">إزالة العلامة</string>
+    <string name="note">ملاحظة</string>
+    <string name="note_hint">ملاحظتك (اختياري)</string>
+    <string name="copy">نسخ</string>
+    <string name="share">مشاركة</string>
+    <string name="delete">حذف</string>
+    <string name="save">حفظ</string>
+    <string name="cancel">إلغاء</string>
+    <string name="close">إغلاق</string>
+    <string name="previous_chapter">السورة السابقة</string>
+    <string name="next_chapter">السورة التالية</string>
+    <string name="about">حول التطبيق</string>
+    <string name="copied">تم النسخ</string>
+    <string name="back">رجوع</string>
+    <string name="now_reading">قراءة الآية %1$d</string>
+    <string name="listen_chapter">قراءة السورة</string>
+    <string name="listen_verse">قراءة الآية</string>
+    <string name="pause_speech">إيقاف مؤقت</string>
+    <string name="resume_speech">متابعة</string>
+    <string name="stop_speech">إيقاف</string>
+    <string name="speech_language_missing">لا يوجد صوت غير متصل مثبت لهذه اللغة. ثبّت صوتًا غير متصل في إعدادات تحويل النص إلى كلام، ثم حاول مرة أخرى.</string>
+    <string name="speech_engine_missing">محرك تحويل النص إلى كلام غير متاح. فعّل محركًا يدعم العمل دون اتصال، ثم حاول مرة أخرى.</string>
+    <string name="about_text">النص العربي للقرآن الكريم من مشروع Tanzil، مصحف عثماني، الإصدار 1.1، ترخيص CC BY 3.0، https://tanzil.net. النص محفوظ كما هو دون إضافة حواشٍ بين قوسين.\n\nيتوفر الكتاب المقدس بخمس نسخ، ويتوفر القرآن بالنص العربي وترجمتي DS V4 Pro الصينية والإنجليزية.\n\nتتم القراءة الصوتية بالأصوات غير المتصلة المثبتة على الجهاز. لا يطلب التطبيق أي أذونات، ولا يتضمن إعلانات أو تحليلات. تبقى العلامات والملاحظات على جهازك.</string>
+</resources>

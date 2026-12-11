@@ -151,14 +151,14 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                     title = {
                         Column {
                             Text(
-                                text = book?.displayName(edition?.language ?: "en").orEmpty(),
+                                text = book?.let(vm::bookName).orEmpty(),
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = if (edition?.primaryVersionId == 6) {
-                                    book?.nameAr.orEmpty()
+                                    stringResource(R.string.surah_number, book?.sort ?: 0)
                                 } else if (edition?.isQuran == true) {
                                     stringResource(R.string.ayah_count, book?.verseCount ?: 0)
                                 } else {

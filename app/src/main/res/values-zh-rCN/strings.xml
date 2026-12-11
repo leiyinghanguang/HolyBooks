@@ -6,8 +6,9 @@
     <string name="tab_search">搜索</string>
     <string name="tab_bookmarks">书签</string>
 
-    <string name="bible_section">圣经</string>
-    <string name="quran_section">古兰经</string>
+    <string name="bible_section" translatable="false">圣经 / Bible</string>
+    <string name="quran_section" translatable="false">古兰经 / Quran</string>
+    <string name="quran_collection">古兰经</string>
     <string name="old_testament">旧约</string>
     <string name="new_testament">新约</string>
     <plurals name="chapter_count">
@@ -16,10 +17,13 @@
     <string name="ayah_count">%1$d 节</string>
     <string name="chapter">第</string>
     <string name="chapter_label">第 %1$d 章</string>
+    <string name="surah_number">第 %1$d 章</string>
 
     <string name="choose_edition">选择版本</string>
-    <string name="switch_edition">切换</string>
-    <string name="edition_note">圣经：KJV、ASV、WEB、YLT、和合本（1919）。古兰经：阿拉伯语原文（Tanzil，CC BY 3.0）、DS V4 Pro 中文、DS V4 Pro English，均为独立版本。阿拉伯语经文保持原样，不添加括号注释。朗读使用设备已安装的离线语音。</string>
+    <string name="switch_edition">切换版本 / 语言</string>
+    <string name="switch_edition_hint">选择版本，同时切换界面语言</string>
+    <string name="decrease_font">减小字号</string>
+    <string name="increase_font">增大字号</string>
 
     <string name="search_hint">搜索经文…</string>
     <string name="search_empty">输入单词或短语，搜索当前选中的版本。</string>

@@ -1,5 +1,7 @@
 # 圣经与古兰经 · 离线朗读版
 
+**[English README](README.en.md)** · [经典经文文本](texts/) · [Android APK 下载](https://github.com/leiyinghanguang/KJVHolyBible/releases/latest)
+
 纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 3 个古兰经独立版本**，完全离线，无广告、无统计、无账号、不申请任何 Android 权限。
 
 ## 版本与资源
@@ -31,7 +33,10 @@
 - **设备离线朗读**：整章连续朗读、单节朗读、暂停／继续、停止
 - 书签、纯文本笔记、字号调节、日间／夜间主题
 - 点击经文可朗读、收藏、记笔记、复制、分享
-- 上一章／下一章；英文及简体中文界面
+- 上一章／下一章；英文、简体中文和阿拉伯语界面随版本切换，阿拉伯语为 RTL 布局
+- 主页使用「翻译」图标和明确的文字按钮切换版本／界面语言
+- 版本选择页的中英双语分组，阿拉伯语原版使用阿拉伯语标题，不显示版权／来源副标题或底部说明
+- 英文古兰经使用英文含义章名，中文版本不显示阿拉伯语副标题
 
 ### 离线朗读说明
 
@@ -54,7 +59,13 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-版本：`versionCode = 2`、`versionName = 0.2.0`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+版本：`versionCode = 4`、`versionName = 0.4.0`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+
+## iPhone / iOS
+
+[`ios/`](ios/) 提供原生 SwiftUI 工程，使用同一份经文库，支持搜索、书签、笔记和系统语音。详细构建及签名说明见 [`ios/README.md`](ios/README.md)（[English](ios/README.en.md)）。
+
+**当前不是可直接安装的 IPA。** Windows 无法运行 Xcode；可安装到 iPhone 的包需要 macOS/Xcode 构建和 Apple 签名，或通过 TestFlight 分发。模拟器 `.app` 和未签名 Archive 不能当作可安装 IPA。
 
 > Gradle wrapper 使用腾讯云镜像。在海外网络下，可改为 `https://services.gradle.org/distributions/gradle-8.14.3-bin.zip`。当前 Windows 项目路径含中文，已在 `gradle.properties` 设置 `android.overridePathCheck=true`；建议把项目复制到纯英文路径再构建。
 

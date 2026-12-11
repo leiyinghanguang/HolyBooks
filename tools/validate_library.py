@@ -17,7 +17,7 @@ def validate(root: Path) -> None:
     database = sqlite3.connect(":memory:")
     database.deserialize(gzip.decompress(asset.read_bytes()))
     assert database.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-    assert database.execute("PRAGMA user_version").fetchone()[0] == 3
+    assert database.execute("PRAGMA user_version").fetchone()[0] == 4
     assert database.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 180
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=1").fetchone()[0] == 66
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=2").fetchone()[0] == 114
@@ -80,7 +80,7 @@ def validate(root: Path) -> None:
             "WHERE v.version_id=? AND f.search_text MATCH ?", (version_id, query)
         ).fetchone()[0]
         assert count > 0, f"Search returned no results for version {version_id}"
-        print(f"Search {version_id} / {query}: {count} hits")
+        print(f"Search version {version_id}: {count} hits")
 
     counts = database.execute(
         "SELECT v.code, COUNT(s.id) FROM versions v LEFT JOIN verses s ON s.version_id=v.id "

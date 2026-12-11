@@ -24,9 +24,9 @@ android {
         applicationId = "com.kjvbible.reader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
-        resourceConfigurations += listOf("en", "zh-rCN")
+        versionCode = 4
+        versionName = "0.4.0"
+        resourceConfigurations += listOf("en", "zh-rCN", "ar")
     }
 
     signingConfigs {
@@ -63,6 +63,7 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.isReturnDefaultValues = true
     }
 
     packaging {
@@ -98,4 +99,14 @@ dependencies {
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16.1")
+    testImplementation("androidx.test:core:1.7.0")
+    testImplementation("androidx.test.ext:junit:1.3.0")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("androidx.activity:activity-compose:1.11.0")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    androidTestImplementation(platform(composeBom))
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }

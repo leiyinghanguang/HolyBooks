@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>method</key><string>ad-hoc</string>
+    <key>destination</key><string>export</string>
+    <key>DistributionBundleIdentifier</key><string>REPLACE_WITH_BUNDLE_ID</string>
+    <key>TeamIdentifier</key><string>REPLACE_WITH_TEAM_ID</string>
+    <key>SigningCertificate</key><string>REPLACE_WITH_CERTIFICATE_NAME</string>
+    <key>ProvisioningProfileName</key><string>REPLACE_WITH_PROVISIONING_PROFILE_NAME</string>
+    <key>stripSwiftSymbols</key><true/>
+</dict>
+</plist>

@@ -37,7 +37,7 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(book?.displayName(vm.activeEdition?.language ?: "en").orEmpty()) },
+                title = { Text(book?.let(vm::bookName).orEmpty()) },
                 navigationIcon = {
                     IconButton(onClick = { vm.back() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)

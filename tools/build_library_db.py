@@ -396,7 +396,7 @@ def build(src: str, out_dir: str) -> None:
         cur.execute(
             "INSERT INTO books (id, collection_id, name, name_zh, name_ar, abbrev, chapters, verse_count, sort) "
             "VALUES (?,?,?,?,?,?,?,?,?)",
-            (1000 + index, 2, en, QURAN_NAMES_ZH[index - 1], arabic_name, f"S{index}", 1, count, index),
+            (1000 + index, 2, f"Surah {index}", QURAN_NAMES_ZH[index - 1], arabic_name, f"S{index}", 1, count, index),
         )
         if index in bismillah:
             cur.execute(
@@ -442,16 +442,16 @@ def build(src: str, out_dir: str) -> None:
             (3, "web", 1, "World English Bible", "WEB", "Public domain", "en", 3, None, 3),
             (4, "ylt", 1, "Young's Literal Translation", "YLT", "1898 · Public domain", "en", 4, None, 4),
             (5, "cuv", 1, "和合本（简体）", "CUV", "1919 · 公有领域", "zh", 5, None, 5),
-            (6, "quran_ar", 2, "古兰经 · 阿拉伯语原文", "العربية", "Uthmani 原文 · 无括号 · 6,236 节", "ar", 6, None, 6),
-            (7, "quran_ds_zh", 2, "古兰经 · DS V4 Pro 中文", "DS 中文", "用户提供的中译本 · 6,236 节", "zh", 7, None, 7),
-            (8, "quran_ds_en", 2, "Quran · DS V4 Pro English", "DS EN", "User-provided English edition · 6,236 verses", "en", 8, None, 8),
+            (6, "quran_ar", 2, "القرآن الكريم", "العربية", "", "ar", 6, None, 6),
+            (7, "quran_ds_zh", 2, "古兰经 · DS V4 Pro", "中文", "", "zh", 7, None, 7),
+            (8, "quran_ds_en", 2, "Quran · DS V4 Pro", "English", "", "en", 8, None, 8),
         ],
     )
 
     cur.executemany(
         "INSERT INTO meta (key, value) VALUES (?,?)",
         [
-            ("content_version", "3"),
+            ("content_version", "4"),
             ("built_from", "eBible.org · Tanzil Project · user-provided DS V4 Pro editions"),
             ("quran_arabic", "Tanzil Quran Text (Uthmani) v1.1, CC BY 3.0, verbatim"),
             ("quran_chinese", "DS V4 Pro, supplied by the project owner, verbatim"),
@@ -461,7 +461,7 @@ def build(src: str, out_dir: str) -> None:
 
     db.commit()
     cur.execute("INSERT INTO verses_fts (verses_fts) VALUES ('rebuild')")
-    cur.execute("PRAGMA user_version = 3")
+    cur.execute("PRAGMA user_version = 4")
     db.commit()
     cur.execute("VACUUM")
     db.commit()

@@ -1,0 +1,80 @@
+# Bible & Quran — Offline Reader
+
+[简体中文说明](README.md) · [Readable scripture texts](texts/) · [Download Android APK](https://github.com/leiyinghanguang/KJVHolyBible/releases/latest)
+
+An offline Android scripture reader built with Kotlin and Jetpack Compose. Five Bible editions and three standalone Quran editions, with no ads, analytics, accounts, or Android permissions.
+
+## Editions
+
+### Bible
+
+- King James Version (KJV, 1769)
+- American Standard Version (ASV, 1901)
+- World English Bible (WEB)
+- Young's Literal Translation (YLT, 1898)
+- Chinese Union Version, Simplified (1919)
+
+### Quran
+
+- **Arabic Uthmani original** — Tanzil v1.1; 114 surahs and 6,236 verses preserved verbatim, with no bracketed annotations added.
+- **DS V4 Pro Chinese** — 6,236 verses, imported exactly as supplied by the project owner.
+- **DS V4 Pro English** — 6,236 verses, imported exactly as supplied.
+
+Each Quran edition has its own reading interface, search index, bookmarks and speech language. The Chinese and English editions do not display Arabic chapter names. The Arabic edition uses an Arabic interface and right-to-left layout. The English edition uses English chapter names, not transliterated Arabic titles.
+
+The **[texts directory](texts/)** contains all eight editions as readable UTF-8 text files. See [texts/README.md](texts/README.md) for formats, sources and rights notices.
+
+## Features
+
+- Edition-specific English, Simplified Chinese and Arabic interfaces
+- A clearly marked translate icon and edition/language switcher on the reading home screen
+- Bilingual section headings and native edition names, without copyright/source subtitles or footer text in the picker
+- Full-text search, including Chinese character search and Arabic normalization
+- Offline chapter and verse reading using installed Android text-to-speech voices
+- Pause, resume and stop controls
+- Bookmarks, notes, adjustable font size, light and dark themes
+- Copy and share individual verses
+- No Internet permission
+
+## Offline speech
+
+The app selects an installed **offline** voice matching the edition's language. A suitable English, Chinese or Arabic voice must already be available on the device. If no such voice is available, the app shows a clear message instead of silently using an online voice. Install or enable voices in the device's text-to-speech settings; menu names vary by manufacturer.
+
+## Android build
+
+Open this directory in Android Studio, or use JDK 17+ and Android SDK Platform 36:
+
+```powershell
+$env:ANDROID_HOME = "C:\path\to\Android\Sdk"
+.\gradlew.bat assembleDebug
+```
+
+Current version: `0.4.0` (`versionCode = 4`); minimum Android 8.0 (API 26).
+
+The project ships the offline library at `app/src/main/assets/library.db.bin`. It is roughly 20.3 MB compressed and 67.5 MB uncompressed. The original Arabic text is unchanged; the supplied DS files are retained verbatim.
+
+## iOS status
+
+The repository includes a native SwiftUI iPhone project under [`ios/`](ios/), sharing the same verified offline library, search, bookmarks and system speech. **An installable iOS IPA cannot be produced on Windows alone.** A macOS/Xcode build and appropriate Apple signing or TestFlight distribution are required. A simulator `.app` or unsigned archive is not an installable iPhone package.
+
+See [ios/README.md](ios/README.md) for build and signing instructions.
+
+
+## Rebuild and validate
+
+Keep the original eBible files, `tanzil.xml`, auxiliary surah-name metadata, and the two DS files in the local `.sources/` directory:
+
+```powershell
+python tools/build_library_db.py .sources app/src/main/assets
+python tools/validate_library.py .
+```
+
+The validator compares every Arabic verse with Tanzil, checks every verse of both DS editions against the supplied files, tests the three search indexes, and verifies SQLite integrity. No Ma Jian bilingual edition is used in the current app.
+
+When regenerating content, update `ASSET_CONTENT_VERSION` in `BibleRepository.kt`. Bookmarks and notes are stored separately from the scripture database.
+
+## Rights and release signing
+
+Bible and Arabic Quran source notices are listed in [texts/README.md](texts/README.md). The DS files were supplied by the project owner and do not state their origin or redistribution licence. Verify those rights before commercial or public distribution.
+
+Local signing keys and passwords under `signing/`, the original `.sources/` working directory, and generated packages are excluded from Git. Keep a secure backup of your release signing key. A replacement key cannot be used to update an already published app without following the store's key-recovery process.

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.kjvbible.reader.R
 import com.kjvbible.reader.data.BibleRepository
 import com.kjvbible.reader.data.Book
 import com.kjvbible.reader.data.Bookmark
@@ -43,6 +44,15 @@ data class ReaderUi(
 class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repo = BibleRepository(app)
+    private val application = app
+    fun surahName(book: Book): String {
+        if (activeEdition?.code != "quran_ds_en") return book.displayName(activeEdition?.language ?: "en")
+        return application.resources.getStringArray(R.array.surah_names_english).getOrElse(book.sort - 1) { book.name }
+    }
+
+    fun bookName(book: Book): String = if (book.collectionId == 2) surahName(book) else book.displayName(
+        activeEdition?.language ?: "en",
+    )
     val speaker = OfflineSpeaker(app)
     val speechState: StateFlow<SpeechState> = speaker.state
 
@@ -164,6 +174,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun back() {
         speaker.stop()
+        reader = null
         val previous = backStack.lastOrNull() ?: return
         backStack = backStack.dropLast(1)
         screen = previous
@@ -206,7 +217,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
         if (edition.isQuran) {
             val target = list.getOrNull(index + delta) ?: return null
-            return ChapterRef(target.id, 1, target.displayName(edition.language))
+            return ChapterRef(target.id, 1, bookName(target))
         }
 
         val adjacent = chapter + delta
@@ -239,14 +250,18 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun reference(bookId: Int, chapter: Int, verse: Int): String {
         val book = allBooks.firstOrNull { it.id == bookId } ?: return "?"
-        val name = book.displayName(activeEdition?.language ?: "en")
+        val name = bookName(book)
         return if (book.collectionId == 2) "$name ${book.sort}:$verse" else "$name $chapter:$verse"
     }
 
     fun referenceFor(bookmark: Bookmark): String {
         val book = allBooks.firstOrNull { it.id == bookmark.bookId } ?: return "?"
-        val editionLanguage = editionFor(bookmark.editionId)?.language ?: "en"
-        val name = book.displayName(editionLanguage)
+        val edition = editionFor(bookmark.editionId)
+        val name = if (edition?.code == "quran_ds_en") {
+            application.resources.getStringArray(R.array.surah_names_english).getOrElse(book.sort - 1) { book.name }
+        } else {
+            book.displayName(edition?.language ?: "en")
+        }
         return if (book.collectionId == 2) {
             "$name ${book.sort}:${bookmark.verse}"
         } else {

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="surah_names_english">
+        <item>The Opening</item><item>The Cow</item><item>The Family of Imran</item>
+        <item>Women</item><item>The Table Spread</item><item>Cattle</item><item>The Heights</item>
+        <item>The Spoils of War</item><item>Repentance</item><item>Jonah</item><item>Hud</item>
+        <item>Joseph</item><item>The Thunder</item><item>Abraham</item><item>The Rocky Tract</item>
+        <item>The Bee</item><item>The Night Journey</item><item>The Cave</item><item>Mary</item>
+        <item>Ta-Ha</item><item>The Prophets</item><item>The Pilgrimage</item><item>The Believers</item>
+        <item>The Light</item><item>The Criterion</item><item>The Poets</item><item>The Ants</item>
+        <item>The Stories</item><item>The Spider</item><item>The Romans</item><item>Luqman</item>
+        <item>The Prostration</item><item>The Combined Forces</item><item>Sheba</item><item>The Originator</item>
+        <item>Ya-Sin</item><item>Those Ranged in Ranks</item><item>Sad</item><item>The Groups</item>
+        <item>The Forgiver</item><item>Explained in Detail</item><item>Consultation</item><item>The Gold Adornments</item>
+        <item>The Smoke</item><item>The Kneeling</item><item>The Wind-Curved Sandhills</item><item>Muhammad</item>
+        <item>The Victory</item><item>The Rooms</item><item>Qaf</item><item>The Scattering Winds</item>
+        <item>The Mount</item><item>The Star</item><item>The Moon</item><item>The Most Merciful</item>
+        <item>The Inevitable</item><item>Iron</item><item>The Pleading Woman</item><item>The Exile</item>
+        <item>The Woman Tested</item><item>The Ranks</item><item>Friday</item><item>The Hypocrites</item>
+        <item>Mutual Disillusion</item><item>Divorce</item><item>The Prohibition</item><item>The Sovereignty</item>
+        <item>The Pen</item><item>The Reality</item><item>The Ascending Stairways</item><item>Noah</item>
+        <item>The Jinn</item><item>The Enshrouded One</item><item>The Cloaked One</item><item>The Resurrection</item>
+        <item>Man</item><item>The Emissaries</item><item>The Tidings</item><item>Those Who Drag Forth</item>
+        <item>He Frowned</item><item>The Overthrowing</item><item>The Cleaving</item><item>The Defrauders</item>
+        <item>The Splitting Open</item><item>The Mansions of the Stars</item><item>The Nightcomer</item>
+        <item>The Most High</item><item>The Overwhelming</item><item>The Dawn</item><item>The City</item>
+        <item>The Sun</item><item>The Night</item><item>The Morning Hours</item><item>The Relief</item>
+        <item>The Fig</item><item>The Clot</item><item>The Decree</item><item>The Clear Proof</item>
+        <item>The Earthquake</item><item>The Courser</item><item>The Calamity</item><item>Rivalry in Worldly Increase</item>
+        <item>The Declining Day</item><item>The Slanderer</item><item>The Elephant</item><item>Quraysh</item>
+        <item>Small Kindnesses</item><item>Abundance</item><item>The Disbelievers</item><item>Divine Support</item>
+        <item>The Palm Fiber</item><item>Sincerity</item><item>The Daybreak</item><item>Mankind</item>
+    </string-array>
+</resources>

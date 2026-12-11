@@ -51,7 +51,7 @@ class BibleRepository(private val context: Context) {
 
     suspend fun editions(): List<Edition> = io {
         content.rawQuery(
-            "SELECT id, code, collection_id, name, short_name, subtitle, language, " +
+            "SELECT id, code, collection_id, name, short_name, language, " +
                 "primary_version_id, secondary_version_id, sort FROM editions ORDER BY sort",
             null,
         ).use { c ->
@@ -64,11 +64,10 @@ class BibleRepository(private val context: Context) {
                             collectionId = c.getInt(2),
                             name = c.getString(3),
                             shortName = c.getString(4),
-                            subtitle = c.getString(5),
-                            language = c.getString(6),
-                            primaryVersionId = c.getInt(7),
-                            secondaryVersionId = if (c.isNull(8)) null else c.getInt(8),
-                            sort = c.getInt(9),
+                            language = c.getString(5),
+                            primaryVersionId = c.getInt(6),
+                            secondaryVersionId = if (c.isNull(7)) null else c.getInt(7),
+                            sort = c.getInt(8),
                         ),
                     )
                 }
@@ -358,7 +357,7 @@ class BibleRepository(private val context: Context) {
         const val PREFS = "reader_prefs"
         const val CONTENT_DB = "library.db"
         const val USER_DB = "user.db"
-        const val ASSET_CONTENT_VERSION = 3
+        const val ASSET_CONTENT_VERSION = 4
         const val MIN_CONTENT_BYTES = 40L * 1024 * 1024
         const val DEFAULT_FONT_SIZE = 18
 

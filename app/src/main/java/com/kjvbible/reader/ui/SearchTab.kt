@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kjvbible.reader.R
+import com.kjvbible.reader.data.Edition
 import com.kjvbible.reader.data.SearchHit
 import com.kjvbible.reader.ui.theme.ScriptureFont
 
@@ -56,7 +57,7 @@ fun SearchTab(vm: BibleViewModel) {
         )
 
         Text(
-            text = stringResource(R.string.search_in, edition?.name.orEmpty()),
+            text = stringResource(R.string.search_in, edition?.displayName.orEmpty()),
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -74,7 +75,7 @@ fun SearchTab(vm: BibleViewModel) {
 
                 else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
                     items(vm.results, key = { "${it.bookId}-${it.chapter}-${it.verse}" }) { hit ->
-                        SearchRow(hit, vm.query, edition?.language ?: "en") {
+                        SearchRow(hit, vm.query, edition) {
                             focusManager.clearFocus()
                             vm.openChapter(hit.bookId, hit.chapter, hit.verse)
                         }
@@ -86,8 +87,14 @@ fun SearchTab(vm: BibleViewModel) {
 }
 
 @Composable
-private fun SearchRow(hit: SearchHit, query: String, language: String, onClick: () -> Unit) {
-    val name = if (language == "zh") hit.bookNameZh ?: hit.bookName else hit.bookName
+private fun SearchRow(hit: SearchHit, query: String, edition: Edition?, onClick: () -> Unit) {
+    val names = if (edition?.code == "quran_ds_en") {
+        androidx.compose.ui.res.stringArrayResource(R.array.surah_names_english)
+    } else {
+        null
+    }
+    val name = names?.getOrNull(hit.bookId - 1001)
+        ?: if (edition?.language == "zh") hit.bookNameZh ?: hit.bookName else hit.bookName
     val reference = if (hit.bookId >= 1000) {
         "$name ${hit.bookId - 1000}:${hit.verse}"
     } else {

@@ -6,8 +6,9 @@
     <string name="tab_search">Search</string>
     <string name="tab_bookmarks">Bookmarks</string>
 
-    <string name="bible_section">Bible</string>
-    <string name="quran_section">Quran</string>
+    <string name="bible_section" translatable="false">Bible / 圣经</string>
+    <string name="quran_section" translatable="false">Quran / 古兰经</string>
+    <string name="quran_collection">Quran</string>
     <string name="old_testament">Old Testament</string>
     <string name="new_testament">New Testament</string>
     <plurals name="chapter_count">
@@ -17,10 +18,13 @@
     <string name="ayah_count">%1$d verses</string>
     <string name="chapter">Chapter</string>
     <string name="chapter_label">Chapter %1$d</string>
+    <string name="surah_number">Surah %1$d</string>
 
     <string name="choose_edition">Choose edition</string>
-    <string name="switch_edition">Change</string>
-    <string name="edition_note">Bible: KJV, ASV, WEB, YLT and the Chinese Union Version (1919). Quran: standalone Arabic original (Tanzil, CC BY 3.0), DS V4 Pro Chinese and DS V4 Pro English. Arabic source text is unchanged and contains no added bracketed annotations. Offline reading uses voices installed on your device.</string>
+    <string name="switch_edition">Change version / language</string>
+    <string name="switch_edition_hint">Choose a version and its interface language</string>
+    <string name="decrease_font">Decrease font size</string>
+    <string name="increase_font">Increase font size</string>
 
     <string name="search_hint">Search the text…</string>
     <string name="search_empty">Type a word or phrase to search the selected edition.</string>
@@ -52,5 +56,5 @@
     <string name="speech_language_missing">No installed offline voice is available for this language. Install an offline voice in Android text-to-speech settings, then try again.</string>
     <string name="speech_engine_missing">The device speech engine is unavailable. Install or enable an offline text-to-speech engine, then try again.</string>
 
-    <string name="about_text">Bible editions: King James Version (1769), American Standard Version (1901), World English Bible, Young\'s Literal Translation and the Chinese Union Version (和合本, 1919). All are public domain outside the United Kingdom; the KJV is under perpetual Crown rights in the UK.\n\nQuran: the Arabic text is reproduced verbatim from the Tanzil Project (Uthmani, v1.1, CC BY 3.0, https://tanzil.net). The original contains no bracketed annotations, and the app adds none. DS V4 Pro Chinese and DS V4 Pro English are standalone editions supplied by the project owner; the texts are imported unchanged. Translations convey meaning and are not the Arabic original.\n\nReading is handled by Android text-to-speech using offline voices installed on the device. No audio is downloaded by this app. The app has no ads or analytics and requests no permissions. Bookmarks and notes stay on your device.</string>
+    <string name="about_text">Bible editions: King James Version (1769), American Standard Version (1901), World English Bible, Young\'s Literal Translation and the Chinese Union Version (1919). All are public domain outside the United Kingdom; the KJV is under perpetual Crown rights in the UK.\n\nQuran: the Arabic text is reproduced verbatim from the Tanzil Project (Uthmani, v1.1, CC BY 3.0, https://tanzil.net). The original contains no bracketed annotations, and the app adds none. DS V4 Pro Chinese and DS V4 Pro English are imported unchanged. Translations convey meaning and are not the Arabic original.\n\nReading is handled by Android text-to-speech using offline voices installed on the device. No audio is downloaded by this app. The app has no ads or analytics and requests no permissions. Bookmarks and notes stay on your device.</string>
 </resources>
