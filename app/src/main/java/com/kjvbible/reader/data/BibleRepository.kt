@@ -357,7 +357,7 @@ class BibleRepository(private val context: Context) {
         const val PREFS = "reader_prefs"
         const val CONTENT_DB = "library.db"
         const val USER_DB = "user.db"
-        const val ASSET_CONTENT_VERSION = 5
+        const val ASSET_CONTENT_VERSION = 6
         const val MIN_CONTENT_BYTES = 40L * 1024 * 1024
         const val DEFAULT_FONT_SIZE = 18
 

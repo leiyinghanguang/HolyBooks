@@ -8,7 +8,7 @@ This directory contains a **native SwiftUI iPhone app**, sharing the Android scr
 
 **There is no installable IPA yet.** Windows cannot run Xcode, and the repository has no Apple signing credentials. A simulator `.app` or unsigned `.xcarchive` is not an installable iPhone package.
 
-Version **0.5.0 (build 5)**, iOS 16+, iPhone only. The English edition does not add Arabic Bismillah text; English surah names are meaning-based, not transliterations.
+Version **0.5.1 (build 6)**, iOS 16+, iPhone only. The English edition does not add Arabic Bismillah text; English surah names are meaning-based, not transliterations.
 
 ## Install from a Mac
 

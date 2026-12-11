@@ -49,7 +49,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Current version: `0.5.0` (`versionCode = 5`); minimum Android 8.0 (API 26).
+Current version: `0.5.1` (`versionCode = 6`); minimum Android 8.0 (API 26).
 
 The project ships the offline library at `app/src/main/assets/library.db.bin`. It is roughly 20.3 MB compressed and 67.5 MB uncompressed. The original Arabic text is unchanged; the supplied Chinese and English translations are retained verbatim.
 

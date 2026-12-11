@@ -24,7 +24,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1"
         ENABLE_BITCODE: NO
-        CURRENT_PROJECT_VERSION: "5"
-        MARKETING_VERSION: "0.5.0"
+        CURRENT_PROJECT_VERSION: "6"
+        MARKETING_VERSION: "0.5.1"
     scheme:
       gatherCoverageData: false

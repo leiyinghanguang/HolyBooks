@@ -100,7 +100,7 @@ final class ScriptureLibrary {
     ]
 
     private func copyBundledLibraryIfNeeded(to libraryURL: URL) throws {
-        let bundledVersion = 5
+        let bundledVersion = 6
         let installedVersion = UserDefaults.standard.integer(forKey: "libraryVersion")
         let valid = FileManager.default.fileExists(atPath: libraryURL.path) && installedVersion == bundledVersion
         if valid { return }

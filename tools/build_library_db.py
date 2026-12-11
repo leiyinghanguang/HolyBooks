@@ -451,7 +451,7 @@ def build(src: str, out_dir: str) -> None:
     cur.executemany(
         "INSERT INTO meta (key, value) VALUES (?,?)",
         [
-            ("content_version", "5"),
+            ("content_version", "6"),
             ("built_from", "eBible.org · Tanzil Project · deepseek-flash-quran2.txt · DS V4 Pro-english.txt"),
             ("quran_arabic", "Tanzil Quran Text (Uthmani) v1.1, CC BY 3.0, verbatim"),
             ("quran_chinese", "deepseek-flash-quran2.txt, supplied by the project owner, verbatim"),
@@ -461,7 +461,7 @@ def build(src: str, out_dir: str) -> None:
 
     db.commit()
     cur.execute("INSERT INTO verses_fts (verses_fts) VALUES ('rebuild')")
-    cur.execute("PRAGMA user_version = 5")
+    cur.execute("PRAGMA user_version = 6")
     db.commit()
     cur.execute("VACUUM")
     db.commit()

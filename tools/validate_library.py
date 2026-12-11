@@ -17,7 +17,7 @@ def validate(root: Path) -> None:
     database = sqlite3.connect(":memory:")
     database.deserialize(gzip.decompress(asset.read_bytes()))
     assert database.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-    assert database.execute("PRAGMA user_version").fetchone()[0] == 5
+    assert database.execute("PRAGMA user_version").fetchone()[0] == 6
     assert database.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 180
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=1").fetchone()[0] == 66
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=2").fetchone()[0] == 114
@@ -65,6 +65,12 @@ def validate(root: Path) -> None:
         assert packaged_rows == source_rows, f"Translation differs: {filename}"
         assert len(source_rows) == 6236
         assert len(set((sura, ayah) for sura, ayah, _ in source_rows)) == 6236
+
+    corrected_verse = database.execute(
+        "SELECT text FROM verses WHERE version_id=7 AND book_id=1002 AND verse=30"
+    ).fetchone()[0]
+    assert "并尊你为圣" in corrected_verse
+    assert "并尊崇你" not in corrected_verse
 
     # The readable resources preserve the supplied translation files exactly.
     for filename, source in [
