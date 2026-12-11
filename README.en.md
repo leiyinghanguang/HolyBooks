@@ -1,6 +1,6 @@
-# Bible & Quran — Offline Reader
+# Holy Books — Offline Bible & Quran Reader
 
-[简体中文说明](README.md) · [Readable scripture texts](texts/) · [Download Android APK](https://github.com/leiyinghanguang/KJVHolyBible/releases/latest)
+[简体中文说明](README.md) · [Readable scripture texts](texts/) · [Download Android APK](https://github.com/leiyinghanguang/HolyBooks/releases/latest)
 
 An offline Android scripture reader built with Kotlin and Jetpack Compose. Five Bible editions and three standalone Quran editions, with no ads, analytics, accounts, or Android permissions.
 

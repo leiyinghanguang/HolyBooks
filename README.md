@@ -1,6 +1,6 @@
-# 圣经与古兰经 · 离线朗读版
+# Holy Books · 圣经与古兰经离线朗读版
 
-**[English README](README.en.md)** · [经典经文文本](texts/) · [Android APK 下载](https://github.com/leiyinghanguang/KJVHolyBible/releases/latest)
+**[English README](README.en.md)** · [经典经文文本](texts/) · [Android APK 下载](https://github.com/leiyinghanguang/HolyBooks/releases/latest)
 
 纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 3 个古兰经独立版本**，完全离线，无广告、无统计、无账号、不申请任何 Android 权限。
 
@@ -24,7 +24,7 @@
 
 **[在 GitHub 直接查看经典经文文本](texts/)**，包括 KJV、ASV、WEB、YLT、和合本及三种古兰经文本。格式、来源和权利说明见 **[texts/README.md](texts/README.md)**。
 
-**[下载已签名的 Android APK](https://github.com/leiyinghanguang/KJVHolyBible/releases/latest)**（Android 8.0+）。
+**[下载已签名的 Android APK](https://github.com/leiyinghanguang/HolyBooks/releases/latest)**（Android 8.0+）。
 
 ## 功能
 

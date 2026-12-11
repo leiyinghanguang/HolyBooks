@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "KJVHolyBible"
+rootProject.name = "HolyBooks"
 include(":app")
