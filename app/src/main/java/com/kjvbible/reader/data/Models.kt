@@ -1,0 +1,71 @@
+package com.kjvbible.reader.data
+
+data class Edition(
+    val id: Int,
+    val code: String,
+    val collectionId: Int,
+    val name: String,
+    val shortName: String,
+    val subtitle: String,
+    val language: String,
+    val primaryVersionId: Int,
+    val secondaryVersionId: Int?,
+    val sort: Int,
+) {
+    val isQuran: Boolean get() = collectionId == 2
+    val ttsLanguage: String get() = if (primaryVersionId == 6) "ar" else language
+}
+
+data class Book(
+    val id: Int,
+    val collectionId: Int,
+    val name: String,
+    val nameZh: String?,
+    val nameAr: String?,
+    val abbrev: String,
+    val chapters: Int,
+    val verseCount: Int,
+    val sort: Int,
+) {
+    fun displayName(language: String): String = when {
+        language == "ar" && !nameAr.isNullOrBlank() -> nameAr
+        language == "zh" && !nameZh.isNullOrBlank() -> nameZh
+        else -> name
+    }
+}
+
+data class Verse(
+    val bookId: Int,
+    val chapter: Int,
+    val verse: Int,
+    val text: String,
+    val paragraphStart: Boolean,
+)
+
+data class SearchHit(
+    val bookId: Int,
+    val bookName: String,
+    val bookNameZh: String?,
+    val chapter: Int,
+    val verse: Int,
+    val text: String,
+    val arabic: String? = null,
+)
+
+data class Bookmark(
+    val id: Long,
+    val editionId: Int,
+    val bookId: Int,
+    val chapter: Int,
+    val verse: Int,
+    val text: String,
+    val secondaryText: String?,
+    val note: String?,
+    val createdAt: Long,
+)
+
+data class ChapterRef(
+    val bookId: Int,
+    val chapter: Int,
+    val label: String,
+)

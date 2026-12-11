@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bible &amp; Quran</string>
+
+    <string name="tab_read">Read</string>
+    <string name="tab_search">Search</string>
+    <string name="tab_bookmarks">Bookmarks</string>
+
+    <string name="bible_section">Bible</string>
+    <string name="quran_section">Quran</string>
+    <string name="old_testament">Old Testament</string>
+    <string name="new_testament">New Testament</string>
+    <plurals name="chapter_count">
+        <item quantity="one">%1$d chapter</item>
+        <item quantity="other">%1$d chapters</item>
+    </plurals>
+    <string name="ayah_count">%1$d verses</string>
+    <string name="chapter">Chapter</string>
+    <string name="chapter_label">Chapter %1$d</string>
+
+    <string name="choose_edition">Choose edition</string>
+    <string name="switch_edition">Change</string>
+    <string name="edition_note">Bible: KJV, ASV, WEB, YLT and the Chinese Union Version (1919). Quran: standalone Arabic original (Tanzil, CC BY 3.0), DS V4 Pro Chinese and DS V4 Pro English. Arabic source text is unchanged and contains no added bracketed annotations. Offline reading uses voices installed on your device.</string>
+
+    <string name="search_hint">Search the text…</string>
+    <string name="search_empty">Type a word or phrase to search the selected edition.</string>
+    <string name="search_in">Searching in %1$s</string>
+    <string name="no_results">Nothing found.</string>
+    <string name="no_bookmarks">No bookmarks yet.\nTap a verse while reading to save it.</string>
+
+    <string name="bookmark">Bookmark</string>
+    <string name="remove_bookmark">Remove bookmark</string>
+    <string name="note">Note</string>
+    <string name="note_hint">Your note (optional)</string>
+    <string name="copy">Copy</string>
+    <string name="share">Share</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="previous_chapter">Previous</string>
+    <string name="next_chapter">Next</string>
+    <string name="about">About</string>
+    <string name="copied">Copied</string>
+    <string name="back">Back</string>
+    <string name="now_reading">Now reading verse %1$d</string>
+    <string name="listen_chapter">Read chapter</string>
+    <string name="listen_verse">Read verse</string>
+    <string name="pause_speech">Pause</string>
+    <string name="resume_speech">Resume</string>
+    <string name="stop_speech">Stop</string>
+    <string name="speech_language_missing">No installed offline voice is available for this language. Install an offline voice in Android text-to-speech settings, then try again.</string>
+    <string name="speech_engine_missing">The device speech engine is unavailable. Install or enable an offline text-to-speech engine, then try again.</string>
+
+    <string name="about_text">Bible editions: King James Version (1769), American Standard Version (1901), World English Bible, Young\'s Literal Translation and the Chinese Union Version (和合本, 1919). All are public domain outside the United Kingdom; the KJV is under perpetual Crown rights in the UK.\n\nQuran: the Arabic text is reproduced verbatim from the Tanzil Project (Uthmani, v1.1, CC BY 3.0, https://tanzil.net). The original contains no bracketed annotations, and the app adds none. DS V4 Pro Chinese and DS V4 Pro English are standalone editions supplied by the project owner; the texts are imported unchanged. Translations convey meaning and are not the Arabic original.\n\nReading is handled by Android text-to-speech using offline voices installed on the device. No audio is downloaded by this app. The app has no ads or analytics and requests no permissions. Bookmarks and notes stay on your device.</string>
+</resources>

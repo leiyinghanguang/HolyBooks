@@ -1,0 +1,21 @@
+*.iml
+.gradle/
+.kotlin/
+local.properties
+.idea/
+.DS_Store
+build/
+captures/
+.externalNativeBuild
+.cxx
+*.keystore
+*.jks
+keystore.properties
+signing/
+*.apk
+*.aab
+
+# Original inputs are kept locally; curated readable editions are in texts/.
+.sources/
+app/src/main/assets/texts/
+docs/quran_translation_workbook.txt

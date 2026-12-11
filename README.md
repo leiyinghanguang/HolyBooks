@@ -1,0 +1,137 @@
+# 圣经与古兰经 · 离线朗读版
+
+纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 3 个古兰经独立版本**，完全离线，无广告、无统计、无账号、不申请任何 Android 权限。
+
+## 版本与资源
+
+### 圣经
+
+- King James Version (KJV, 1769)
+- American Standard Version (ASV, 1901)
+- World English Bible (WEB)
+- Young's Literal Translation (YLT, 1898)
+- 和合本简体 (1919)
+
+### 古兰经
+
+- **阿拉伯语 Uthmani 原文**：Tanzil v1.1，114 章 / 6,236 节。逐字保留，无括号注释；不再默认附带马坚中文译本。
+- **DS V4 Pro 中文**：用户提供的 `DS V4 Pro .txt`，114 章 / 6,236 节，原样导入。
+- **DS V4 Pro English**：用户提供的 `DS V4 Pro-english.txt`，114 章 / 6,236 节，原样导入。
+
+三个古兰经版本独立阅读、检索、收藏和朗读，不自动并排显示。
+
+**[在 GitHub 直接查看经典经文文本](texts/)**，包括 KJV、ASV、WEB、YLT、和合本及三种古兰经文本。格式、来源和权利说明见 **[texts/README.md](texts/README.md)**。
+
+**[下载已签名的 Android APK](https://github.com/leiyinghanguang/KJVHolyBible/releases/latest)**（Android 8.0+）。
+
+## 功能
+
+- 首次启动选择版本，阅读时可随时切换
+- 英文、中文逐字及阿拉伯语全文检索；阿拉伯语检索忽略变音符号与 alef 变体
+- **设备离线朗读**：整章连续朗读、单节朗读、暂停／继续、停止
+- 书签、纯文本笔记、字号调节、日间／夜间主题
+- 点击经文可朗读、收藏、记笔记、复制、分享
+- 上一章／下一章；英文及简体中文界面
+
+### 离线朗读说明
+
+朗读由 Android 本机 `TextToSpeech` 引擎和设备上**已安装的离线语音**完成。应用不联网、不下载音频，也不要求登录。首次在应用中点击「朗读本章」；点击某节后可选择「朗读本节」。
+
+- 英文、中文能否朗读，取决于设备是否安装对应离线语音。
+- 阿拉伯语需要设备已安装阿拉伯语离线语音；普通手机可能只有英文或中文。
+- 若缺少语音，应用会明确提示；不会悄悄改用在线语音。
+- 请在设备的 **系统设置 → 文字转语音（TTS）** 中安装或启用对应离线语音。不同厂商菜单名称略有差异。
+
+## 构建与安装
+
+**Android Studio**：打开本目录，等待 Gradle 同步后运行 `app`。
+
+**命令行**（JDK 17+，Android SDK Platform 36）：
+
+```powershell
+$env:ANDROID_HOME = "C:\path\to\Android\Sdk"
+.\gradlew.bat assembleDebug
+# 产物：app\build\outputs\apk\debug\app-debug.apk
+```
+
+版本：`versionCode = 2`、`versionName = 0.2.0`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+
+> Gradle wrapper 使用腾讯云镜像。在海外网络下，可改为 `https://services.gradle.org/distributions/gradle-8.14.3-bin.zip`。当前 Windows 项目路径含中文，已在 `gradle.properties` 设置 `android.overridePathCheck=true`；建议把项目复制到纯英文路径再构建。
+
+## 项目结构
+
+```text
+app/src/main/
+  assets/library.db.bin              压缩离线经文库（约 20.3 MB，解压约 67.5 MB）
+  java/com/kjvbible/reader/
+    MainActivity.kt
+    data/BibleRepository.kt          只读经文库 + 书签／笔记数据库
+    data/Models.kt
+    tts/OfflineSpeaker.kt            本机离线 TTS、连续朗读、暂停／继续
+    ui/BibleViewModel.kt             版本、导航、阅读、搜索、朗读状态
+    ui/EditionPickerScreen.kt        八个版本的选择
+    ui/HomeScreen.kt                 阅读／搜索／书签
+    ui/ChaptersScreen.kt
+    ui/ReaderScreen.kt
+    ui/SearchTab.kt
+    ui/BookmarksTab.kt
+    ui/Common.kt
+    ui/theme/Theme.kt
+texts/                              可直接在 GitHub 阅读／下载的八个文本
+tools/build_library_db.py           从原始文本重建离线数据库
+tools/validate_library.py           逐节校验阿拉伯语及两份 DS 文本
+docs/                               隐私政策、商店素材和上架清单
+.sources/                           本地原始输入，不上传 GitHub
+signing/                            本地签名密钥和密码，不上传 GitHub
+```
+
+## 重建与验证
+
+`.sources/` 保留构建输入：五个 eBible VPL 文本、`tanzil.xml`、Tanzil 来源自带的章名信息，以及两份 DS 文件。注意：`sura_*.json` 仅提供辅助元数据，应用使用内置的中文意译章名和 Tanzil 阿拉伯文章名。
+
+**不需要也不使用 `chinese_makin.sqlite`。** 旧的马坚译本和「阿拉伯文 + 马坚译本」对照版本已从新版移除。
+
+```powershell
+python tools/build_library_db.py .sources app/src/main/assets
+python tools/validate_library.py .
+```
+
+构建器验证 66 卷 / 1,189 章圣经、古兰经 114 章、每版 6,236 节、节号一一对应、阿拉伯语正文无括号，并生成可阅读的阿拉伯语文本。验证脚本还会：
+
+- 对 6,236 节阿拉伯语与 Tanzil XML 逐字比对；
+- 对两份 DS 译本的 12,472 节逐字比对；
+- 检查八版数据、无旧译本、无双语对照；
+- 验证三种语言的全文检索索引；
+- 检查 SQLite 完整性。
+
+若重新生成经文，请同步修改 `BibleRepository.kt` 中的 `ASSET_CONTENT_VERSION`，已安装用户才能重新解压新库。书签／笔记数据库与经文库分离，更新经文不会删除用户数据。
+
+## 数据版权
+
+| 文本 | 来源及许可 |
+|---|---|
+| KJV 1769 / ASV 1901 / WEB / YLT | 公有领域；KJV 在英国受永久皇家版权限制 |
+| 和合本 1919（简体，eBible `cmn-cu89s`） | eBible 标注公有领域 |
+| 古兰经阿拉伯语（Tanzil Uthmani v1.1） | CC BY 3.0；逐字复制、须署名并链接 tanzil.net |
+| DS V4 Pro 中文 / English | 项目所有者提供；来源及公开再分发许可未注明，见 `texts/README.md` |
+
+经文内容的许可与应用代码相互独立。请在上架或公开传播 DS 文本前确认其来源及授权。
+
+## 发布前必须处理
+
+1. **妥善备份签名密钥**：`signing/upload-keystore.jks` 和 `signing/signing-info.json`。它们已 gitignore，不会上传。丢失密钥会妨碍后续更新。
+2. 用于 Google Play 时上传 AAB（`.\gradlew.bat bundleRelease`），而不是 APK；确保发布密钥已配置。
+3. 按需在 `app/build.gradle.kts` 开启 R8／资源压缩。
+4. `docs/play-assets/` 已含图标和特色图，另需 2–8 张实际截图。
+5. 托管 `docs/privacy-policy.md`，**替换联系邮箱**，再填入 Play Console。
+6. 若提交商店，使用你自己拥有的唯一 `applicationId`。
+7. 详见 `docs/PLAY_STORE_CHECKLIST.md`。
+
+## 测试范围与限制
+
+- 数据库完整性、经文逐字一致性和搜索可在构建机上验证。
+- 离线朗读需要在实际设备上安装目标语言语音后验证；无语音的设备会显示提示，不承诺任意设备都能朗读阿拉伯语。
+- 笔记为纯文本，没有同步或导出。
+- 首次启动需一次性解压约 67.5 MB 数据库。
+- 和合本采用 eBible 的 1919 文本，个别书卷节号与 KJV 不同（源文本如此）。
+- 原 `user.db` 为版本 2；本次无需新增用户表字段。

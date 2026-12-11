@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">圣经与古兰经</string>
+
+    <string name="tab_read">阅读</string>
+    <string name="tab_search">搜索</string>
+    <string name="tab_bookmarks">书签</string>
+
+    <string name="bible_section">圣经</string>
+    <string name="quran_section">古兰经</string>
+    <string name="old_testament">旧约</string>
+    <string name="new_testament">新约</string>
+    <plurals name="chapter_count">
+        <item quantity="other">%1$d 章</item>
+    </plurals>
+    <string name="ayah_count">%1$d 节</string>
+    <string name="chapter">第</string>
+    <string name="chapter_label">第 %1$d 章</string>
+
+    <string name="choose_edition">选择版本</string>
+    <string name="switch_edition">切换</string>
+    <string name="edition_note">圣经：KJV、ASV、WEB、YLT、和合本（1919）。古兰经：阿拉伯语原文（Tanzil，CC BY 3.0）、DS V4 Pro 中文、DS V4 Pro English，均为独立版本。阿拉伯语经文保持原样，不添加括号注释。朗读使用设备已安装的离线语音。</string>
+
+    <string name="search_hint">搜索经文…</string>
+    <string name="search_empty">输入单词或短语，搜索当前选中的版本。</string>
+    <string name="search_in">搜索范围：%1$s</string>
+    <string name="no_results">没有找到相关内容。</string>
+    <string name="no_bookmarks">还没有书签。\n阅读时点击经文即可收藏。</string>
+
+    <string name="bookmark">书签</string>
+    <string name="remove_bookmark">取消书签</string>
+    <string name="note">笔记</string>
+    <string name="note_hint">写下你的笔记（可选）</string>
+    <string name="copy">复制</string>
+    <string name="share">分享</string>
+    <string name="delete">删除</string>
+    <string name="save">保存</string>
+    <string name="cancel">取消</string>
+    <string name="close">关闭</string>
+    <string name="previous_chapter">上一章</string>
+    <string name="next_chapter">下一章</string>
+    <string name="about">关于</string>
+    <string name="copied">已复制</string>
+    <string name="back">返回</string>
+    <string name="now_reading">正在朗读第 %1$d 节</string>
+    <string name="listen_chapter">朗读本章</string>
+    <string name="listen_verse">朗读本节</string>
+    <string name="pause_speech">暂停</string>
+    <string name="resume_speech">继续</string>
+    <string name="stop_speech">停止</string>
+    <string name="speech_language_missing">设备未安装此语言的离线语音。请先在 Android 文字转语音设置中安装离线语音，再重试。</string>
+    <string name="speech_engine_missing">设备朗读引擎不可用。请安装或启用支持离线的文字转语音引擎，再重试。</string>
+
+    <string name="about_text">圣经版本：钦定本 KJV（1769）、美国标准本 ASV（1901）、世界英语圣经 WEB、杨氏直译本 YLT、和合本（1919）。均为公有领域（KJV 在英国受永久皇家版权限制）。\n\n古兰经：阿拉伯原文逐字取自 Tanzil Project（Uthmani，v1.1，CC BY 3.0，https://tanzil.net）。原文没有括号注释，应用也不添加。DS V4 Pro 中文及 DS V4 Pro English 为项目所有者提供的独立译本，按提供的文本原样导入。译本表达经义，并非阿拉伯语原文。\n\n朗读由 Android 文字转语音引擎和设备已安装的离线语音完成，应用本身不下载音频。本应用无广告、无统计、不申请任何权限。书签与笔记只保存在你的设备上。</string>
+</resources>

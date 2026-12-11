@@ -1,0 +1,64 @@
+# Play Store listing copy
+
+## App name (≤30)
+
+Bible & Quran — Offline
+
+## Short description (≤80)
+
+KJV, ASV, WEB, YLT and 和合本, plus Arabic, Chinese and English Quran editions with offline reading.
+
+## Full description (≤4000)
+
+A clean, fast, offline reader for the Bible and the Quran.
+
+BIBLE EDITIONS
+• King James Version (1769)
+• American Standard Version (1901)
+• World English Bible
+• Young's Literal Translation
+• Chinese Union Version / 和合本 (1919)
+All 66 books, 1,189 chapters, stored on your device. Switch editions at any time.
+
+QURAN
+• The complete Arabic original (Tanzil Uthmani), reproduced verbatim
+• DS V4 Pro Chinese and DS V4 Pro English, provided by the project owner
+• Three standalone editions, with independent reading, search and bookmarks
+• The Arabic basmala is displayed separately, never merged into another verse
+• No bracketed annotations are added to the Arabic text
+
+LISTEN OFFLINE
+• Read a whole chapter continuously or listen to a selected verse
+• Pause, resume and stop with simple playback controls
+• Uses offline Android text-to-speech voices already installed on your device
+• Requires a suitable installed voice for English, Chinese or Arabic; no downloads by the app
+
+READ WITHOUT DISTRACTIONS
+• Works with no internet connection
+• Serif scripture typography, adjustable text size, light and dark themes
+• Paragraph marks preserved where the source provides them
+
+FIND ANY VERSE
+• Instant full-text search, including Chinese character search
+• Arabic search ignores vowel marks and alef variants
+• Results jump straight to the verse
+
+KEEP YOUR PLACES
+• Bookmark verses and add personal notes
+• Share or copy any verse as text
+
+PRIVATE BY DESIGN
+• No ads
+• No analytics, no trackers, no accounts
+• Requests zero Android permissions
+• Bookmarks and notes never leave your device
+
+SOURCES AND LICENCES
+Bible texts are public domain outside the United Kingdom; the KJV is under perpetual Crown rights in the UK. The Arabic Quran text is reproduced verbatim from the Tanzil Project (CC BY 3.0, tanzil.net). DS V4 Pro Chinese and English are supplied by the project owner; their origin and redistribution licences are not stated in the supplied files.
+
+## What's new (first release)
+
+• Offline Bible with five editions
+• Quran with standalone Arabic, DS V4 Pro Chinese and DS V4 Pro English editions
+• Offline text-to-speech using installed device voices
+• Full-text search, bookmarks and notes
