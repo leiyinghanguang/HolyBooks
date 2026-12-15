@@ -104,6 +104,23 @@ class EditionLanguageTest {
         compose.onNodeWithText("قراءة").assertDoesNotExist()
     }
 
+    @Test
+    fun openingChapterWithFocusVerseScrollsToThatVerse() {
+        selectEdition("kjv")
+        compose.runOnIdle { vm.openChapter(1, 1, 24) }
+        val deadline = System.currentTimeMillis() + 20_000
+        while (vm.reader?.primary?.getOrNull(23)?.verse != 24 && System.currentTimeMillis() < deadline) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            compose.waitForIdle()
+            Thread.sleep(20)
+        }
+        check(vm.reader?.primary?.getOrNull(23)?.verse == 24) { "Chapter did not load" }
+        compose.waitForIdle()
+        val focus = requireNotNull(vm.reader).primary[23]
+        compose.onNodeWithText(focus.text, substring = true).assertExists()
+        compose.onNodeWithText("In the beginning God created", substring = true).assertDoesNotExist()
+    }
+
     private fun selectEdition(code: String) {
         compose.runOnIdle { vm.selectEdition(vm.editions.first { it.code == code }) }
         compose.waitForIdle()

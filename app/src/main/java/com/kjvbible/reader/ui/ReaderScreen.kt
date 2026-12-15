@@ -93,15 +93,16 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
 
     LaunchedEffect(target.bookId, target.chapter) {
         vm.loadChapter(target.bookId, target.chapter)
-        listState.scrollToItem(0)
     }
 
-    val loaded = ui != null
+    // Wait for this exact chapter (not a stale one) before positioning the list, otherwise the
+    // initial scroll-to-top can race with the jump and leave search results at verse 1.
+    val loaded = ui != null && ui.book.id == target.bookId && ui.chapter == target.chapter
     LaunchedEffect(target.bookId, target.chapter, target.focusVerse, loaded) {
-        val focus = target.focusVerse ?: return@LaunchedEffect
-        val verses = vm.reader?.primary ?: return@LaunchedEffect
-        val index = verses.indexOfFirst { it.verse == focus }
-        if (index >= 0) listState.scrollToItem(index)
+        val current = vm.reader?.takeIf { it.book.id == target.bookId && it.chapter == target.chapter }
+            ?: return@LaunchedEffect
+        if (!loaded) return@LaunchedEffect
+        listState.scrollToItem(readerTargetItemIndex(current, target.focusVerse))
     }
 
     LaunchedEffect(speech.error) {
@@ -425,6 +426,16 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
             },
         )
     }
+}
+
+/**
+ * LazyColumn item index for [focusVerse], accounting for the optional Bismillah header that
+ * precedes the verses in the Arabic Quran reader. Missing focus falls back to the chapter top.
+ */
+internal fun readerTargetItemIndex(reader: ReaderUi, focusVerse: Int?): Int {
+    val verseIndex = focusVerse?.let { focus -> reader.primary.indexOfFirst { it.verse == focus } } ?: -1
+    if (verseIndex < 0) return 0
+    return verseIndex + if (reader.bismillah != null) 1 else 0
 }
 
 @Composable
