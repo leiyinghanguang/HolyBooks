@@ -59,7 +59,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-版本：`versionCode = 7`、`versionName = 0.5.2`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+版本：`versionCode = 8`、`versionName = 0.5.3`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ## iPhone / iOS
 
@@ -132,7 +132,7 @@ python tools/validate_library.py .
 
 1. **妥善备份签名密钥**：`signing/upload-keystore.jks` 和 `signing/signing-info.json`。它们已 gitignore，不会上传。丢失密钥会妨碍后续更新。
 2. 用于 Google Play 时上传 AAB（`.\gradlew.bat bundleRelease`），而不是 APK；确保发布密钥已配置。
-3. 按需在 `app/build.gradle.kts` 开启 R8／资源压缩。
+3. `app/build.gradle.kts` 已为 release 启用 R8 混淆与资源压缩。
 4. `docs/play-assets/` 已含图标和特色图，另需 2–8 张实际截图。
 5. 托管 `docs/privacy-policy.md`，**替换联系邮箱**，再填入 Play Console。
 6. 若提交商店，使用你自己拥有的唯一 `applicationId`。
