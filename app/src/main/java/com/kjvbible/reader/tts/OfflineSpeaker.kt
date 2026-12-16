@@ -119,9 +119,10 @@ class OfflineSpeaker(context: Context) {
         val engine = tts ?: return
         utteranceIndices.clear()
         utteranceOffsets.clear()
-        var queueMode = TextToSpeech.QUEUE_FLUSH
-        var firstQueued = false
-        for (index in startIndex until items.size) {
+        // Keep only one utterance in the engine queue. Some Android TTS engines
+        // drop long queues at a chapter boundary; onDone explicitly starts the
+        // next item so continuous book playback does not depend on engine limits.
+        for (index in startIndex.coerceAtLeast(0) until items.size) {
             val item = items[index]
             val offset = if (index == startIndex) firstOffset.coerceIn(0, item.text.length) else 0
             val text = item.text.substring(offset).trimStart()
@@ -130,25 +131,21 @@ class OfflineSpeaker(context: Context) {
             val utteranceId = "scripture-${++utteranceNumber}"
             utteranceIndices[utteranceId] = index
             utteranceOffsets[utteranceId] = actualOffset
-            if (!firstQueued) {
-                activeUtterance = utteranceId
-                itemIndex = index
-                itemOffset = actualOffset
-                lastRangeEnd = 0
-                _state.value = _state.value.copy(
-                    playing = true, paused = false, bookId = item.bookId, chapter = item.chapter,
-                    verse = item.verse, error = null,
-                )
-            }
-            val result = engine.speak(text, queueMode, Bundle(), utteranceId)
+            activeUtterance = utteranceId
+            itemIndex = index
+            itemOffset = actualOffset
+            lastRangeEnd = 0
+            _state.value = _state.value.copy(
+                playing = true, paused = false, bookId = item.bookId, chapter = item.chapter,
+                verse = item.verse, error = null,
+            )
+            val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), utteranceId)
             if (result == TextToSpeech.ERROR) {
                 fail()
-                return
             }
-            firstQueued = true
-            queueMode = TextToSpeech.QUEUE_ADD
+            return
         }
-        if (!firstQueued) finishPlayback()
+        finishPlayback()
     }
 
     fun pause() {
@@ -223,7 +220,12 @@ class OfflineSpeaker(context: Context) {
             mainHandler.post {
                 val finishedIndex = utteranceIndices[finishedUtterance] ?: return@post
                 if (pausedByUser || !_state.value.playing) return@post
-                if (nextSpeechItemIndex(finishedIndex, items.size) == null) finishPlayback()
+                val nextIndex = nextSpeechItemIndex(finishedIndex, items.size)
+                if (nextIndex == null) {
+                    finishPlayback()
+                } else {
+                    enqueueItems(startIndex = nextIndex, firstOffset = 0)
+                }
             }
         }
 

@@ -59,7 +59,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-版本：`versionCode = 11`、`versionName = 0.5.6`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+版本：`versionCode = 12`、`versionName = 0.5.7`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ### Release 出包签名
 

@@ -66,4 +66,18 @@ class SpeechStateTest {
         assertTrue(isSpeechVerse(state.copy(playing = false, paused = true), 1, 5, 3))
         assertFalse(isSpeechVerse(SpeechState(), 1, 5, 3))
     }
+
+    @Test
+    fun `chapter boundary advances to the first item of the next chapter`() {
+        val verses = listOf(
+            Verse(1, 5, 1, "five one", false),
+            Verse(1, 5, 2, "five two", false),
+            Verse(1, 6, 1, "six one", false),
+        )
+        val nextIndex = nextSpeechItemIndex(currentIndex = 1, itemCount = verses.size)
+        assertEquals(2, nextIndex)
+        assertEquals(6, verses[nextIndex!!].chapter)
+        assertEquals(1, verses[nextIndex].verse)
+        assertNull(nextSpeechItemIndex(currentIndex = 2, itemCount = verses.size))
+    }
 }
