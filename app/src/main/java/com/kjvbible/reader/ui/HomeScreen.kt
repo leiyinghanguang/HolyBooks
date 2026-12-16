@@ -34,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,6 +45,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kjvbible.reader.R
 import com.kjvbible.reader.data.Edition
 
@@ -63,10 +65,8 @@ fun HomeScreen(vm: BibleViewModel) {
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    Text(
+                    AutoFitHomeTitle(
                         text = if (vm.tab == 0) vm.activeEdition?.displayName.orEmpty() else stringResource(titleRes),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 actions = {
@@ -136,6 +136,24 @@ fun HomeScreen(vm: BibleViewModel) {
             text = { Text(stringResource(R.string.about_text)) },
         )
     }
+}
+
+@Composable
+private fun AutoFitHomeTitle(text: String) {
+    val baseStyle = MaterialTheme.typography.titleLarge
+    var fontSize by remember(text) { mutableFloatStateOf(baseStyle.fontSize.value) }
+    Text(
+        text = text,
+        style = baseStyle.copy(fontSize = fontSize.sp),
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Clip,
+        onTextLayout = { layout ->
+            if (layout.hasVisualOverflow && fontSize > 13f) {
+                fontSize = (fontSize * 0.88f).coerceAtLeast(13f)
+            }
+        },
+    )
 }
 
 @Composable

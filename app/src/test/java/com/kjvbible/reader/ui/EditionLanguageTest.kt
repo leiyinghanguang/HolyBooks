@@ -211,6 +211,13 @@ class EditionLanguageTest {
     }
 
     @Test
+    fun longEditionNameAppearsCompleteInTheReadingTopBar() {
+        selectEdition("asv")
+        compose.onAllNodesWithText("American Standard Version").assertCountEquals(2)
+        compose.onAllNodesWithText("Read").assertCountEquals(1)
+    }
+
+    @Test
     fun readerAndBookSearchEntriesApplyTheirRequestedScope() {
         selectEdition("kjv")
         compose.runOnIdle {
