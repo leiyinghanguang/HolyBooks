@@ -137,6 +137,15 @@ private fun ReaderTopBar(
                 .testTag("readerTopBar"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (speechActive) {
+                IconButton(onClick = onToggleFollow, modifier = Modifier.width(iconSize).height(iconSize)) {
+                    Icon(
+                        Icons.Filled.Subtitles,
+                        contentDescription = stringResource(R.string.follow_speech),
+                        tint = if (followEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             AnimatedVisibility(
                 visible = chromeVisible,
                 enter = expandHorizontally() + fadeIn(),
@@ -175,13 +184,6 @@ private fun ReaderTopBar(
                 }
             }
             if (speechActive) {
-                IconButton(onClick = onToggleFollow, modifier = Modifier.width(iconSize).height(iconSize)) {
-                    Icon(
-                        Icons.Filled.Subtitles,
-                        contentDescription = stringResource(R.string.follow_speech),
-                        tint = if (followEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 IconButton(onClick = onStopSpeech, modifier = Modifier.width(iconSize).height(iconSize)) {
                     Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.stop_speech))
                 }
