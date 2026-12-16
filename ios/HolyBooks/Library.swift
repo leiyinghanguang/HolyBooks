@@ -95,6 +95,7 @@ struct SavedVerse: Identifiable, Hashable {
 final class ScriptureLibrary {
     private var db: OpaquePointer?
     private var user: OpaquePointer?
+    private var searchDBPath = ""
     private let lock = NSLock()
     let editions: [Edition]
     let books: [Book]
@@ -144,6 +145,7 @@ final class ScriptureLibrary {
         guard sqlite3_open_v2(libraryURL.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
             throw LibraryError.database
         }
+        searchDBPath = libraryURL.path
         let userURL = folder.appendingPathComponent("user.sqlite")
         guard sqlite3_open(userURL.path, &user) == SQLITE_OK else { throw LibraryError.database }
         try migrateUserDatabase()
@@ -225,7 +227,7 @@ final class ScriptureLibrary {
     func searchCount(_ raw: String, edition: Edition, bookId: Int? = nil, chapter: Int? = nil) -> Int {
         guard let match = Self.matchQuery(raw) else { return 0 }
         let scopeSQL = Self.searchScopeSQL(bookId: bookId, chapter: chapter)
-        return query("""
+        return querySearch("""
             SELECT COUNT(*) FROM verses_fts f JOIN verses v ON v.id=f.rowid
             WHERE f.search_text MATCH ? AND v.version_id=? \(scopeSQL)
             """) { Int($0.int(0)) } bindings: {
@@ -270,7 +272,7 @@ final class ScriptureLibrary {
         chapter: Int?,
         scopeSQL: String
     ) -> [(Int, Int, Int, String)] {
-        query("""
+        querySearch("""
             SELECT v.book_id, v.chapter, v.verse, v.text FROM verses_fts f
             JOIN verses v ON v.id=f.rowid JOIN books b ON b.id=v.book_id
             WHERE f.search_text MATCH ? AND v.version_id=? \(scopeSQL)
@@ -401,6 +403,21 @@ final class ScriptureLibrary {
         lock.lock(); defer { lock.unlock() }
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK else { return [] }
+        defer { sqlite3_finalize(statement) }
+        bindings(StatementBinder(statement: statement))
+        var result: [T] = []
+        while sqlite3_step(statement) == SQLITE_ROW { result.append(map(Row(statement: statement))) }
+        return result
+    }
+
+    /// Search workers use an independent read-only connection so an abandoned
+    /// count query can never block a newer query or chapter loading.
+    private func querySearch<T>(_ sql: String, map: (Row) -> T, bindings: (StatementBinder) -> Void = { _ in }) -> [T] {
+        var connection: OpaquePointer?
+        guard sqlite3_open_v2(searchDBPath, &connection, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return [] }
+        defer { sqlite3_close(connection) }
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(connection, sql, -1, &statement, nil) == SQLITE_OK else { return [] }
         defer { sqlite3_finalize(statement) }
         bindings(StatementBinder(statement: statement))
         var result: [T] = []

@@ -186,6 +186,22 @@ final class ReaderViewModel: ObservableObject {
         performSearch()
     }
 
+    func pauseSearch() {
+        searchGeneration += 1
+        queuedSearch?.cancel()
+        searching = false
+        loadingMore = false
+        countingSearch = false
+    }
+
+    func resumeSearchIfNeeded() {
+        if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           !searching, !loadingMore,
+           (!searchTotalKnown || hits.count < searchTotal) {
+            performSearch()
+        }
+    }
+
     func searchInBook(_ book: Book) { openSearchScope(bookId: book.id, chapter: nil) }
 
     func searchInChapter(_ book: Book, chapter: Int) { openSearchScope(bookId: book.id, chapter: chapter) }

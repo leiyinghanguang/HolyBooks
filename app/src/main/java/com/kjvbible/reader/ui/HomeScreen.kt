@@ -78,19 +78,28 @@ fun HomeScreen(vm: BibleViewModel) {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 NavigationBarItem(
                     selected = vm.tab == 0,
-                    onClick = { vm.tab = 0 },
+                    onClick = {
+                        vm.pauseSearch()
+                        vm.tab = 0
+                    },
                     icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_read)) },
                 )
                 NavigationBarItem(
                     selected = vm.tab == 1,
-                    onClick = { vm.tab = 1 },
+                    onClick = {
+                        if (vm.tab != 1) {
+                            vm.tab = 1
+                            vm.resumeSearchIfNeeded()
+                        }
+                    },
                     icon = { Icon(Icons.Filled.Search, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_search)) },
                 )
                 NavigationBarItem(
                     selected = vm.tab == 2,
                     onClick = {
+                        vm.pauseSearch()
                         vm.tab = 2
                         vm.refreshBookmarks()
                     },

@@ -4,12 +4,15 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.os.CancellationSignal
 import androidx.core.content.edit
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -178,9 +181,9 @@ class BibleRepository(private val context: Context) {
         rawQuery: String,
         bookId: Int? = null,
         chapter: Int? = null,
-    ): Int = io {
-        val match = buildMatchQuery(rawQuery) ?: return@io 0
-        searchCountSync(searchFilter(match, versionId, bookId, chapter))
+    ): Int = cancellableIo { signal ->
+        val match = buildMatchQuery(rawQuery) ?: return@cancellableIo 0
+        searchCountSync(searchFilter(match, versionId, bookId, chapter), signal)
     }
 
     suspend fun searchHits(
@@ -190,9 +193,9 @@ class BibleRepository(private val context: Context) {
         limit: Int = SEARCH_PAGE_SIZE,
         bookId: Int? = null,
         chapter: Int? = null,
-    ): List<SearchHit> = io {
-        val match = buildMatchQuery(rawQuery) ?: return@io emptyList()
-        searchHitsSync(searchFilter(match, versionId, bookId, chapter), offset, limit)
+    ): List<SearchHit> = cancellableIo { signal ->
+        val match = buildMatchQuery(rawQuery) ?: return@cancellableIo emptyList()
+        searchHitsSync(searchFilter(match, versionId, bookId, chapter), offset, limit, signal)
     }
 
     private data class SearchFilter(val where: String, val args: List<String>)
@@ -211,12 +214,18 @@ class BibleRepository(private val context: Context) {
         return SearchFilter(where, args)
     }
 
-    private fun searchCountSync(filter: SearchFilter): Int = content.rawQuery(
+    private fun searchCountSync(filter: SearchFilter, signal: CancellationSignal? = null): Int = content.rawQuery(
         "SELECT COUNT(*) FROM verses_fts f JOIN verses v ON v.id = f.rowid ${filter.where}",
         filter.args.toTypedArray(),
+        signal,
     ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
 
-    private fun searchHitsSync(filter: SearchFilter, offset: Int, limit: Int): List<SearchHit> {
+    private fun searchHitsSync(
+        filter: SearchFilter,
+        offset: Int,
+        limit: Int,
+        signal: CancellationSignal? = null,
+    ): List<SearchHit> {
         val safeOffset = offset.coerceAtLeast(0)
         val safeLimit = limit.coerceIn(1, 200)
         return content.rawQuery(
@@ -224,6 +233,7 @@ class BibleRepository(private val context: Context) {
                 "FROM verses_fts f JOIN verses v ON v.id = f.rowid " +
                 "JOIN books b ON b.id = v.book_id ${filter.where} ORDER BY v.id LIMIT ? OFFSET ?",
             (filter.args + listOf(safeLimit.toString(), safeOffset.toString())).toTypedArray(),
+            signal,
         ).use { c ->
             buildList {
                 while (c.moveToNext()) {
@@ -549,6 +559,22 @@ class BibleRepository(private val context: Context) {
     }
 
     private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
+
+    private suspend fun <T> cancellableIo(block: (CancellationSignal) -> T): T = withContext(Dispatchers.IO) {
+        val signal = CancellationSignal()
+        val completion = coroutineContext[Job]?.invokeOnCompletion { cause ->
+            if (cause != null) signal.cancel()
+        }
+        try {
+            block(signal).also { coroutineContext.ensureActive() }
+        } catch (t: Throwable) {
+            coroutineContext.ensureActive()
+            throw t
+        } finally {
+            completion?.dispose()
+            signal.cancel()
+        }
+    }
 
     private data class LegacyClassification(
         val editionCode: String?,

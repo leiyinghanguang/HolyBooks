@@ -74,7 +74,10 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
             BackHandler {
                 when (appBackAction(vm.canGoBack, vm.screen, vm.tab)) {
                     AppBackAction.BACK -> vm.back()
-                    AppBackAction.READ_TAB -> vm.tab = 0
+                    AppBackAction.READ_TAB -> {
+                        vm.pauseSearch()
+                        vm.tab = 0
+                    }
                     AppBackAction.OPEN_PICKER -> vm.openPicker()
                     AppBackAction.STAY -> Unit
                 }

@@ -99,6 +99,13 @@ struct HomeView: View {
             ToolbarItem(placement: .topBarTrailing) { Button { about = true } label: { Image(systemName: "info.circle") } }
         }
         .sheet(isPresented: $picker) { EditionPicker() }
+        .onChange(of: model.tab) { newTab in
+            if newTab == .search {
+                model.resumeSearchIfNeeded()
+            } else {
+                model.pauseSearch()
+            }
+        }
         .alert("about".localized(model.language), isPresented: $about) {
             Button("close".localized(model.language), role: .cancel) {}
         } message: { Text("about_text".localized(model.language)) }

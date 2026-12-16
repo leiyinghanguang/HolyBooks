@@ -20,6 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
@@ -222,6 +223,26 @@ class EditionLanguageTest {
                 assertEquals(bookId, vm.reader?.book?.id)
                 assertTrue(vm.reader?.primary?.isNotEmpty() == true)
             }
+        }
+    }
+
+    @Test
+    fun rapidlyReplacedOrPausedSearchCannotLeaveTheSpinnerStuck() {
+        selectEdition("kjv")
+        compose.runOnIdle {
+            vm.onQueryChange("God")
+            assertTrue(vm.searching)
+            vm.onQueryChange("beginning")
+            assertTrue(vm.searching)
+            vm.pauseSearch()
+            assertFalse(vm.searching)
+            assertFalse(vm.loadingMore)
+            assertFalse(vm.countingSearch)
+
+            vm.resumeSearchIfNeeded()
+            assertTrue(vm.searching)
+            vm.pauseSearch()
+            assertFalse(vm.searching)
         }
     }
 

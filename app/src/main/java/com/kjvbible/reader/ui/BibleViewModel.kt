@@ -191,6 +191,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openChapter(bookId: Int, chapter: Int, focusVerse: Int? = null) {
         stopSpeech()
+        pauseSearch()
         readerRequestVersion++
         navigate(Screen.Reader(bookId, chapter, focusVerse))
     }
@@ -610,6 +611,24 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         loadingMore = false
         searchBookId = null
         searchChapter = null
+    }
+
+    /** Stop database work when leaving search; partial results stay visible. */
+    fun pauseSearch() {
+        searchJob?.cancel()
+        countJob?.cancel()
+        streamJob?.cancel()
+        searching = false
+        loadingMore = false
+        countingSearch = false
+    }
+
+    fun resumeSearchIfNeeded() {
+        if (query.isNotBlank() && !searching && !loadingMore &&
+            (!searchTotalKnown || results.size < searchTotal)
+        ) {
+            onQueryChange(query)
+        }
     }
 
     fun setSearchScope(bookId: Int?, chapter: Int?) {
