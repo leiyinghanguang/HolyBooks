@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kjvbible.reader.R
@@ -14,10 +15,12 @@ import com.kjvbible.reader.data.Bookmark
 import com.kjvbible.reader.data.ChapterRef
 import com.kjvbible.reader.data.Edition
 import com.kjvbible.reader.data.SearchHit
+import com.kjvbible.reader.data.LastRead
 import com.kjvbible.reader.data.Verse
 import com.kjvbible.reader.tts.OfflineSpeaker
 import com.kjvbible.reader.tts.SpeechState
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +43,22 @@ data class ReaderUi(
     val next: ChapterRef?,
     val bookmarked: Set<Int>,
 )
+
+data class ContinueReading(
+    val editionId: Int,
+    val bookId: Int,
+    val chapter: Int,
+    val verse: Int,
+)
+
+internal enum class AppBackAction { BACK, READ_TAB, OPEN_PICKER, STAY }
+
+internal fun appBackAction(canGoBack: Boolean, screen: Screen, tab: Int): AppBackAction = when {
+    canGoBack -> AppBackAction.BACK
+    screen == Screen.Home && tab != 0 -> AppBackAction.READ_TAB
+    screen == Screen.Home -> AppBackAction.OPEN_PICKER
+    else -> AppBackAction.STAY
+}
 
 class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -73,13 +92,15 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     var screen by mutableStateOf<Screen>(Screen.Picker)
         private set
-    private var backStack: List<Screen> = emptyList()
+    private var backStack by mutableStateOf<List<Screen>>(emptyList())
     val canGoBack: Boolean get() = backStack.isNotEmpty()
 
     /** 0 = Read, 1 = Search, 2 = Bookmarks */
     var tab by mutableIntStateOf(0)
 
     var reader by mutableStateOf<ReaderUi?>(null)
+        private set
+    var readerRequestVersion by mutableIntStateOf(0)
         private set
     var bookmarks by mutableStateOf<List<Bookmark>>(emptyList())
         private set
@@ -93,9 +114,28 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var searching by mutableStateOf(false)
         private set
+    var searchTotal by mutableIntStateOf(0)
+        private set
+    var searchTotalKnown by mutableStateOf(false)
+        private set
+    var countingSearch by mutableStateOf(false)
+        private set
+    var loadingMore by mutableStateOf(false)
+        private set
+    var searchBookId by mutableStateOf<Int?>(null)
+        private set
+    var searchChapter by mutableStateOf<Int?>(null)
+        private set
+    var continueReading by mutableStateOf<ContinueReading?>(null)
+        private set
 
     private var searchJob: Job? = null
+    private var countJob: Job? = null
+    private var streamJob: Job? = null
+    private val searchStreamBatchSize = 20
     private var loadToken = 0
+    private var searchGeneration = 0
+    private var speechLoadGeneration = 0
 
     init {
         viewModelScope.launch {
@@ -106,6 +146,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                 activeEdition = saved
                 screen = if (saved == null) Screen.Picker else Screen.Home
                 bookmarks = repo.bookmarks()
+                continueReading = saved?.let { resolveContinueReading(it) }
                 ready = true
             } catch (t: Throwable) {
                 error = t.message ?: t.javaClass.simpleName
@@ -118,20 +159,23 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     fun editionFor(id: Int): Edition? = editions.firstOrNull { it.id == id }
 
     fun openPicker() {
-        speaker.stop()
+        stopSpeech()
         if (screen !is Screen.Picker) navigate(Screen.Picker)
     }
 
     fun selectEdition(edition: Edition) {
-        speaker.stop()
+        stopSpeech()
+        loadToken++
         repo.editionId = edition.id
         activeEdition = edition
         reader = null
-        query = ""
-        results = emptyList()
+        resetSearch(clearQuery = true)
         tab = 0
-        backStack = emptyList()
+        // Choosing an edition is not the root of reader navigation: back from
+        // Home returns to the edition picker before it can leave the app.
+        backStack = listOf(Screen.Picker)
         screen = Screen.Home
+        viewModelScope.launch { continueReading = resolveContinueReading(edition) }
     }
 
     // ------------------------------------------------------------ navigation
@@ -146,24 +190,45 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openChapter(bookId: Int, chapter: Int, focusVerse: Int? = null) {
+        stopSpeech()
+        readerRequestVersion++
         navigate(Screen.Reader(bookId, chapter, focusVerse))
     }
 
     fun openBookmark(bookmark: Bookmark) {
-        speaker.stop()
-        val edition = editionFor(bookmark.editionId) ?: return
+        stopSpeech()
+        val edition = bookmark.editionCode?.let { code -> editions.firstOrNull { it.code == code } } ?: return
         if (activeEdition?.id != edition.id) {
             repo.editionId = edition.id
             activeEdition = edition
             reader = null
-            query = ""
-            results = emptyList()
+            resetSearch(clearQuery = true)
+            viewModelScope.launch { continueReading = resolveContinueReading(edition) }
         }
         openChapter(bookmark.bookId, bookmark.chapter, bookmark.verse)
     }
 
+    fun openCurrentVerse(bookId: Int, chapter: Int, verse: Int) {
+        val book = allBooks.firstOrNull { it.id == bookId } ?: return
+        val current = activeEdition
+        if (current?.collectionId != book.collectionId) {
+            val preferredCode = if (book.collectionId == 2) "quran_deepseek_zh" else current?.code ?: "kjv"
+            val target = editions.firstOrNull { it.code == preferredCode && it.collectionId == book.collectionId }
+                ?: editions.firstOrNull { it.collectionId == book.collectionId }
+                ?: return
+            stopSpeech()
+            repo.editionId = target.id
+            activeEdition = target
+            reader = null
+            resetSearch(clearQuery = true)
+            viewModelScope.launch { continueReading = resolveContinueReading(target) }
+        }
+        openChapter(bookId, chapter, verse)
+    }
+
     fun replaceChapter(bookId: Int, chapter: Int) {
-        speaker.stop()
+        stopSpeech()
+        readerRequestVersion++
         screen = Screen.Reader(bookId, chapter)
     }
 
@@ -173,40 +238,73 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun back() {
-        speaker.stop()
+        stopSpeech()
+        loadToken++
         reader = null
         val previous = backStack.lastOrNull() ?: return
         backStack = backStack.dropLast(1)
+        if (previous is Screen.Reader) readerRequestVersion++
         screen = previous
     }
 
     // ---------------------------------------------------------------- reader
 
     fun loadChapter(bookId: Int, chapter: Int) {
-        speaker.stop()
         val edition = activeEdition ?: return
         val token = ++loadToken
         reader = null
+        error = null
         viewModelScope.launch {
-            val book = allBooks.firstOrNull { it.id == bookId } ?: return@launch
-            val primary = repo.chapter(edition.primaryVersionId, bookId, chapter)
-            val secondary = edition.secondaryVersionId?.let { repo.chapter(it, bookId, chapter) }
-            val bismillah = if (edition.primaryVersionId == 6) repo.bismillah(bookId) else null
-            val marked = repo.bookmarkIds(edition.id, bookId, chapter)
-            if (token != loadToken) return@launch
-            reader = ReaderUi(
-                edition = edition,
-                book = book,
-                chapter = chapter,
-                primary = primary,
-                secondary = secondary,
-                bismillah = bismillah,
-                prev = neighbor(bookId, chapter, -1),
-                next = neighbor(bookId, chapter, 1),
-                bookmarked = marked,
-            )
-            repo.saveLastRead(edition.id, bookId, chapter)
+            try {
+                val book = allBooks.firstOrNull { it.id == bookId } ?: return@launch
+                val primary = repo.chapter(edition.primaryVersionId, bookId, chapter)
+                val secondary = edition.secondaryVersionId?.let { repo.chapter(it, bookId, chapter) }
+                val bismillah = if (edition.primaryVersionId == 6) repo.bismillah(bookId) else null
+                val marked = repo.bookmarkIds(edition.code, bookId, chapter)
+                if (token != loadToken) return@launch
+                reader = ReaderUi(
+                    edition = edition,
+                    book = book,
+                    chapter = chapter,
+                    primary = primary,
+                    secondary = secondary,
+                    bismillah = bismillah,
+                    prev = neighbor(bookId, chapter, -1),
+                    next = neighbor(bookId, chapter, 1),
+                    bookmarked = marked,
+                )
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                if (token == loadToken) error = t.message ?: t.javaClass.simpleName
+            }
         }
+    }
+
+    private suspend fun resolveContinueReading(edition: Edition): ContinueReading? {
+        val saved: LastRead = repo.lastRead(edition) ?: return null
+        val book = allBooks.firstOrNull {
+            it.id == saved.bookId && it.collectionId == edition.collectionId && it.chapters > 0
+        } ?: return null
+        val effectiveChapter = saved.chapter.coerceIn(1, book.chapters.coerceAtLeast(1))
+        if (saved.chapter !in 1..book.chapters.coerceAtLeast(1)) return null
+        val verses = repo.chapter(edition.primaryVersionId, book.id, effectiveChapter)
+        if (verses.isEmpty()) return null
+        val actualVerse = resolveContinueVerse(verses, saved) ?: return null
+        return ContinueReading(edition.id, book.id, effectiveChapter, actualVerse)
+    }
+
+    fun onVisibleVerseChanged(bookId: Int, chapter: Int, verse: Int) {
+        val ui = reader ?: return
+        if (ui.book.id != bookId || ui.chapter != chapter || ui.primary.none { it.verse == verse }) return
+        repo.saveLastRead(ui.edition.code, bookId, chapter, verse)
+        continueReading = ContinueReading(ui.edition.id, bookId, chapter, verse)
+    }
+
+    fun continueReading() {
+        val target = continueReading ?: return
+        if (activeEdition?.id != target.editionId) return
+        openChapter(target.bookId, target.chapter, target.verse)
     }
 
     private fun neighbor(bookId: Int, chapter: Int, delta: Int): ChapterRef? {
@@ -256,7 +354,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun referenceFor(bookmark: Bookmark): String {
         val book = allBooks.firstOrNull { it.id == bookmark.bookId } ?: return "?"
-        val edition = editionFor(bookmark.editionId)
+        val edition = bookmark.editionCode?.let { code -> editions.firstOrNull { it.code == code } }
         val name = if (edition?.code == "quran_ds_en") {
             application.resources.getStringArray(R.array.surah_names_english).getOrElse(book.sort - 1) { book.name }
         } else {
@@ -276,9 +374,9 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun bookmarkFor(bookId: Int, chapter: Int, verse: Int): Bookmark? {
-        val editionId = activeEdition?.id ?: return null
+        val editionCode = activeEdition?.code ?: return null
         return bookmarks.firstOrNull {
-            it.editionId == editionId && it.bookId == bookId && it.chapter == chapter && it.verse == verse
+            it.editionCode == editionCode && it.bookId == bookId && it.chapter == chapter && it.verse == verse
         }
     }
 
@@ -286,20 +384,28 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         val ui = reader ?: return
         viewModelScope.launch {
             if (ui.bookmarked.contains(verse.verse)) {
-                repo.deleteBookmark(ui.edition.id, ui.book.id, ui.chapter, verse.verse)
+                repo.setBookmarked(
+                    edition = ui.edition,
+                    bookId = ui.book.id,
+                    chapter = ui.chapter,
+                    verse = verse.verse,
+                    text = verse.text,
+                    secondaryText = ui.secondary?.firstOrNull { it.verse == verse.verse }?.text,
+                    bookmarked = false,
+                )
             } else {
                 val secondary = ui.secondary?.firstOrNull { it.verse == verse.verse }?.text
-                repo.upsertBookmark(
-                    editionId = ui.edition.id,
+                repo.setBookmarked(
+                    edition = ui.edition,
                     bookId = ui.book.id,
                     chapter = ui.chapter,
                     verse = verse.verse,
                     text = verse.text,
                     secondaryText = secondary,
-                    note = null,
+                    bookmarked = true,
                 )
             }
-            reader = reader?.copy(bookmarked = repo.bookmarkIds(ui.edition.id, ui.book.id, ui.chapter))
+            reader = reader?.copy(bookmarked = repo.bookmarkIds(ui.edition.code, ui.book.id, ui.chapter))
             bookmarks = repo.bookmarks()
         }
     }
@@ -308,8 +414,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         val ui = reader ?: return
         viewModelScope.launch {
             val secondary = ui.secondary?.firstOrNull { it.verse == verse.verse }?.text
-            repo.upsertBookmark(
-                editionId = ui.edition.id,
+            repo.saveNote(
+                edition = ui.edition,
                 bookId = ui.book.id,
                 chapter = ui.chapter,
                 verse = verse.verse,
@@ -317,7 +423,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                 secondaryText = secondary,
                 note = note?.trim()?.takeIf { it.isNotEmpty() },
             )
-            reader = reader?.copy(bookmarked = repo.bookmarkIds(ui.edition.id, ui.book.id, ui.chapter))
+            reader = reader?.copy(bookmarked = repo.bookmarkIds(ui.edition.code, ui.book.id, ui.chapter))
             bookmarks = repo.bookmarks()
         }
     }
@@ -327,8 +433,15 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
             repo.deleteBookmark(id)
             bookmarks = repo.bookmarks()
             reader?.let { ui ->
-                reader = ui.copy(bookmarked = repo.bookmarkIds(ui.edition.id, ui.book.id, ui.chapter))
+                reader = ui.copy(bookmarked = repo.bookmarkIds(ui.edition.code, ui.book.id, ui.chapter))
             }
+        }
+    }
+
+    fun deleteNote(id: Long) {
+        viewModelScope.launch {
+            repo.deleteNote(id)
+            bookmarks = repo.bookmarks()
         }
     }
 
@@ -337,30 +450,192 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     fun onQueryChange(value: String) {
         query = value
         searchJob?.cancel()
+        countJob?.cancel()
+        streamJob?.cancel()
+        val generation = ++searchGeneration
+        val bookId = searchBookId
+        val chapter = searchChapter
 
         val edition = activeEdition
         if (edition == null || value.isBlank()) {
             results = emptyList()
+            searchTotal = 0
+            searchTotalKnown = false
+            countingSearch = false
             searching = false
+            loadingMore = false
             return
         }
 
+        results = emptyList()
+        searchTotal = 0
+        searchTotalKnown = false
+        countingSearch = false
+        loadingMore = false
         searching = true
         searchJob = viewModelScope.launch {
-            delay(250)
-            val primary = repo.search(edition.primaryVersionId, value)
-            val secondary = edition.secondaryVersionId?.let { repo.search(it, value) } ?: emptyList()
-
-            val merged = LinkedHashMap<String, SearchHit>()
-            for (hit in primary) merged[key(hit)] = hit
-            for (hit in secondary) {
-                val k = key(hit)
-                val existing = merged[k]
-                merged[k] = if (existing != null) hit.copy(arabic = existing.text) else hit
+            try {
+                delay(250)
+                val hits = repo.searchHits(
+                    edition.primaryVersionId, value, offset = 0, limit = 50, bookId = bookId, chapter = chapter,
+                )
+                if (generation == searchGeneration && edition.id == activeEdition?.id && value == query &&
+                    bookId == searchBookId && chapter == searchChapter) {
+                    results = hits
+                    searching = false
+                    if (hits.size < 50) {
+                        searchTotal = hits.size
+                        searchTotalKnown = true
+                    } else {
+                        startSearchCount(generation, edition, value, bookId, chapter)
+                        startSearchStreaming(generation, edition, value, bookId, chapter)
+                    }
+                }
+            } finally {
+                if (generation == searchGeneration) searching = false
             }
-            results = merged.values.sortedWith(compareBy({ it.bookId }, { it.chapter }, { it.verse }))
-            searching = false
         }
+    }
+
+    fun loadMoreSearchResults() {
+        if (searching || loadingMore || (searchTotalKnown && results.size >= searchTotal)) return
+        val edition = activeEdition ?: return
+        val value = query
+        if (value.isBlank()) return
+        val generation = searchGeneration
+        val offset = results.size
+        val bookId = searchBookId
+        val chapter = searchChapter
+        loadingMore = true
+        searchJob = viewModelScope.launch {
+            try {
+                val hits = repo.searchHits(
+                    edition.primaryVersionId, value, offset = offset, limit = 50, bookId = bookId, chapter = chapter,
+                )
+                if (generation == searchGeneration && edition.id == activeEdition?.id && value == query &&
+                    bookId == searchBookId && chapter == searchChapter) {
+                    val known = results.mapTo(HashSet()) { key(it) }
+                    results = results + hits.filter { known.add(key(it)) }
+                    if (hits.size < 50) {
+                        countJob?.cancel()
+                        searchTotal = results.size
+                        searchTotalKnown = true
+                        countingSearch = false
+                    }
+                }
+            } finally {
+                if (generation == searchGeneration) loadingMore = false
+            }
+        }
+    }
+
+    private fun startSearchCount(
+        generation: Int,
+        edition: Edition,
+        value: String,
+        bookId: Int?,
+        chapter: Int?,
+    ) {
+        countingSearch = true
+        countJob = viewModelScope.launch {
+            try {
+                val total = repo.searchCount(edition.primaryVersionId, value, bookId, chapter)
+                if (generation == searchGeneration && edition.id == activeEdition?.id && value == query &&
+                    bookId == searchBookId && chapter == searchChapter) {
+                    searchTotal = total
+                    searchTotalKnown = true
+                }
+            } finally {
+                if (generation == searchGeneration) countingSearch = false
+            }
+        }
+    }
+
+    /** Keep fetching later pages in the background and append them in order. */
+    private fun startSearchStreaming(
+        generation: Int,
+        edition: Edition,
+        value: String,
+        bookId: Int?,
+        chapter: Int?,
+    ) {
+        loadingMore = true
+        streamJob = viewModelScope.launch {
+            try {
+                while (true) {
+                    val offset = results.size
+                    val hits = repo.searchHits(
+                        edition.primaryVersionId, value, offset, searchStreamBatchSize,
+                        bookId = bookId, chapter = chapter,
+                    )
+                    if (generation != searchGeneration || edition.id != activeEdition?.id || value != query ||
+                        bookId != searchBookId || chapter != searchChapter
+                    ) return@launch
+                    if (hits.isEmpty()) {
+                        searchTotal = results.size
+                        searchTotalKnown = true
+                        countingSearch = false
+                        countJob?.cancel()
+                        return@launch
+                    }
+                    results = results + hits
+                    if (hits.size < searchStreamBatchSize) {
+                        searchTotal = results.size
+                        searchTotalKnown = true
+                        countingSearch = false
+                        countJob?.cancel()
+                        return@launch
+                    }
+                    if (searchTotalKnown && results.size >= searchTotal) return@launch
+                    // Let Compose draw this batch before reading the next one.
+                    withFrameNanos { }
+                }
+            } finally {
+                if (generation == searchGeneration) loadingMore = false
+            }
+        }
+    }
+
+    private fun resetSearch(clearQuery: Boolean) {
+        searchGeneration++
+        searchJob?.cancel()
+        countJob?.cancel()
+        streamJob?.cancel()
+        if (clearQuery) query = ""
+        results = emptyList()
+        searchTotal = 0
+        searchTotalKnown = false
+        countingSearch = false
+        searching = false
+        loadingMore = false
+        searchBookId = null
+        searchChapter = null
+    }
+
+    fun setSearchScope(bookId: Int?, chapter: Int?) {
+        val book = bookId?.let { id -> books.firstOrNull { it.id == id } }
+        searchBookId = book?.id
+        searchChapter = book?.let { validSearchChapter(it, chapter) }
+        onQueryChange(query)
+    }
+
+    fun searchInBook(bookId: Int) = openSearchScope(bookId, chapter = null)
+
+    fun searchInChapter(bookId: Int, chapter: Int) = openSearchScope(bookId, chapter)
+
+    private fun openSearchScope(bookId: Int, chapter: Int?) {
+        val book = books.firstOrNull { it.id == bookId } ?: return
+        val origin = screen
+        stopSpeech()
+        loadToken++
+        readerRequestVersion++
+        reader = null
+        if (origin != Screen.Home) backStack = backStack + origin
+        screen = Screen.Home
+        tab = 1
+        resetSearch(clearQuery = true)
+        searchBookId = book.id
+        searchChapter = validSearchChapter(book, chapter)
     }
 
     fun speakChapter() {
@@ -370,31 +645,61 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         } else if (speechState.value.paused && speechState.value.chapterMode) {
             speaker.resume()
         } else {
-            speaker.speakChapter(
-                ui.primary.map { it.verse to it.text },
-                ui.edition.ttsLanguage,
-                ui.bismillah,
-            )
+            val generation = ++speechLoadGeneration
+            speaker.stop()
+            viewModelScope.launch {
+                val verses = repo.bookVerses(ui.edition.primaryVersionId, ui.book.id)
+                if (generation != speechLoadGeneration) return@launch
+                val current = reader ?: return@launch
+                if (current.edition.id != ui.edition.id || current.book.id != ui.book.id) return@launch
+                speaker.speakChapter(verses, ui.edition.ttsLanguage, ui.bismillah)
+            }
         }
     }
 
     fun speakVerse(verse: Verse) {
         val ui = reader ?: return
         val state = speechState.value
-        if (!state.chapterMode && state.verse == verse.verse) {
+        val isCurrentVerse = state.bookId == ui.book.id && state.chapter == ui.chapter && state.verse == verse.verse
+        if (isCurrentVerse) {
             if (state.playing) {
                 speaker.pause()
             } else if (state.paused) {
                 speaker.resume()
             } else {
-                speaker.speakVerse(verse.verse, verse.text, ui.edition.ttsLanguage)
+                startBookSpeechFrom(ui, verse.verse)
             }
         } else {
-            speaker.speakVerse(verse.verse, verse.text, ui.edition.ttsLanguage)
+            startBookSpeechFrom(ui, verse.verse)
         }
     }
 
-    fun stopSpeech() = speaker.stop()
+    private fun startBookSpeechFrom(ui: ReaderUi, startVerse: Int) {
+        val generation = ++speechLoadGeneration
+        speaker.stop()
+        viewModelScope.launch {
+            val verses = repo.bookVerses(ui.edition.primaryVersionId, ui.book.id)
+            if (generation != speechLoadGeneration) return@launch
+            val current = reader ?: return@launch
+            if (current.edition.id != ui.edition.id || current.book.id != ui.book.id || current.chapter != ui.chapter) {
+                return@launch
+            }
+            speaker.speakFromVerse(verses, ui.edition.ttsLanguage, ui.chapter, startVerse)
+        }
+    }
+
+    fun followSpeechChapter(bookId: Int, chapter: Int, verse: Int) {
+        if (reader?.book?.id == bookId && screen == Screen.Reader(bookId, chapter, verse)) return
+        loadToken++
+        readerRequestVersion++
+        reader = null
+        screen = Screen.Reader(bookId, chapter, verse)
+    }
+
+    fun stopSpeech() {
+        speechLoadGeneration++
+        speaker.stop()
+    }
 
     override fun onCleared() {
         speaker.close()
@@ -403,3 +708,12 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun key(hit: SearchHit) = "${hit.bookId}-${hit.chapter}-${hit.verse}"
 }
+
+internal fun resolveContinueVerse(verses: List<Verse>, saved: LastRead): Int? {
+    if (verses.isEmpty()) return null
+    if (saved.legacyChapterOnly) return verses.first().verse
+    return verses.firstOrNull { it.verse == saved.verse }?.verse ?: verses.first().verse
+}
+
+internal fun validSearchChapter(book: Book, chapter: Int?): Int? =
+    chapter?.takeIf { it in 1..book.chapters }

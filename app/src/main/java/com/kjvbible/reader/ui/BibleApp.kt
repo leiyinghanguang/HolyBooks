@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -39,8 +40,10 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
         }
     }
     val localized = remember(base, configuration) { base.createConfigurationContext(configuration) }
+    val localizedResources = remember(localized) { localized.resources }
     CompositionLocalProvider(
         LocalContext provides localized,
+        LocalResources provides localizedResources,
         LocalConfiguration provides configuration,
         LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr,
     ) {
@@ -66,7 +69,16 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
                     }
                 }
             }
-            BackHandler(enabled = vm.canGoBack) { vm.back() }
+            // Swipe/back gestures are navigation only. At the picker root they
+            // are consumed instead of unexpectedly finishing the activity.
+            BackHandler {
+                when (appBackAction(vm.canGoBack, vm.screen, vm.tab)) {
+                    AppBackAction.BACK -> vm.back()
+                    AppBackAction.READ_TAB -> vm.tab = 0
+                    AppBackAction.OPEN_PICKER -> vm.openPicker()
+                    AppBackAction.STAY -> Unit
+                }
+            }
         }
     }
 }

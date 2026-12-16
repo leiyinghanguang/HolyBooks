@@ -111,11 +111,13 @@ python tools/validate_library.py .
 
 - 对 6,236 节阿拉伯语与 Tanzil XML 逐字比对；
 - 对中文及英文译本的 12,472 节逐字比对；
-- 检查八版数据、无旧 DS V4 Pro 中文译本、无马坚旧译本、无双语对照；
-- 验证三种语言的全文检索索引；
+- 检查八个可选版本、永久停用的内部版本号 7、历史译本指纹和修订元数据；
+- 验证三种语言的全文检索索引，并将每页 50 条的翻页结果与完整排序结果逐项比对；
 - 检查 SQLite 完整性。
 
-若重新生成经文，请同步修改 `BibleRepository.kt` 中的 `ASSET_CONTENT_VERSION`，已安装用户才能重新解压新库。书签／笔记数据库与经文库分离，更新经文不会删除用户数据。
+若重新生成经文，请同步修改 Android 的 `ASSET_CONTENT_VERSION` 和 iOS 的 `bundledVersion`，已安装用户才能重新解压新库。经文库版本 7 保存稳定译本 code、内容修订号、修订日期和说明；内部版本号 7 只属于已停用的 `quran_ds_zh`，不再复用，当前 Flash 2 使用新内部版本号 9。`texts/history/` 只用于核对历史指纹，不增加可选译本。
+
+用户数据库独立迁移：书签收藏状态、笔记和保存时经文快照分别保留。Android 的 `SQLiteOpenHelper` 与 iOS 的 `BEGIN IMMEDIATE` 事务在失败时回滚；重复启动不会再次写入。旧的数字译本 7 会按当前文本、历史指纹和保存时间核实来源，不能核实时显示“历史译本 · 来源待确认”。旧库不会被清空、卸载或重建。
 
 ## 数据版权
 
@@ -134,7 +136,7 @@ python tools/validate_library.py .
 2. 用于 Google Play 时上传 AAB（`.\gradlew.bat bundleRelease`），而不是 APK；确保发布密钥已配置。
 3. `app/build.gradle.kts` 已为 release 启用 R8 混淆与资源压缩。
 4. `docs/play-assets/` 已含图标和特色图，另需 2–8 张实际截图。
-5. 托管 `docs/privacy-policy.md`，**替换联系邮箱**，再填入 Play Console。
+5. 托管 `docs/privacy-policy.md`，并将其中已确认的公开联系邮箱填入 Play Console。
 6. 若提交商店，使用你自己拥有的唯一 `applicationId`。
 7. 详见 `docs/PLAY_STORE_CHECKLIST.md`。
 

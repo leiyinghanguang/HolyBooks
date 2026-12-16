@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,6 +58,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -67,12 +70,19 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.kjvbible.reader.R
 import com.kjvbible.reader.data.ChapterRef
 import com.kjvbible.reader.data.Edition
 import com.kjvbible.reader.data.Verse
 import com.kjvbible.reader.tts.SpeechError
 import com.kjvbible.reader.ui.theme.ScriptureFont
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,18 +90,40 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
     val ui = vm.reader
     val edition = ui?.edition ?: vm.activeEdition
     val book = vm.allBooks.firstOrNull { it.id == target.bookId }
+    val requestedEdition = vm.activeEdition
     val listState = rememberLazyListState()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val speech by vm.speechState.collectAsState()
 
     var selected by remember(target.bookId, target.chapter) { mutableStateOf<Verse?>(null) }
     var noteTarget by remember(target.bookId, target.chapter) { mutableStateOf<Verse?>(null) }
+    var archived by remember { mutableStateOf<com.kjvbible.reader.data.Bookmark?>(null) }
+    var positioned by remember(target.bookId, target.chapter, target.focusVerse) { mutableStateOf(false) }
+    var visibleVerse by remember(target.bookId, target.chapter, target.focusVerse) { mutableStateOf<Int?>(null) }
+    val latestVisibleVerse by rememberUpdatedState(visibleVerse)
 
-    DisposableEffect(Unit) {
-        onDispose { vm.stopSpeech() }
+    fun saveVisiblePosition() {
+        val active = vm.reader?.takeIf { it.book.id == target.bookId && it.chapter == target.chapter } ?: return
+        latestVisibleVerse?.let { verse -> vm.onVisibleVerseChanged(active.book.id, active.chapter, verse) }
     }
 
-    LaunchedEffect(target.bookId, target.chapter) {
+    BackHandler {
+        if (selected != null) {
+            selected = null
+        } else {
+            saveVisiblePosition()
+            vm.back()
+        }
+    }
+
+    LaunchedEffect(
+        target.bookId,
+        target.chapter,
+        requestedEdition?.code,
+        requestedEdition?.contentRevision,
+        vm.readerRequestVersion,
+    ) {
         vm.loadChapter(target.bookId, target.chapter)
     }
 
@@ -103,6 +135,57 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
             ?: return@LaunchedEffect
         if (!loaded) return@LaunchedEffect
         listState.scrollToItem(readerTargetItemIndex(current, target.focusVerse))
+        positioned = true
+    }
+
+    val currentReader = ui?.takeIf { it.book.id == target.bookId && it.chapter == target.chapter }
+    val revisionEntry = currentReader?.let { current ->
+        vm.bookmarks.firstOrNull { saved ->
+            saved.editionCode == current.edition.code && saved.bookId == current.book.id &&
+                saved.chapter == current.chapter && (saved.bookmarked || !saved.note.isNullOrBlank()) &&
+                current.primary.firstOrNull { it.verse == saved.verse }?.text?.let { it != saved.text } == true
+        }
+    }
+    LaunchedEffect(currentReader, positioned) {
+        val reader = currentReader ?: return@LaunchedEffect
+        if (!positioned) return@LaunchedEffect
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo.firstNotNullOfOrNull { item ->
+                readerVerseAtItemIndex(reader, item.index)
+            }
+        }.filterNotNull().distinctUntilChanged().collectLatest { verse ->
+            visibleVerse = verse
+            delay(500)
+            vm.onVisibleVerseChanged(reader.book.id, reader.chapter, verse)
+        }
+    }
+
+    LaunchedEffect(speech.playing, speech.bookId, speech.chapter, speech.verse, target.bookId, target.chapter) {
+        val chapter = speech.chapter ?: return@LaunchedEffect
+        if (speech.playing && speech.bookId == target.bookId && chapter != target.chapter) {
+            vm.followSpeechChapter(target.bookId, chapter, speech.verse ?: 1)
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, loaded, currentReader) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                val reader = currentReader
+                val verse = latestVisibleVerse
+                if (loaded && reader != null && verse != null) {
+                    vm.onVisibleVerseChanged(reader.book.id, reader.chapter, verse)
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            val reader = currentReader
+            val verse = latestVisibleVerse
+            if (loaded && reader != null && verse != null) {
+                vm.onVisibleVerseChanged(reader.book.id, reader.chapter, verse)
+            }
+        }
     }
 
     LaunchedEffect(speech.error) {
@@ -141,7 +224,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, formatted(verse))
         }
-        context.startActivity(Intent.createChooser(intent, null))
+        context.startActivity(shareChooser(intent))
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -179,11 +262,20 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                         }
                     },
                     navigationIcon = {
-                        IconButton(onClick = { vm.back() }) {
+                        IconButton(onClick = {
+                            saveVisiblePosition()
+                            vm.back()
+                        }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
                     },
                     actions = {
+                        IconButton(onClick = {
+                            saveVisiblePosition()
+                            vm.searchInChapter(target.bookId, target.chapter)
+                        }) {
+                            Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_this_chapter))
+                        }
                         if (speech.playing || speech.paused) {
                             IconButton(onClick = { vm.stopSpeech() }) {
                                 Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.stop_speech))
@@ -209,66 +301,80 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                     speechPlaying = speech.playing,
                     speechReady = speech.initialized,
                     readingVerse = speech.verse,
+                    readingChapter = if (ui?.edition?.isQuran == true) ui.book.sort else speech.chapter,
                     onListen = vm::speakChapter,
                     onPrev = { ui?.prev?.let { vm.replaceChapter(it.bookId, it.chapter) } },
                     onNext = { ui?.next?.let { vm.replaceChapter(it.bookId, it.chapter) } },
                 )
             },
         ) { padding ->
-            if (ui == null) {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
+            Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+                revisionEntry?.let { saved ->
+                    if (saved.verse == target.focusVerse || target.focusVerse == null) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().clickable { archived = saved },
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.revised_since_saved) + " · " +
+                                    stringResource(R.string.view_saved_text),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                    }
                 }
-            } else if (ui.edition.isQuran && ui.edition.primaryVersionId == 6) {
-                val translations = ui.secondary?.associateBy { it.verse }.orEmpty()
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                    contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp),
-                ) {
-                    ui.bismillah?.let { text ->
-                        item(key = "bismillah") { Bismillah(text, vm.fontSize) }
+                Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    if (ui == null) {
+                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    } else if (ui.edition.isQuran && ui.edition.primaryVersionId == 6) {
+                        val translations = ui.secondary?.associateBy { it.verse }.orEmpty()
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp),
+                        ) {
+                            ui.bismillah?.let { text ->
+                                item(key = "bismillah") { Bismillah(text, vm.fontSize) }
+                            }
+                            items(ui.primary, key = { it.verse }) { verse ->
+                                QuranAyahRow(
+                                    verse = verse,
+                                    translation = translations[verse.verse]?.text,
+                                    fontSize = vm.fontSize,
+                                    isSelected = selected?.verse == verse.verse,
+                                    onClick = {
+                                        selected = if (selected?.verse == verse.verse) null else verse
+                                    },
+                                )
+                            }
+                            item { Spacer(Modifier.height(120.dp)) }
+                        }
+                    } else {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+                        ) {
+                            items(ui.primary, key = { it.verse }) { verse ->
+                                VerseRow(
+                                    verse = verse,
+                                    fontSize = vm.fontSize,
+                                    isSelected = selected?.verse == verse.verse,
+                                    onClick = {
+                                        selected = if (selected?.verse == verse.verse) null else verse
+                                    },
+                                )
+                            }
+                            item { Spacer(Modifier.height(120.dp)) }
+                        }
                     }
-                    items(ui.primary, key = { it.verse }) { verse ->
-                        QuranAyahRow(
-                            verse = verse,
-                            translation = translations[verse.verse]?.text,
-                            fontSize = vm.fontSize,
-                            isSelected = selected?.verse == verse.verse,
-                            onClick = {
-                                selected = if (selected?.verse == verse.verse) null else verse
-                            },
-                        )
-                    }
-                    item { Spacer(Modifier.height(120.dp)) }
-                }
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
-                ) {
-                    items(ui.primary, key = { it.verse }) { verse ->
-                        VerseRow(
-                            verse = verse,
-                            fontSize = vm.fontSize,
-                            isSelected = selected?.verse == verse.verse,
-                            onClick = {
-                                selected = if (selected?.verse == verse.verse) null else verse
-                            },
-                        )
-                    }
-                    item { Spacer(Modifier.height(120.dp)) }
                 }
             }
         }
 
         val current = selected
         if (current != null) {
-            BackHandler { selected = null }
             val marked = ui?.bookmarked?.contains(current.verse) == true
             val translation = translationFor(current)
 
@@ -336,7 +442,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                         ) {
                             TextButton(onClick = { vm.speakVerse(current) }, enabled = speech.initialized) {
                                 Icon(
-                                    if (speech.playing && !speech.chapterMode && speech.verse == current.verse) {
+                                    if (speech.playing && speech.verse == current.verse) {
                                         Icons.Filled.Pause
                                     } else {
                                         Icons.Filled.PlayArrow
@@ -344,8 +450,8 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                     contentDescription = null,
                                 )
                                 Text(stringResource(when {
-                                    speech.playing && !speech.chapterMode && speech.verse == current.verse -> R.string.pause_speech
-                                    speech.paused && !speech.chapterMode && speech.verse == current.verse -> R.string.resume_speech
+                                    speech.playing && speech.verse == current.verse -> R.string.pause_speech
+                                    speech.paused && speech.verse == current.verse -> R.string.resume_speech
                                     else -> R.string.listen_verse
                                 }))
                             }
@@ -396,6 +502,8 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
 
     val pendingNote = noteTarget
     if (pendingNote != null) {
+        val existingNote = vm.bookmarkFor(target.bookId, target.chapter, pendingNote.verse)?.note
+        var confirmDelete by remember(pendingNote) { mutableStateOf(false) }
         var note by remember(pendingNote) {
             mutableStateOf(vm.bookmarkFor(target.bookId, target.chapter, pendingNote.verse)?.note.orEmpty())
         }
@@ -412,11 +520,22 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    vm.saveNote(pendingNote, note)
-                    noteTarget = null
-                }) {
-                    Text(stringResource(R.string.save))
+                Row {
+                    if (!existingNote.isNullOrBlank()) {
+                        TextButton(onClick = { confirmDelete = true }) {
+                            Text(stringResource(R.string.delete_note))
+                        }
+                    }
+                    TextButton(onClick = {
+                        if (note.isBlank() && !existingNote.isNullOrBlank()) {
+                            confirmDelete = true
+                        } else {
+                            vm.saveNote(pendingNote, note)
+                            noteTarget = null
+                        }
+                    }) {
+                        Text(stringResource(R.string.save))
+                    }
                 }
             },
             dismissButton = {
@@ -425,8 +544,37 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                 }
             },
         )
+        if (confirmDelete) {
+            AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text(stringResource(R.string.delete_note)) },
+                text = {
+                    Text(stringResource(if (vm.bookmarkFor(target.bookId, target.chapter, pendingNote.verse)?.bookmarked == true) {
+                        R.string.delete_note_confirm
+                    } else {
+                        R.string.delete_note_confirm_empty
+                    }))
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        vm.saveNote(pendingNote, null)
+                        noteTarget = null
+                    }) { Text(stringResource(R.string.delete_note)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
+                },
+            )
+        }
+    }
+
+    archived?.let { entry ->
+        BookmarkDetailDialog(entry = entry, onDismiss = { archived = null })
     }
 }
+
+internal fun shareChooser(target: Intent): Intent =
+    Intent.createChooser(target, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
 /**
  * LazyColumn item index for [focusVerse], accounting for the optional Bismillah header that
@@ -436,6 +584,11 @@ internal fun readerTargetItemIndex(reader: ReaderUi, focusVerse: Int?): Int {
     val verseIndex = focusVerse?.let { focus -> reader.primary.indexOfFirst { it.verse == focus } } ?: -1
     if (verseIndex < 0) return 0
     return verseIndex + if (reader.bismillah != null) 1 else 0
+}
+
+internal fun readerVerseAtItemIndex(reader: ReaderUi, itemIndex: Int): Int? {
+    val offset = if (reader.bismillah != null) 1 else 0
+    return reader.primary.getOrNull(itemIndex - offset)?.verse
 }
 
 @Composable
@@ -555,6 +708,7 @@ private fun ReaderBottomBar(
     speechPlaying: Boolean,
     speechReady: Boolean,
     readingVerse: Int?,
+    readingChapter: Int?,
     onListen: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -562,7 +716,7 @@ private fun ReaderBottomBar(
     Column {
         if (readingVerse != null) {
             Text(
-                text = stringResource(R.string.now_reading, readingVerse),
+                text = stringResource(R.string.now_reading, readingChapter ?: 1, readingVerse),
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.labelSmall,

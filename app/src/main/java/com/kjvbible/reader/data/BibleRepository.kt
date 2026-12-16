@@ -6,6 +6,8 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.core.content.edit
 import java.io.File
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,9 +20,16 @@ import kotlinx.coroutines.withContext
 class BibleRepository(private val context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    private val content: SQLiteDatabase by lazy { openContent() }
-    private val userHelper: SQLiteOpenHelper by lazy { UserDb(context.applicationContext) }
+    private val contentDelegate = lazy { openContent() }
+    private val content: SQLiteDatabase by contentDelegate
+    private val userHelperDelegate = lazy { UserDb(context.applicationContext) }
+    private val userHelper: SQLiteOpenHelper by userHelperDelegate
     private val user: SQLiteDatabase get() = userHelper.writableDatabase
+
+    fun close() {
+        if (userHelperDelegate.isInitialized()) userHelperDelegate.value.close()
+        if (contentDelegate.isInitialized()) contentDelegate.value.close()
+    }
 
     // ---------------------------------------------------------------- content
 
@@ -52,7 +61,8 @@ class BibleRepository(private val context: Context) {
     suspend fun editions(): List<Edition> = io {
         content.rawQuery(
             "SELECT id, code, collection_id, name, short_name, language, " +
-                "primary_version_id, secondary_version_id, sort FROM editions ORDER BY sort",
+                "primary_version_id, secondary_version_id, sort, content_revision, revised_at, " +
+                "revision_note FROM editions ORDER BY sort",
             null,
         ).use { c ->
             buildList {
@@ -68,6 +78,9 @@ class BibleRepository(private val context: Context) {
                             primaryVersionId = c.getInt(6),
                             secondaryVersionId = if (c.isNull(7)) null else c.getInt(7),
                             sort = c.getInt(8),
+                            contentRevision = c.getString(9),
+                            revisedAt = c.getString(10),
+                            revisionNote = c.getString(11),
                         ),
                     )
                 }
@@ -125,6 +138,21 @@ class BibleRepository(private val context: Context) {
         }
     }
 
+    /** All verses of one book in reading order, used for continuous TTS across chapters. */
+    suspend fun bookVerses(versionId: Int, bookId: Int): List<Verse> = io {
+        content.rawQuery(
+            "SELECT book_id, chapter, verse, text, para FROM verses " +
+                "WHERE version_id = ? AND book_id = ? ORDER BY chapter, verse",
+            arrayOf(versionId.toString(), bookId.toString()),
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    add(Verse(c.getInt(0), c.getInt(1), c.getInt(2), c.getString(3), c.getInt(4) == 1))
+                }
+            }
+        }
+    }
+
     suspend fun bismillah(bookId: Int): String? = io {
         content.rawQuery(
             "SELECT text FROM quran_bismillah WHERE book_id = ?",
@@ -132,16 +160,70 @@ class BibleRepository(private val context: Context) {
         ).use { c -> if (c.moveToFirst()) c.getString(0) else null }
     }
 
-    suspend fun search(versionId: Int, rawQuery: String, limit: Int = 200): List<SearchHit> = io {
+    suspend fun searchPage(
+        versionId: Int,
+        rawQuery: String,
+        offset: Int = 0,
+        limit: Int = SEARCH_PAGE_SIZE,
+        bookId: Int? = null,
+        chapter: Int? = null,
+    ): SearchPage = io {
+        val match = buildMatchQuery(rawQuery) ?: return@io SearchPage(emptyList(), 0)
+        val filter = searchFilter(match, versionId, bookId, chapter)
+        SearchPage(searchHitsSync(filter, offset, limit), searchCountSync(filter))
+    }
+
+    suspend fun searchCount(
+        versionId: Int,
+        rawQuery: String,
+        bookId: Int? = null,
+        chapter: Int? = null,
+    ): Int = io {
+        val match = buildMatchQuery(rawQuery) ?: return@io 0
+        searchCountSync(searchFilter(match, versionId, bookId, chapter))
+    }
+
+    suspend fun searchHits(
+        versionId: Int,
+        rawQuery: String,
+        offset: Int = 0,
+        limit: Int = SEARCH_PAGE_SIZE,
+        bookId: Int? = null,
+        chapter: Int? = null,
+    ): List<SearchHit> = io {
         val match = buildMatchQuery(rawQuery) ?: return@io emptyList()
-        content.rawQuery(
+        searchHitsSync(searchFilter(match, versionId, bookId, chapter), offset, limit)
+    }
+
+    private data class SearchFilter(val where: String, val args: List<String>)
+
+    private fun searchFilter(match: String, versionId: Int, bookId: Int?, chapter: Int?): SearchFilter {
+        var where = "WHERE f.search_text MATCH ? AND v.version_id = ?"
+        val args = mutableListOf(match, versionId.toString())
+        if (bookId != null) {
+            where += " AND v.book_id = ?"
+            args += bookId.toString()
+        }
+        if (chapter != null) {
+            where += " AND v.chapter = ?"
+            args += chapter.toString()
+        }
+        return SearchFilter(where, args)
+    }
+
+    private fun searchCountSync(filter: SearchFilter): Int = content.rawQuery(
+        "SELECT COUNT(*) FROM verses_fts f JOIN verses v ON v.id = f.rowid ${filter.where}",
+        filter.args.toTypedArray(),
+    ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+
+    private fun searchHitsSync(filter: SearchFilter, offset: Int, limit: Int): List<SearchHit> {
+        val safeOffset = offset.coerceAtLeast(0)
+        val safeLimit = limit.coerceIn(1, 200)
+        return content.rawQuery(
             "SELECT v.book_id, b.name, b.name_zh, v.chapter, v.verse, v.text " +
-                "FROM verses_fts f " +
-                "JOIN verses v ON v.id = f.rowid " +
-                "JOIN books b ON b.id = v.book_id " +
-                "WHERE f.search_text MATCH ? AND v.version_id = ? " +
-                "ORDER BY b.sort, v.chapter, v.verse LIMIT ?",
-            arrayOf(match, versionId.toString(), limit.toString()),
+                "FROM verses_fts f JOIN verses v ON v.id = f.rowid " +
+                "JOIN books b ON b.id = v.book_id ${filter.where} ORDER BY v.id LIMIT ? OFFSET ?",
+            (filter.args + listOf(safeLimit.toString(), safeOffset.toString())).toTypedArray(),
         ).use { c ->
             buildList {
                 while (c.moveToNext()) {
@@ -160,27 +242,56 @@ class BibleRepository(private val context: Context) {
         }
     }
 
-    // -------------------------------------------------------------- bookmarks
+    suspend fun search(versionId: Int, rawQuery: String, limit: Int = SEARCH_PAGE_SIZE): List<SearchHit> =
+        searchPage(versionId, rawQuery, limit = limit).hits
+
+    // --------------------------------------------------- bookmarks and notes
 
     suspend fun bookmarks(): List<Bookmark> = io {
+        val editionsByCode: Map<String, Pair<Int, Int>> = content.rawQuery(
+            "SELECT id, code, primary_version_id FROM editions",
+            null,
+        ).use { c ->
+            buildMap<String, Pair<Int, Int>> {
+                while (c.moveToNext()) put(c.getString(1), c.getInt(0) to c.getInt(2))
+            }
+        }
         user.rawQuery(
-            "SELECT id, edition_id, book_id, chapter, verse, text, secondary_text, note, created_at " +
-                "FROM bookmarks ORDER BY created_at DESC",
+            "SELECT id, edition_code, content_revision, content_fingerprint, book_id, chapter, " +
+                "verse, text, secondary_text, note, is_bookmarked, created_at, updated_at " +
+                "FROM saved_entries ORDER BY updated_at DESC, id DESC",
             null,
         ).use { c ->
             buildList {
                 while (c.moveToNext()) {
+                    val code = c.getString(1)
+                    val editionInfo = code?.let(editionsByCode::get)
+                    val bookId = c.getInt(4)
+                    val chapter = c.getInt(5)
+                    val verse = c.getInt(6)
+                    val currentText = editionInfo?.let { (_, versionId) ->
+                        content.rawQuery(
+                            "SELECT text FROM verses WHERE version_id=? AND book_id=? AND chapter=? AND verse=?",
+                            arrayOf(versionId.toString(), bookId.toString(), chapter.toString(), verse.toString()),
+                        ).use { v -> if (v.moveToFirst()) v.getString(0) else null }
+                    }
                     add(
                         Bookmark(
                             id = c.getLong(0),
-                            editionId = c.getInt(1),
-                            bookId = c.getInt(2),
-                            chapter = c.getInt(3),
-                            verse = c.getInt(4),
-                            text = c.getString(5),
-                            secondaryText = c.getString(6),
-                            note = c.getString(7),
-                            createdAt = c.getLong(8),
+                            editionId = editionInfo?.first,
+                            editionCode = code,
+                            contentRevision = c.getString(2),
+                            contentFingerprint = c.getString(3),
+                            bookId = bookId,
+                            chapter = chapter,
+                            verse = verse,
+                            text = c.getString(7),
+                            secondaryText = c.getString(8),
+                            note = c.getString(9),
+                            currentText = currentText,
+                            bookmarked = c.getInt(10) == 1,
+                            createdAt = c.getLong(11),
+                            updatedAt = c.getLong(12),
                         ),
                     )
                 }
@@ -188,17 +299,62 @@ class BibleRepository(private val context: Context) {
         }
     }
 
-    suspend fun bookmarkIds(editionId: Int, bookId: Int, chapter: Int): Set<Int> = io {
+    suspend fun bookmarkIds(editionCode: String, bookId: Int, chapter: Int): Set<Int> = io {
         user.rawQuery(
-            "SELECT verse FROM bookmarks WHERE edition_id = ? AND book_id = ? AND chapter = ?",
-            arrayOf(editionId.toString(), bookId.toString(), chapter.toString()),
-        ).use { c ->
-            buildSet { while (c.moveToNext()) add(c.getInt(0)) }
-        }
+            "SELECT verse FROM saved_entries WHERE edition_code = ? AND is_bookmarked = 1 " +
+                "AND book_id = ? AND chapter = ?",
+            arrayOf(editionCode, bookId.toString(), chapter.toString()),
+        ).use { c -> buildSet { while (c.moveToNext()) add(c.getInt(0)) } }
     }
 
-    suspend fun upsertBookmark(
-        editionId: Int,
+    suspend fun setBookmarked(
+        edition: Edition,
+        bookId: Int,
+        chapter: Int,
+        verse: Int,
+        text: String,
+        secondaryText: String?,
+        bookmarked: Boolean,
+    ) = io {
+        val now = System.currentTimeMillis()
+        user.beginTransaction()
+        try {
+            val existing = user.rawQuery(
+                "SELECT id FROM saved_entries WHERE edition_code=? AND book_id=? AND chapter=? AND verse=?",
+                arrayOf(edition.code, bookId.toString(), chapter.toString(), verse.toString()),
+            ).use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+            if (existing != null) {
+                user.execSQL(
+                    "UPDATE saved_entries SET is_bookmarked=?, updated_at=? WHERE id=?",
+                    arrayOf<Any?>(if (bookmarked) 1 else 0, now, existing),
+                )
+            } else if (bookmarked) {
+                val values = ContentValues().apply {
+                    put("edition_code", edition.code)
+                    put("content_revision", edition.contentRevision)
+                    put("content_fingerprint", fingerprint(text))
+                    put("book_id", bookId)
+                    put("chapter", chapter)
+                    put("verse", verse)
+                    put("text", text)
+                    put("secondary_text", secondaryText)
+                    put("note", null as String?)
+                    put("is_bookmarked", 1)
+                    put("created_at", now)
+                    put("updated_at", now)
+                }
+                user.insertOrThrow("saved_entries", null, values)
+            }
+            deleteEmptyEntry(existing)
+            user.setTransactionSuccessful()
+        } finally {
+            user.endTransaction()
+        }
+        Unit
+    }
+
+    suspend fun saveNote(
+        edition: Edition,
         bookId: Int,
         chapter: Int,
         verse: Int,
@@ -206,32 +362,81 @@ class BibleRepository(private val context: Context) {
         secondaryText: String?,
         note: String?,
     ) = io {
-        val values = ContentValues().apply {
-            put("edition_id", editionId)
-            put("book_id", bookId)
-            put("chapter", chapter)
-            put("verse", verse)
-            put("text", text)
-            put("secondary_text", secondaryText)
-            put("note", note)
-            put("created_at", System.currentTimeMillis())
+        val trimmed = note?.trim()?.takeIf { it.isNotEmpty() }
+        val now = System.currentTimeMillis()
+        user.beginTransaction()
+        try {
+            val existing = user.rawQuery(
+                "SELECT id FROM saved_entries WHERE edition_code=? AND book_id=? AND chapter=? AND verse=?",
+                arrayOf(edition.code, bookId.toString(), chapter.toString(), verse.toString()),
+            ).use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+            if (existing != null) {
+                user.execSQL(
+                    "UPDATE saved_entries SET note=?, updated_at=? WHERE id=?",
+                    arrayOf<Any?>(trimmed, now, existing),
+                )
+            } else if (trimmed != null) {
+                val values = ContentValues().apply {
+                    put("edition_code", edition.code)
+                    put("content_revision", edition.contentRevision)
+                    put("content_fingerprint", fingerprint(text))
+                    put("book_id", bookId)
+                    put("chapter", chapter)
+                    put("verse", verse)
+                    put("text", text)
+                    put("secondary_text", secondaryText)
+                    put("note", trimmed)
+                    put("is_bookmarked", 0)
+                    put("created_at", now)
+                    put("updated_at", now)
+                }
+                user.insertOrThrow("saved_entries", null, values)
+            }
+            deleteEmptyEntry(existing)
+            user.setTransactionSuccessful()
+        } finally {
+            user.endTransaction()
         }
-        user.insertWithOnConflict("bookmarks", null, values, SQLiteDatabase.CONFLICT_REPLACE)
-        Unit
-    }
-
-    suspend fun deleteBookmark(editionId: Int, bookId: Int, chapter: Int, verse: Int) = io {
-        user.delete(
-            "bookmarks",
-            "edition_id = ? AND book_id = ? AND chapter = ? AND verse = ?",
-            arrayOf(editionId.toString(), bookId.toString(), chapter.toString(), verse.toString()),
-        )
         Unit
     }
 
     suspend fun deleteBookmark(id: Long) = io {
-        user.delete("bookmarks", "id = ?", arrayOf(id.toString()))
+        user.beginTransaction()
+        try {
+            user.execSQL(
+                "UPDATE saved_entries SET is_bookmarked=0, updated_at=? WHERE id=?",
+                arrayOf(System.currentTimeMillis(), id),
+            )
+            deleteEmptyEntry(id)
+            user.setTransactionSuccessful()
+        } finally {
+            user.endTransaction()
+        }
         Unit
+    }
+
+    suspend fun deleteNote(id: Long) = io {
+        user.beginTransaction()
+        try {
+            user.execSQL(
+                "UPDATE saved_entries SET note=NULL, updated_at=? WHERE id=?",
+                arrayOf(System.currentTimeMillis(), id),
+            )
+            deleteEmptyEntry(id)
+            user.setTransactionSuccessful()
+        } finally {
+            user.endTransaction()
+        }
+        Unit
+    }
+
+    private fun deleteEmptyEntry(id: Long?) {
+        if (id == null) return
+        user.delete(
+            "saved_entries",
+            "id=? AND is_bookmarked=0 AND (note IS NULL OR trim(note)='')",
+            arrayOf(id.toString()),
+        )
     }
 
     // ----------------------------------------------------------- preferences
@@ -244,12 +449,27 @@ class BibleRepository(private val context: Context) {
         get() = prefs.getInt(KEY_EDITION, 0)
         set(value) = prefs.edit { putInt(KEY_EDITION, value) }
 
-    fun saveLastRead(editionId: Int, bookId: Int, chapter: Int) {
+    fun saveLastRead(editionCode: String, bookId: Int, chapter: Int, verse: Int) {
         prefs.edit {
-            putInt(KEY_LAST_EDITION, editionId)
-            putInt(KEY_LAST_BOOK, bookId)
-            putInt(KEY_LAST_CHAPTER, chapter)
+            putString(KEY_LAST_READ_PREFIX + editionCode, "$bookId|$chapter|$verse")
         }
+    }
+
+    fun lastRead(edition: Edition): LastRead? {
+        val encoded = prefs.getString(KEY_LAST_READ_PREFIX + edition.code, null)
+        if (encoded != null) {
+            val parts = encoded.split('|').mapNotNull(String::toIntOrNull)
+            if (parts.size == 3) return LastRead(parts[0], parts[1], parts[2])
+        }
+        // 0.5.3 stored one chapter-only position for the last selected numeric edition.
+        if (prefs.getInt(KEY_LAST_EDITION, Int.MIN_VALUE) == edition.id) {
+            val bookId = prefs.getInt(KEY_LAST_BOOK, Int.MIN_VALUE)
+            val chapter = prefs.getInt(KEY_LAST_CHAPTER, Int.MIN_VALUE)
+            if (bookId != Int.MIN_VALUE && chapter != Int.MIN_VALUE) {
+                return LastRead(bookId, chapter, verse = 1, legacyChapterOnly = true)
+            }
+        }
+        return null
     }
 
     // ---------------------------------------------------------------- helpers
@@ -323,33 +543,158 @@ class BibleRepository(private val context: Context) {
         return out.toString()
     }
 
+    private fun fingerprint(text: String): String {
+        val bytes = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(StandardCharsets.UTF_8))
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
+
     private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
 
-    private class UserDb(context: Context) : SQLiteOpenHelper(context, USER_DB, null, 2) {
+    private data class LegacyClassification(
+        val editionCode: String?,
+        val revision: String?,
+    )
+
+    private fun classifyLegacyEdition(
+        editionId: Int,
+        bookId: Int,
+        chapter: Int,
+        verse: Int,
+        text: String,
+        savedAt: Long,
+    ): LegacyClassification {
+        if (editionId != 7) {
+            return content.rawQuery(
+                "SELECT code, content_revision FROM editions WHERE id=?",
+                arrayOf(editionId.toString()),
+            ).use { c ->
+                if (c.moveToFirst()) LegacyClassification(c.getString(0), c.getString(1))
+                else LegacyClassification(null, null)
+            }
+        }
+
+        val digest = fingerprint(text)
+        val current = content.rawQuery(
+            "SELECT e.content_revision, v.text FROM editions e " +
+                "JOIN verses v ON v.version_id=e.primary_version_id " +
+                "WHERE e.code='quran_deepseek_zh' AND v.book_id=? AND v.chapter=? AND v.verse=?",
+            arrayOf(bookId.toString(), chapter.toString(), verse.toString()),
+        ).use { c ->
+            if (c.moveToFirst()) c.getString(0) to c.getString(1) else null
+        }
+        val historical = content.rawQuery(
+            "SELECT edition_code, revision FROM historical_verse_fingerprints " +
+                "WHERE book_id=? AND chapter=? AND verse=? AND fingerprint=? " +
+                "ORDER BY CASE WHEN edition_code='quran_deepseek_zh' THEN 0 ELSE 1 END, revision DESC LIMIT 1",
+            arrayOf(bookId.toString(), chapter.toString(), verse.toString(), digest),
+        ).use { c ->
+            if (c.moveToFirst()) LegacyClassification(c.getString(0), c.getString(1))
+            else LegacyClassification(null, null)
+        }
+        // The retired DS text and the current translation are identical at some
+        // verses. The saved timestamp resolves that ambiguity using the commit
+        // that replaced the Chinese edition.
+        if (savedAt < QURAN_ZH_REPLACED_AT_MS && historical.editionCode == "quran_ds_zh") {
+            return historical
+        }
+        if (current != null && current.second == text) {
+            return LegacyClassification("quran_deepseek_zh", current.first)
+        }
+        return historical
+    }
+
+    private inner class UserDb(context: Context) : SQLiteOpenHelper(context, USER_DB, null, 3) {
         override fun onCreate(db: SQLiteDatabase) {
+            createSavedEntries(db)
+        }
+
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+            if (oldVersion < 3) {
+                val ownsTransaction = !db.inTransaction()
+                if (ownsTransaction) db.beginTransaction()
+                try {
+                    migrateOldBookmarks(db, oldVersion)
+                    if (ownsTransaction) db.setTransactionSuccessful()
+                } finally {
+                    if (ownsTransaction) db.endTransaction()
+                }
+            }
+        }
+
+        private fun createSavedEntries(db: SQLiteDatabase) {
             db.execSQL(
                 """
-                CREATE TABLE bookmarks (
+                CREATE TABLE saved_entries (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    edition_id INTEGER NOT NULL DEFAULT 1,
+                    edition_code TEXT,
+                    content_revision TEXT,
+                    content_fingerprint TEXT,
+                    legacy_edition_id INTEGER,
                     book_id INTEGER NOT NULL,
                     chapter INTEGER NOT NULL,
                     verse INTEGER NOT NULL,
                     text TEXT NOT NULL,
                     secondary_text TEXT,
                     note TEXT,
+                    is_bookmarked INTEGER NOT NULL DEFAULT 1,
                     created_at INTEGER NOT NULL,
-                    UNIQUE (edition_id, book_id, chapter, verse)
+                    updated_at INTEGER NOT NULL,
+                    UNIQUE (edition_code, book_id, chapter, verse)
                 )
                 """.trimIndent(),
             )
         }
 
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-            if (oldVersion < 2) {
-                db.execSQL("ALTER TABLE bookmarks ADD COLUMN edition_id INTEGER NOT NULL DEFAULT 1")
-                db.execSQL("ALTER TABLE bookmarks ADD COLUMN secondary_text TEXT")
+        private fun migrateOldBookmarks(db: SQLiteDatabase, oldVersion: Int) {
+            val columns = db.rawQuery("PRAGMA table_info(bookmarks)", null).use { c ->
+                buildSet { while (c.moveToNext()) add(c.getString(1)) }
             }
+            createSavedEntries(db)
+            val editionColumn = if ("edition_id" in columns) "edition_id" else "1"
+            val secondaryColumn = if ("secondary_text" in columns) "secondary_text" else "NULL"
+            val rows = db.rawQuery(
+                "SELECT $editionColumn, book_id, chapter, verse, text, $secondaryColumn, note, created_at " +
+                    "FROM bookmarks ORDER BY id",
+                null,
+            ).use { c ->
+                buildList {
+                    while (c.moveToNext()) {
+                        add(
+                            arrayOf<Any?>(
+                                c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getString(4),
+                                if (c.isNull(5)) null else c.getString(5),
+                                if (c.isNull(6)) null else c.getString(6), c.getLong(7),
+                            ),
+                        )
+                    }
+                }
+            }
+            for (row in rows) {
+                val legacyEdition = row[0] as Int
+                val bookId = row[1] as Int
+                val chapter = row[2] as Int
+                val verse = row[3] as Int
+                val text = row[4] as String
+                val savedAt = row[7] as Long
+                val classified = classifyLegacyEdition(legacyEdition, bookId, chapter, verse, text, savedAt)
+                val values = ContentValues().apply {
+                    put("edition_code", classified.editionCode)
+                    put("content_revision", classified.revision)
+                    put("content_fingerprint", fingerprint(text))
+                    put("legacy_edition_id", legacyEdition)
+                    put("book_id", bookId)
+                    put("chapter", chapter)
+                    put("verse", verse)
+                    put("text", text)
+                    put("secondary_text", row[5] as String?)
+                    put("note", row[6] as String?)
+                    put("is_bookmarked", 1)
+                    put("created_at", savedAt)
+                    put("updated_at", savedAt)
+                }
+                db.insertOrThrow("saved_entries", null, values)
+            }
+            db.execSQL("DROP TABLE bookmarks")
         }
     }
 
@@ -357,9 +702,10 @@ class BibleRepository(private val context: Context) {
         const val PREFS = "reader_prefs"
         const val CONTENT_DB = "library.db"
         const val USER_DB = "user.db"
-        const val ASSET_CONTENT_VERSION = 6
+        const val ASSET_CONTENT_VERSION = 7
         const val MIN_CONTENT_BYTES = 40L * 1024 * 1024
         const val DEFAULT_FONT_SIZE = 18
+        const val SEARCH_PAGE_SIZE = 50
 
         const val KEY_CONTENT_VERSION = "content_version"
         const val KEY_FONT_SIZE = "font_size"
@@ -367,5 +713,7 @@ class BibleRepository(private val context: Context) {
         const val KEY_LAST_EDITION = "last_edition"
         const val KEY_LAST_BOOK = "last_book"
         const val KEY_LAST_CHAPTER = "last_chapter"
+        const val KEY_LAST_READ_PREFIX = "last_read_"
+        const val QURAN_ZH_REPLACED_AT_MS = 1_796_977_620_000L
     }
 }

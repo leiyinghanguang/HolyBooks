@@ -35,11 +35,15 @@ xcodebuild -project HolyBooks.xcodeproj -scheme HolyBooks \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
   -configuration Debug CODE_SIGNING_ALLOWED=NO build
 xcodebuild -project HolyBooks.xcodeproj -scheme HolyBooks \
+  -destination 'platform=iOS Simulator,name=iPhone 16' test
+xcodebuild -project HolyBooks.xcodeproj -scheme HolyBooks \
   -sdk iphoneos -configuration Release -archivePath "$RUNNER_TEMP/HolyBooks.xcarchive" \
   CODE_SIGNING_ALLOWED=NO archive
 ```
 
 These checks validate compilation only. **They do not sign an installable IPA or replace on-device testing.**
+
+The Windows development environment cannot run Xcode. `HolyBooksTests` (one-shot target positioning, missing-target fallback and chapter changes) has only source and static checks; run the `xcodebuild test` command above on a Mac or simulator CI.
 
 ## Installable ad-hoc IPA
 
@@ -77,5 +81,6 @@ TestFlight/App Store distribution additionally requires App Store Connect, an Ap
 - Arabic: Arabic interface, RTL layout and Arabic surah names.
 - DeepSeek Flash 2 Chinese: Chinese interface and chapter names without Arabic subtitles.
 - DS V4 Pro English: English interface and meaning-based chapter names.
-- User bookmarks and notes are separate from the scripture library; content updates should not delete user data.
+- User bookmark state, notes and saved verse snapshots are separate from the scripture library. The old database migrates in one transaction, and ambiguous legacy edition-id-7 records stay marked as historical with an unconfirmed source.
+- Search displays the real total in 50-row pages. Search results and saved entries pass the verse number to the reader, which scrolls once to the actual row ID after that chapter is ready.
 - Platform changes never rewrite scripture text. Speech uses installed system voices; Arabic speech requires device support.

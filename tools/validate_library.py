@@ -17,14 +17,16 @@ def validate(root: Path) -> None:
     database = sqlite3.connect(":memory:")
     database.deserialize(gzip.decompress(asset.read_bytes()))
     assert database.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-    assert database.execute("PRAGMA user_version").fetchone()[0] == 6
+    assert database.execute("PRAGMA user_version").fetchone()[0] == 7
+    assert database.execute("SELECT value FROM meta WHERE key='content_version'").fetchone()[0] == "7"
     assert database.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 180
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=1").fetchone()[0] == 66
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=2").fetchone()[0] == 114
     assert database.execute("SELECT SUM(chapters) FROM books WHERE collection_id=1").fetchone()[0] == 1189
 
     editions = database.execute(
-        "SELECT id, code, primary_version_id, secondary_version_id FROM editions ORDER BY id"
+        "SELECT id, code, primary_version_id, secondary_version_id, content_revision, revised_at, revision_note "
+        "FROM editions ORDER BY id"
     ).fetchall()
     assert [row[1] for row in editions] == [
         "kjv", "asv", "web", "ylt", "cuv", "quran_ar", "quran_deepseek_zh", "quran_ds_en"
@@ -32,6 +34,8 @@ def validate(root: Path) -> None:
     assert all(row[3] is None for row in editions), "Every edition must be single-language"
     assert database.execute("SELECT COUNT(*) FROM versions WHERE code='quran_ds_zh'").fetchone()[0] == 0
     assert database.execute("SELECT COUNT(*) FROM editions WHERE code='quran_ds_zh'").fetchone()[0] == 0
+    assert database.execute("SELECT COUNT(*) FROM versions WHERE id=7").fetchone()[0] == 0, "Version id 7 must stay retired"
+    assert all(row[4] and row[5] and row[6] for row in editions), "Every edition needs revision metadata"
 
     for sura, ayah, text in database.execute(
         "SELECT book_id-1000, verse, text FROM verses WHERE version_id=6"
@@ -53,7 +57,7 @@ def validate(root: Path) -> None:
     assert packaged_arabic == source_arabic, "Arabic text differs from Tanzil"
 
     # Each supplied verse must match byte-for-decoded-character, including punctuation.
-    for version_id, filename in [(7, "deepseek-flash-quran2.txt"), (8, "DS V4 Pro-english.txt")]:
+    for version_id, filename in [(9, "deepseek-flash-quran2.txt"), (8, "DS V4 Pro-english.txt")]:
         source_rows = []
         for line in (sources / filename).read_text(encoding="utf-8-sig").splitlines():
             sura, ayah, text = line.split("\t", 2)
@@ -67,7 +71,7 @@ def validate(root: Path) -> None:
         assert len(set((sura, ayah) for sura, ayah, _ in source_rows)) == 6236
 
     corrected_verse = database.execute(
-        "SELECT text FROM verses WHERE version_id=7 AND book_id=1002 AND verse=30"
+        "SELECT text FROM verses WHERE version_id=9 AND book_id=1002 AND verse=30"
     ).fetchone()[0]
     assert "并尊你为圣" in corrected_verse
     assert "并尊崇你" not in corrected_verse
@@ -81,13 +85,116 @@ def validate(root: Path) -> None:
             (sources / source).read_bytes()
         ).digest()
 
-    for version_id, query in [(6, '"الله"*'), (7, '"上 帝"'), (8, '"God"*')]:
+    for version_id, query in [(6, '"الله"*'), (9, '"上 帝"'), (8, '"God"*')]:
         count = database.execute(
             "SELECT COUNT(*) FROM verses_fts f JOIN verses v ON v.id=f.rowid "
             "WHERE v.version_id=? AND f.search_text MATCH ?", (version_id, query)
         ).fetchone()[0]
         assert count > 0, f"Search returned no results for version {version_id}"
         print(f"Search version {version_id}: {count} hits")
+
+    # Stable internal verse ids were inserted in canonical reading order. The
+    # app uses v.id as the indexed page order; prove it equals canonical order.
+    for version_id, _code in database.execute("SELECT id, code FROM versions ORDER BY id"):
+        canonical = [row[0] for row in database.execute(
+            "SELECT v.id FROM verses v JOIN books b ON b.id=v.book_id "
+            "WHERE v.version_id=? ORDER BY b.sort, v.chapter, v.verse, v.book_id, v.id",
+            (version_id,),
+        )]
+        by_id = [row[0] for row in database.execute(
+            "SELECT id FROM verses WHERE version_id=? ORDER BY id", (version_id,)
+        )]
+        assert canonical == by_id, f"Internal verse order differs from canonical order in version {version_id}"
+
+    # Exercise the exact order used by the page queries. Reassembling
+    # 50-row pages must equal the unrestricted result stream, including after
+    # the former hard limit at row 200.
+    ordered_where = (
+        "FROM verses_fts f JOIN verses v ON v.id=f.rowid JOIN books b ON b.id=v.book_id "
+        "WHERE f.search_text MATCH ? AND v.version_id=? "
+        "ORDER BY v.id"
+    )
+    def paged_ids(match: str, version_id: int) -> list[tuple[int, int, int, int]]:
+        count = database.execute(
+            "SELECT COUNT(*) FROM verses_fts f JOIN verses v ON v.id=f.rowid "
+            "WHERE f.search_text MATCH ? AND v.version_id=?", (match, version_id)
+        ).fetchone()[0]
+        result = []
+        offset = 0
+        while offset < count:
+            page = database.execute(
+                "SELECT v.book_id, v.chapter, v.verse, v.id " + ordered_where + " LIMIT 50 OFFSET ?",
+                (match, version_id, offset),
+            ).fetchall()
+            assert page, (match, version_id, offset, count)
+            result.extend(page)
+            offset += len(page)
+        return result
+
+    chinese_match = '"上 帝"'
+    complete = database.execute(
+        "SELECT v.book_id, v.chapter, v.verse, v.id " + ordered_where, (chinese_match, 9)
+    ).fetchall()
+    reassembled = paged_ids(chinese_match, 9)
+    assert len(complete) > 200, len(complete)
+    assert reassembled == complete, "Paged search differs from the complete ordered result"
+    assert len(set(reassembled)) == len(reassembled), "A verse was repeated across pages"
+    assert paged_ids('"不存在的词组xyz"', 9) == []
+    one_page = paged_ids('"Habakkuk"*', 1)
+    assert 0 < len(one_page) <= 50, len(one_page)
+
+    # A book/chapter scope uses the same predicates for COUNT and pages.
+    scoped_where = ordered_where.replace("ORDER BY", "AND v.book_id=? AND v.chapter=? ORDER BY")
+    scoped_complete = database.execute(
+        "SELECT v.book_id, v.chapter, v.verse, v.id " + scoped_where,
+        (chinese_match, 9, 1002, 1),
+    ).fetchall()
+    assert scoped_complete
+    scoped_reassembled = []
+    scoped_offset = 0
+    while scoped_offset < len(scoped_complete):
+        scoped_page = database.execute(
+            "SELECT v.book_id, v.chapter, v.verse, v.id " + scoped_where + " LIMIT 50 OFFSET ?",
+            (chinese_match, 9, 1002, 1, scoped_offset),
+        ).fetchall()
+        assert scoped_page
+        scoped_reassembled.extend(scoped_page)
+        scoped_offset += len(scoped_page)
+    assert scoped_reassembled == scoped_complete
+    assert all(book == 1002 and chapter == 1 for book, chapter, _, _ in scoped_reassembled)
+    assert len(scoped_complete) < len(complete)
+    print(
+        f"Paged search: {len(complete)} Chinese hits match the full ordered query; "
+        f"chapter scope keeps {len(scoped_complete)} hits; zero/one-page/>200-row cases PASS"
+    )
+
+    # Historical aliases never reuse a live numeric version. Their archived
+    # verse hashes make edition-id-7 migration deterministic without bundling
+    # the retired translation as a selectable edition.
+    legacy_count = database.execute(
+        "SELECT COUNT(*) FROM historical_verse_fingerprints WHERE edition_code='quran_ds_zh'"
+    ).fetchone()[0]
+    assert legacy_count == 6236, legacy_count
+    legacy_source = root / "texts/history/quran-ds-v4-pro-zh.txt"
+    legacy_digests = {}
+    for line in legacy_source.read_text(encoding="utf-8-sig").splitlines():
+        if not line:
+            continue
+        sura, ayah, text = line.split("\t", 2)
+        legacy_digests[(1000 + int(sura), 1, int(ayah))] = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    packaged_digests = {
+        (book, chapter, verse): digest
+        for book, chapter, verse, digest in database.execute(
+            "SELECT book_id, chapter, verse, fingerprint FROM historical_verse_fingerprints "
+            "WHERE edition_code='quran_ds_zh'"
+        )
+    }
+    assert packaged_digests == legacy_digests, "Archived DS V4 Pro hashes differ from historical text"
+    previous_2_30 = (root / "texts/history/quran-deepseek-flash-2-zh-r1-2-30.txt").read_text(encoding="utf-8").rstrip("\n")
+    assert database.execute(
+        "SELECT fingerprint FROM historical_verse_fingerprints WHERE edition_code='quran_deepseek_zh' "
+        "AND revision='r1' AND book_id=1002 AND verse=30"
+    ).fetchone()[0] == hashlib.sha256(previous_2_30.encode("utf-8")).hexdigest()
 
     counts = database.execute(
         "SELECT v.code, COUNT(s.id) FROM versions v LEFT JOIN verses s ON s.version_id=v.id "

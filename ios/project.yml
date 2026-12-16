@@ -28,3 +28,16 @@ targets:
         MARKETING_VERSION: "0.5.3"
     scheme:
       gatherCoverageData: false
+  HolyBooksTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: HolyBooksTests
+    dependencies:
+      - target: HolyBooks
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kjvbible.reader.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.9"

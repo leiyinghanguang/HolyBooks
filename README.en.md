@@ -69,9 +69,9 @@ python tools/build_library_db.py .sources app/src/main/assets
 python tools/validate_library.py .
 ```
 
-The validator compares every Arabic verse with Tanzil, checks every verse of both supplied translations against the source files, tests the three search indexes, and verifies SQLite integrity. The old DS V4 Pro Chinese edition and the Ma Jian bilingual edition are not included.
+The validator compares every Arabic verse with Tanzil, checks every verse of both supplied translations against the source files, verifies stable edition codes and revision metadata, compares every 50-row search page with the complete ordered result, and verifies SQLite integrity. Historical fingerprints are used only to identify old snapshots; the retired DS V4 Pro Chinese translation is not a selectable edition.
 
-When regenerating content, update `ASSET_CONTENT_VERSION` in `BibleRepository.kt`. Bookmarks and notes are stored separately from the scripture database.
+When regenerating content, update `ASSET_CONTENT_VERSION` on Android and `bundledVersion` on iOS. Library schema 7 records stable edition codes, revision dates and notes. Internal version id 7 remains permanently retired for `quran_ds_zh`; the current Flash 2 text uses id 9. Bookmark state, note text and saved verse snapshots live in the separate user database and migrate in one transaction without clearing the old records.
 
 ## Rights and release signing
 

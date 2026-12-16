@@ -22,6 +22,8 @@ VPL 经文行格式：`书卷缩写 章:节 正文`。段落符号 `¶` 和 `[..
 | [quran-deepseek-flash-2-zh.txt](quran-deepseek-flash-2-zh.txt) | DeepSeek Flash 2 中文，6,236 节 | 项目所有者提供的 `deepseek-flash-quran2.txt`，原样导入；来源及再分发许可未注明 |
 | [quran-ds-v4-pro-en.txt](quran-ds-v4-pro-en.txt) | DS V4 Pro English, 6,236 verses | 项目所有者提供的 `DS V4 Pro-english.txt`，原样导入；来源及再分发许可未注明 |
 
+`history/quran-ds-v4-pro-zh.txt` 是 0.5.3 之前曾以 `quran_ds_zh` 标识、后来被 DeepSeek Flash 2 替换的 DS V4 Pro 中文历史译本。它只用于识别旧书签来源和核对文本，不是应用内可选择的第九个版本。`history/quran-deepseek-flash-2-zh-r1-2-30.txt` 保存同一中文译本修订前的 2:30 文本；应用升级元数据会为这两类历史内容生成逐节指纹，用户保存的原文快照则始终留在用户库中。
+
 阿拉伯语文件使用 `章号|节号|原文`；`##` 是章标题，`#` 是来源或章首太思米说明。第 1 章第 1 节保留在经文中；其他章的太思米按 Tanzil 原始 `bismillah` 属性单独展示，不混入第 1 节；第 9 章不添加太思米。原文没有正文括号，因此没有删除任何阿拉伯语字母或经文内容。
 
 中文与英文译本文件使用制表符分隔的 `章号<TAB>节号<TAB>正文`。导入时保留正文中的文字、数字和标点。译本不是古兰经阿拉伯语原文；版本命名保留提供者所用名称，不表示其来源已经核实。

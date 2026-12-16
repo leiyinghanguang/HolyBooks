@@ -138,6 +138,29 @@ private fun ReadTab(vm: BibleViewModel) {
         item(key = "edition") {
             EditionCard(edition) { vm.openPicker() }
         }
+        vm.continueReading?.takeIf { it.editionId == edition.id }?.let { target ->
+            item(key = "continue-reading") {
+                Card(
+                    onClick = vm::continueReading,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+                        Text(
+                            text = stringResource(R.string.continue_reading),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.continue_reading_position,
+                                vm.reference(target.bookId, target.chapter, target.verse),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
 
         if (edition.isQuran) {
             item(key = "quran") { SectionLabel(stringResource(R.string.quran_collection)) }

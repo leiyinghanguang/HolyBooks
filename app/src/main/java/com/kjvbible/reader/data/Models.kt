@@ -10,6 +10,9 @@ data class Edition(
     val primaryVersionId: Int,
     val secondaryVersionId: Int?,
     val sort: Int,
+    val contentRevision: String,
+    val revisedAt: String,
+    val revisionNote: String,
 ) {
     val isQuran: Boolean get() = collectionId == 2
     val ttsLanguage: String get() = if (primaryVersionId == 6) "ar" else language
@@ -65,16 +68,34 @@ data class SearchHit(
     val arabic: String? = null,
 )
 
+data class SearchPage(
+    val hits: List<SearchHit>,
+    val total: Int,
+)
+
 data class Bookmark(
     val id: Long,
-    val editionId: Int,
+    val editionId: Int?,
+    val editionCode: String?,
+    val contentRevision: String?,
+    val contentFingerprint: String?,
     val bookId: Int,
     val chapter: Int,
     val verse: Int,
     val text: String,
     val secondaryText: String?,
     val note: String?,
+    val currentText: String?,
+    val bookmarked: Boolean,
     val createdAt: Long,
+    val updatedAt: Long,
+)
+
+data class LastRead(
+    val bookId: Int,
+    val chapter: Int,
+    val verse: Int,
+    val legacyChapterOnly: Boolean = false,
 )
 
 data class ChapterRef(

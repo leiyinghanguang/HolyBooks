@@ -18,6 +18,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
@@ -119,6 +121,108 @@ class EditionLanguageTest {
         val focus = requireNotNull(vm.reader).primary[23]
         compose.onNodeWithText(focus.text, substring = true).assertExists()
         compose.onNodeWithText("In the beginning God created", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun backFromBibleReaderReturnsToThatBooksChapterChooser() {
+        selectEdition("kjv")
+        compose.runOnIdle {
+            assertEquals(true, vm.canGoBack)
+            vm.back()
+            assertEquals(Screen.Picker, vm.screen)
+            vm.selectEdition(vm.editions.first { it.code == "kjv" })
+            assertEquals(Screen.Home, vm.screen)
+            vm.openPicker()
+            assertEquals(Screen.Picker, vm.screen)
+            assertEquals(true, vm.canGoBack)
+            vm.back()
+            assertEquals(Screen.Home, vm.screen)
+            vm.openBook(1)
+            assertEquals(Screen.Chapters(1), vm.screen)
+            vm.back()
+            assertEquals(Screen.Home, vm.screen)
+            vm.openBook(1)
+            vm.openChapter(1, 2)
+            assertEquals(Screen.Reader(1, 2), vm.screen)
+            vm.followSpeechChapter(1, 3, 5)
+            assertEquals(Screen.Reader(1, 3, 5), vm.screen)
+            vm.back()
+            assertEquals(Screen.Chapters(1), vm.screen)
+            assertEquals(true, vm.canGoBack)
+        }
+    }
+
+    @Test
+    fun readerAndBookSearchEntriesApplyTheirRequestedScope() {
+        selectEdition("kjv")
+        compose.runOnIdle {
+            vm.openChapter(1, 2)
+            vm.searchInChapter(1, 2)
+            assertEquals(1, vm.tab)
+            assertEquals(Screen.Home, vm.screen)
+            assertEquals(1, vm.searchBookId)
+            assertEquals(2, vm.searchChapter)
+            assertEquals(true, vm.canGoBack)
+            vm.back()
+            assertEquals(Screen.Reader(1, 2), vm.screen)
+            vm.searchInBook(19)
+            assertEquals(19, vm.searchBookId)
+            assertEquals(null, vm.searchChapter)
+        }
+    }
+
+    @Test
+    fun searchScopePickerUsesEnglishWhenEnglishEditionIsActive() {
+        selectEdition("kjv")
+        compose.runOnIdle { vm.tab = 1 }
+        compose.waitForIdle()
+        compose.onNodeWithText("Search range: entire edition").performClick()
+        compose.onNodeWithText("Choose search range").assertExists()
+        compose.onNodeWithText("Book or surah").assertExists()
+        compose.onNodeWithText("选择搜索范围").assertDoesNotExist()
+    }
+
+    @Test
+    fun searchScopePickerUsesArabicWhenArabicEditionIsActive() {
+        selectEdition("quran_ar")
+        compose.runOnIdle { vm.tab = 1 }
+        compose.waitForIdle()
+        compose.onNodeWithText("نطاق البحث: النسخة كاملة").performClick()
+        compose.onNodeWithText("اختيار نطاق البحث").assertExists()
+        compose.onNodeWithText("السفر أو السورة").assertExists()
+        compose.onNodeWithText("Choose search range").assertDoesNotExist()
+    }
+
+    @Test
+    fun continuingToReadAfterSearchLoadsEveryInstalledEdition() {
+        selectEdition("kjv")
+        val editions = vm.editions
+        for (edition in editions) {
+            val bookId = compose.runOnIdle {
+                vm.openPicker()
+                vm.selectEdition(edition)
+                val book = vm.books.first()
+                vm.searchInChapter(book.id, 1)
+                assertEquals(1, vm.tab)
+                vm.tab = 0
+                vm.openChapter(book.id, 1)
+                book.id
+            }
+            val deadline = System.currentTimeMillis() + 20_000
+            while ((vm.reader?.edition?.id != edition.id || vm.reader?.primary.isNullOrEmpty()) &&
+                vm.error == null && System.currentTimeMillis() < deadline
+            ) {
+                org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                compose.waitForIdle()
+                Thread.sleep(20)
+            }
+            compose.runOnIdle {
+                assertEquals("Edition ${edition.code} failed to load", null, vm.error)
+                assertEquals(edition.id, vm.reader?.edition?.id)
+                assertEquals(bookId, vm.reader?.book?.id)
+                assertTrue(vm.reader?.primary?.isNotEmpty() == true)
+            }
+        }
     }
 
     private fun selectEdition(code: String) {

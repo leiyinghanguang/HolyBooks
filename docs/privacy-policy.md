@@ -1,6 +1,6 @@
 # Privacy Policy — Bible & Quran
 
-Last updated: 2026-12-11
+Last updated: 2026-12-16
 
 Bible & Quran ("the app") is an offline scripture reader. We do not collect, transmit, sell, or share any personal data.
 
@@ -39,4 +39,4 @@ If this policy changes, the updated version will be published at this URL with a
 
 ## Contact
 
-Email: your-email@example.com
+Email: [916252894@qq.com](mailto:916252894@qq.com)

@@ -22,6 +22,7 @@ The Quran text is copied verbatim. Nothing is added to, removed from, or
 reworded in the Arabic text or the two supplied translations.
 """
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -250,6 +251,17 @@ def load_quran_translation(src: str, filename: str):
     return rows
 
 
+def verse_fingerprint(text: str) -> str:
+    """Fingerprint the exact displayed verse, without normalization."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def load_revision_metadata() -> dict:
+    path = os.path.join(os.path.dirname(__file__), "edition_revisions.json")
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
 def export_quran_text(out_dir: str, surahs, ayahs, bismillah):
     """Publish a human-readable Arabic source, not only the app's compressed DB."""
     os.makedirs(out_dir, exist_ok=True)
@@ -306,7 +318,21 @@ def build(src: str, out_dir: str) -> None:
             id INTEGER PRIMARY KEY, code TEXT UNIQUE, collection_id INTEGER NOT NULL,
             name TEXT NOT NULL, short_name TEXT NOT NULL, subtitle TEXT NOT NULL,
             language TEXT NOT NULL, primary_version_id INTEGER NOT NULL,
-            secondary_version_id INTEGER, sort INTEGER NOT NULL
+            secondary_version_id INTEGER, sort INTEGER NOT NULL,
+            content_revision TEXT NOT NULL DEFAULT '', revised_at TEXT NOT NULL DEFAULT '',
+            revision_note TEXT NOT NULL DEFAULT ''
+        );
+        CREATE TABLE edition_revisions (
+            edition_code TEXT NOT NULL, revision TEXT NOT NULL,
+            revised_at TEXT NOT NULL, note TEXT NOT NULL,
+            current INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (edition_code, revision)
+        );
+        CREATE TABLE historical_verse_fingerprints (
+            edition_code TEXT NOT NULL, revision TEXT NOT NULL,
+            book_id INTEGER NOT NULL, chapter INTEGER NOT NULL, verse INTEGER NOT NULL,
+            fingerprint TEXT NOT NULL,
+            PRIMARY KEY (edition_code, revision, book_id, chapter, verse)
         );
         CREATE TABLE books (
             id INTEGER PRIMARY KEY, collection_id INTEGER NOT NULL,
@@ -332,7 +358,9 @@ def build(src: str, out_dir: str) -> None:
         [(1, "bible", "Bible", 1), (2, "quran", "Quran", 2)],
     )
 
-    # versions: 1..5 Bibles, 6 Arabic Quran, 7..8 supplied translations
+    # Version 7 belonged to quran_ds_zh and is deliberately never reused. The
+    # current Flash 2 translation receives a fresh version id (9). User records
+    # use stable edition codes; the numeric ids remain internal content keys.
     cur.executemany(
         "INSERT INTO versions (id, code, language, script, direction) VALUES (?,?,?,?,?)",
         [
@@ -342,8 +370,8 @@ def build(src: str, out_dir: str) -> None:
             (4, "ylt", "en", "latin", "ltr"),
             (5, "cuv", "zh", "hans", "ltr"),
             (6, "quran_ar", "ar", "arabic", "rtl"),
-            (7, "quran_deepseek_zh", "zh", "hans", "ltr"),
             (8, "quran_ds_en", "en", "latin", "ltr"),
+            (9, "quran_deepseek_zh", "zh", "hans", "ltr"),
         ],
     )
 
@@ -417,7 +445,7 @@ def build(src: str, out_dir: str) -> None:
     reference = {(sura, ayah) for sura, ayah, _ in ayahs}
     if reference != {(sura, ayah) for sura, ayah, _ in chinese + english}:
         raise ValueError("Supplied translations must have exactly the same verse coordinates as the Arabic source")
-    for version_id, rows, language in ((7, chinese, "zh"), (8, english, "en")):
+    for version_id, rows, language in ((9, chinese, "zh"), (8, english, "en")):
         for sura, aya, text in rows:
             cur.execute(
                 "INSERT INTO verses (id, version_id, book_id, chapter, verse, text, para, search_text) "
@@ -429,8 +457,59 @@ def build(src: str, out_dir: str) -> None:
     export_quran_text(os.path.join(out_dir, "texts"), surahs, ayahs, bismillah)
 
     counts[6] = len(ayahs)
-    counts[7] = len(chinese)
+    counts[9] = len(chinese)
     counts[8] = len(english)
+
+    revision_metadata = load_revision_metadata()
+    current_revisions = revision_metadata["current"]
+    cur.executemany(
+        "INSERT INTO edition_revisions (edition_code, revision, revised_at, note, current) "
+        "VALUES (?,?,?,?,1)",
+        [
+            (code, meta["revision"], meta["revised_at"], meta["note"])
+            for code, meta in current_revisions.items()
+        ],
+    )
+    for historical in revision_metadata["historical"]:
+        code = historical["edition_code"]
+        revision = historical["revision"]
+        cur.execute(
+            "INSERT INTO edition_revisions (edition_code, revision, revised_at, note, current) "
+            "VALUES (?,?,?,?,0)",
+            (code, revision, historical["revised_at"], historical["note"]),
+        )
+        fingerprints = []
+        if "translation" in historical:
+            translation = historical["translation"]
+            rows = load_quran_translation(src, os.path.basename(translation["path"])) \
+                if translation["path"].startswith(".sources") else None
+            if rows is None:
+                path = os.path.join(os.path.dirname(__file__), "..", translation["path"])
+                rows = []
+                with open(path, encoding="utf-8-sig", newline=None) as fh:
+                    for line in fh:
+                        if line.strip():
+                            sura, ayah, text = line.rstrip("\r\n").split("\t", 2)
+                            rows.append((int(sura), int(ayah), text))
+            if len(rows) != 6236:
+                raise ValueError(f"Historical translation must have 6236 verses: {code}")
+            fingerprints.extend(
+                (code, revision, 1000 + sura, 1, ayah, verse_fingerprint(text))
+                for sura, ayah, text in rows
+            )
+        for snapshot in historical.get("snapshots", []):
+            path = os.path.join(os.path.dirname(__file__), "..", snapshot["path"])
+            with open(path, encoding="utf-8", newline=None) as fh:
+                text = fh.read().rstrip("\r\n")
+            fingerprints.append((
+                code, revision, snapshot["book_id"], snapshot["chapter"],
+                snapshot["verse"], verse_fingerprint(text),
+            ))
+        cur.executemany(
+            "INSERT INTO historical_verse_fingerprints "
+            "(edition_code, revision, book_id, chapter, verse, fingerprint) VALUES (?,?,?,?,?,?)",
+            fingerprints,
+        )
 
     # editions: what the user picks
     cur.executemany(
@@ -443,15 +522,22 @@ def build(src: str, out_dir: str) -> None:
             (4, "ylt", 1, "Young's Literal Translation", "YLT", "1898 · Public domain", "en", 4, None, 4),
             (5, "cuv", 1, "和合本（简体）", "CUV", "1919 · 公有领域", "zh", 5, None, 5),
             (6, "quran_ar", 2, "القرآن الكريم", "العربية", "", "ar", 6, None, 6),
-            (7, "quran_deepseek_zh", 2, "古兰经 · DeepSeek Flash 2", "中文", "", "zh", 7, None, 7),
+            (7, "quran_deepseek_zh", 2, "古兰经 · DeepSeek Flash 2", "中文", "", "zh", 9, None, 7),
             (8, "quran_ds_en", 2, "Quran · DS V4 Pro", "English", "", "en", 8, None, 8),
         ],
     )
+    for edition_id in range(1, 9):
+        code = cur.execute("SELECT code FROM editions WHERE id=?", (edition_id,)).fetchone()[0]
+        meta = current_revisions[code]
+        cur.execute(
+            "UPDATE editions SET content_revision=?, revised_at=?, revision_note=? WHERE id=?",
+            (meta["revision"], meta["revised_at"], meta["note"], edition_id),
+        )
 
     cur.executemany(
         "INSERT INTO meta (key, value) VALUES (?,?)",
         [
-            ("content_version", "6"),
+            ("content_version", "7"),
             ("built_from", "eBible.org · Tanzil Project · deepseek-flash-quran2.txt · DS V4 Pro-english.txt"),
             ("quran_arabic", "Tanzil Quran Text (Uthmani) v1.1, CC BY 3.0, verbatim"),
             ("quran_chinese", "deepseek-flash-quran2.txt, supplied by the project owner, verbatim"),
@@ -461,7 +547,7 @@ def build(src: str, out_dir: str) -> None:
 
     db.commit()
     cur.execute("INSERT INTO verses_fts (verses_fts) VALUES ('rebuild')")
-    cur.execute("PRAGMA user_version = 6")
+    cur.execute("PRAGMA user_version = 7")
     db.commit()
     cur.execute("VACUUM")
     db.commit()

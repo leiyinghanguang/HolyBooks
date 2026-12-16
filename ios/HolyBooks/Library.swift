@@ -1,6 +1,7 @@
 import Foundation
 import SQLite3
 import UIKit
+import CryptoKit
 private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
 struct Edition: Identifiable, Hashable {
@@ -12,6 +13,9 @@ struct Edition: Identifiable, Hashable {
     let language: String
     let version: Int
     let sort: Int
+    let contentRevision: String
+    let revisedAt: String
+    let revisionNote: String
 
     var isQuran: Bool { collection == 2 }
     var speechLanguage: String { language }
@@ -51,22 +55,41 @@ struct Verse: Identifiable, Hashable {
     let paragraphStart: Bool
 }
 
+struct SpokenVerse: Identifiable, Hashable {
+    var id: String { "\(bookId):\(chapter):\(verse)" }
+    let bookId: Int
+    let chapter: Int
+    let verse: Int
+    let text: String
+}
+
 struct SearchHit: Identifiable {
-    var id: String { "\(book.id):\(verse)" }
+    var id: String { "\(book.id):\(chapter):\(verse)" }
     let book: Book
     let chapter: Int
     let verse: Int
     let text: String
 }
 
+struct SearchPage {
+    let hits: [SearchHit]
+    let total: Int
+}
+
 struct SavedVerse: Identifiable, Hashable {
     let id: Int64
     let editionId: Int
+    let editionCode: String?
+    let contentRevision: String?
+    let contentFingerprint: String?
     let bookId: Int
     let chapter: Int
     let verse: Int
     let text: String
     let note: String?
+    let bookmarked: Bool
+    let createdAt: Int64
+    let updatedAt: Int64
 }
 
 final class ScriptureLibrary {
@@ -100,7 +123,7 @@ final class ScriptureLibrary {
     ]
 
     private func copyBundledLibraryIfNeeded(to libraryURL: URL) throws {
-        let bundledVersion = 6
+        let bundledVersion = 7
         let installedVersion = UserDefaults.standard.integer(forKey: "libraryVersion")
         let valid = FileManager.default.fileExists(atPath: libraryURL.path) && installedVersion == bundledVersion
         if valid { return }
@@ -123,22 +146,16 @@ final class ScriptureLibrary {
         }
         let userURL = folder.appendingPathComponent("user.sqlite")
         guard sqlite3_open(userURL.path, &user) == SQLITE_OK else { throw LibraryError.database }
-        sqlite3_exec(user, """
-            CREATE TABLE IF NOT EXISTS bookmarks (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                edition_id INTEGER NOT NULL, book_id INTEGER NOT NULL,
-                chapter INTEGER NOT NULL, verse INTEGER NOT NULL,
-                text TEXT NOT NULL, note TEXT, created_at INTEGER NOT NULL,
-                UNIQUE (edition_id, book_id, chapter, verse)
-            )
-            """, nil, nil, nil)
+        try migrateUserDatabase()
         editions = query("""
             SELECT id, code, collection_id, name, short_name, language,
-                   primary_version_id, sort FROM editions ORDER BY sort
+                   primary_version_id, sort, content_revision, revised_at, revision_note
+            FROM editions ORDER BY sort
             """) { row in
             Edition(id: Int(row.int(0)), code: row.string(1), collection: Int(row.int(2)),
                     name: row.string(3), shortName: row.string(4), language: row.string(5),
-                    version: Int(row.int(6)), sort: Int(row.int(7)))
+                    version: Int(row.int(6)), sort: Int(row.int(7)), contentRevision: row.string(8),
+                    revisedAt: row.string(9), revisionNote: row.string(10))
         }
         books = query("""
             SELECT id, collection_id, name, name_zh, name_ar, chapters, verse_count, sort
@@ -167,54 +184,209 @@ final class ScriptureLibrary {
         }
     }
 
+    func bookVerses(
+        edition: Edition,
+        book: Book,
+        fromChapter: Int = 1,
+        fromVerse: Int = 1
+    ) -> [SpokenVerse] {
+        query("""
+            SELECT book_id, chapter, verse, text FROM verses
+            WHERE version_id=? AND book_id=?
+              AND (chapter>? OR (chapter=? AND verse>=?))
+            ORDER BY chapter, verse
+            """) {
+            SpokenVerse(bookId: Int($0.int(0)), chapter: Int($0.int(1)),
+                        verse: Int($0.int(2)), text: $0.string(3))
+        } bindings: {
+            $0.bind(edition.version, at: 1); $0.bind(book.id, at: 2)
+            $0.bind(fromChapter, at: 3); $0.bind(fromChapter, at: 4); $0.bind(fromVerse, at: 5)
+        }
+    }
+
     func bismillah(book: Book, edition: Edition) -> String? {
         guard edition.code == "quran_ar" else { return nil }
         return query("SELECT text FROM quran_bismillah WHERE book_id=?", { $0.string(0) }) { $0.bind(book.id, at: 1) }.first
     }
 
-    func search(_ raw: String, edition: Edition) -> [SearchHit] {
-        guard let match = Self.matchQuery(raw) else { return [] }
-        let rows: [(Int, Int, Int, String)] = query("""
-            SELECT v.book_id, v.chapter, v.verse, v.text FROM verses_fts f
-            JOIN verses v ON v.id=f.rowid WHERE f.search_text MATCH ? AND v.version_id=?
-            ORDER BY v.book_id, v.chapter, v.verse LIMIT 200
-            """) { (Int($0.int(0)), Int($0.int(1)), Int($0.int(2)), $0.string(3)) } bindings: {
+    func search(
+        _ raw: String,
+        edition: Edition,
+        offset: Int = 0,
+        limit: Int = 50,
+        bookId: Int? = nil,
+        chapter: Int? = nil
+    ) -> SearchPage {
+        let hits = searchHits(raw, edition: edition, offset: offset, limit: limit, bookId: bookId, chapter: chapter)
+        let total = searchCount(raw, edition: edition, bookId: bookId, chapter: chapter)
+        return SearchPage(hits: hits, total: total)
+    }
+
+    func searchCount(_ raw: String, edition: Edition, bookId: Int? = nil, chapter: Int? = nil) -> Int {
+        guard let match = Self.matchQuery(raw) else { return 0 }
+        let scopeSQL = Self.searchScopeSQL(bookId: bookId, chapter: chapter)
+        return query("""
+            SELECT COUNT(*) FROM verses_fts f JOIN verses v ON v.id=f.rowid
+            WHERE f.search_text MATCH ? AND v.version_id=? \(scopeSQL)
+            """) { Int($0.int(0)) } bindings: {
             $0.bind(match, at: 1); $0.bind(edition.version, at: 2)
-        }
+            var index: Int32 = 3
+            if let bookId { $0.bind(bookId, at: index); index += 1 }
+            if let chapter { $0.bind(chapter, at: index) }
+        }.first ?? 0
+    }
+
+    func searchHits(
+        _ raw: String,
+        edition: Edition,
+        offset: Int = 0,
+        limit: Int = 50,
+        bookId: Int? = nil,
+        chapter: Int? = nil
+    ) -> [SearchHit] {
+        guard let match = Self.matchQuery(raw) else { return [] }
+        let rows = searchRows(match, edition: edition, offset: offset, limit: limit,
+                              bookId: bookId, chapter: chapter,
+                              scopeSQL: Self.searchScopeSQL(bookId: bookId, chapter: chapter))
         return rows.compactMap { bookId, chapter, verse, text in
             guard let book = books.first(where: { $0.id == bookId }) else { return nil }
             return SearchHit(book: book, chapter: chapter, verse: verse, text: text)
         }
     }
 
-    func saved() -> [SavedVerse] {
-        queryUser("SELECT id, edition_id, book_id, chapter, verse, text, note FROM bookmarks ORDER BY created_at DESC") {
-            SavedVerse(id: $0.int64(0), editionId: Int($0.int(1)), bookId: Int($0.int(2)),
-                       chapter: Int($0.int(3)), verse: Int($0.int(4)), text: $0.string(5), note: $0.optional(6))
+    private static func searchScopeSQL(bookId: Int?, chapter: Int?) -> String {
+        var scopeSQL = ""
+        if bookId != nil { scopeSQL += " AND v.book_id = ?" }
+        if chapter != nil { scopeSQL += " AND v.chapter = ?" }
+        return scopeSQL
+    }
+
+    private func searchRows(
+        _ match: String,
+        edition: Edition,
+        offset: Int,
+        limit: Int,
+        bookId: Int?,
+        chapter: Int?,
+        scopeSQL: String
+    ) -> [(Int, Int, Int, String)] {
+        query("""
+            SELECT v.book_id, v.chapter, v.verse, v.text FROM verses_fts f
+            JOIN verses v ON v.id=f.rowid JOIN books b ON b.id=v.book_id
+            WHERE f.search_text MATCH ? AND v.version_id=? \(scopeSQL)
+            ORDER BY v.id LIMIT ? OFFSET ?
+            """) { (Int($0.int(0)), Int($0.int(1)), Int($0.int(2)), $0.string(3)) } bindings: {
+            $0.bind(match, at: 1); $0.bind(edition.version, at: 2)
+            var index: Int32 = 3
+            if let bookId { $0.bind(bookId, at: index); index += 1 }
+            if let chapter { $0.bind(chapter, at: index); index += 1 }
+            $0.bind(max(1, min(limit, 200)), at: index); $0.bind(max(0, offset), at: index + 1)
         }
     }
 
-    func save(edition: Edition, book: Book, chapter: Int, verse: Verse, note: String? = nil) {
-        executeUser("INSERT INTO bookmarks (edition_id,book_id,chapter,verse,text,note,created_at) VALUES(?,?,?,?,?,?,strftime('%s','now')*1000) ON CONFLICT(edition_id,book_id,chapter,verse) DO UPDATE SET text=excluded.text,note=excluded.note") {
-            $0.bind(edition.id, at: 1); $0.bind(book.id, at: 2); $0.bind(chapter, at: 3)
-            $0.bind(verse.verse, at: 4); $0.bind(verse.text, at: 5); $0.bind(note, at: 6)
+    func saved() -> [SavedVerse] {
+        queryUser("""
+            SELECT id, legacy_edition_id, edition_code, content_revision, content_fingerprint,
+                   book_id, chapter, verse, text, note, is_bookmarked, created_at, updated_at
+            FROM saved_entries ORDER BY updated_at DESC, id DESC
+            """) {
+            SavedVerse(id: $0.int64(0), editionId: Int($0.int(1)), editionCode: $0.optional(2),
+                       contentRevision: $0.optional(3), contentFingerprint: $0.optional(4),
+                       bookId: Int($0.int(5)), chapter: Int($0.int(6)), verse: Int($0.int(7)),
+                       text: $0.string(8), note: $0.optional(9), bookmarked: $0.int(10) == 1,
+                       createdAt: $0.int64(11), updatedAt: $0.int64(12))
+        }
+    }
+
+    func currentText(edition: Edition, book: Book, chapter: Int, verse: Int) -> String? {
+        query("SELECT text FROM verses WHERE version_id=? AND book_id=? AND chapter=? AND verse=?") {
+            $0.string(0)
+        } bindings: {
+            $0.bind(edition.version, at: 1); $0.bind(book.id, at: 2)
+            $0.bind(chapter, at: 3); $0.bind(verse, at: 4)
+        }.first
+    }
+
+    func setBookmarked(edition: Edition, book: Book, chapter: Int, verse: Verse, bookmarked: Bool) {
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        if let id = savedId(editionCode: edition.code, book: book, chapter: chapter, verse: verse.verse) {
+            executeUser("UPDATE saved_entries SET is_bookmarked=?, updated_at=? WHERE id=?") {
+                $0.bind(bookmarked ? 1 : 0, at: 1); $0.bind(now, at: 2); $0.bind(id, at: 3)
+            }
+            deleteIfEmpty(id)
+        } else if bookmarked {
+            executeUser("""
+                INSERT INTO saved_entries
+                (edition_code,content_revision,content_fingerprint,book_id,chapter,verse,text,note,is_bookmarked,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,NULL,1,?,?)
+                """) {
+                $0.bind(edition.code, at: 1); $0.bind(edition.contentRevision, at: 2)
+                $0.bind(Self.fingerprint(verse.text), at: 3); $0.bind(book.id, at: 4)
+                $0.bind(chapter, at: 5); $0.bind(verse.verse, at: 6); $0.bind(verse.text, at: 7)
+                $0.bind(now, at: 8); $0.bind(now, at: 9)
+            }
+        }
+    }
+
+    func saveNote(edition: Edition, book: Book, chapter: Int, verse: Verse, note: String?) {
+        let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = trimmed?.isEmpty == false ? trimmed : nil
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        if let id = savedId(editionCode: edition.code, book: book, chapter: chapter, verse: verse.verse) {
+            executeUser("UPDATE saved_entries SET note=?, updated_at=? WHERE id=?") {
+                $0.bind(value, at: 1); $0.bind(now, at: 2); $0.bind(id, at: 3)
+            }
+            deleteIfEmpty(id)
+        } else if let value {
+            executeUser("""
+                INSERT INTO saved_entries
+                (edition_code,content_revision,content_fingerprint,book_id,chapter,verse,text,note,is_bookmarked,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,0,?,?)
+                """) {
+                $0.bind(edition.code, at: 1); $0.bind(edition.contentRevision, at: 2)
+                $0.bind(Self.fingerprint(verse.text), at: 3); $0.bind(book.id, at: 4)
+                $0.bind(chapter, at: 5); $0.bind(verse.verse, at: 6); $0.bind(verse.text, at: 7)
+                $0.bind(value, at: 8); $0.bind(now, at: 9); $0.bind(now, at: 10)
+            }
+        }
+    }
+
+    private func savedId(editionCode: String, book: Book, chapter: Int, verse: Int) -> Int64? {
+        queryUser("SELECT id FROM saved_entries WHERE edition_code=? AND book_id=? AND chapter=? AND verse=?") {
+            $0.int64(0)
+        } bindings: {
+            $0.bind(editionCode, at: 1); $0.bind(book.id, at: 2); $0.bind(chapter, at: 3); $0.bind(verse, at: 4)
+        }.first
+    }
+
+    private func deleteIfEmpty(_ id: Int64) {
+        executeUser("DELETE FROM saved_entries WHERE id=? AND is_bookmarked=0 AND (note IS NULL OR trim(note)='')") {
+            $0.bind(id, at: 1)
         }
     }
 
     func note(edition: Edition, book: Book, chapter: Int, verse: Int) -> String? {
-        queryUser("SELECT note FROM bookmarks WHERE edition_id=? AND book_id=? AND chapter=? AND verse=?", { $0.optional(0) }) {
-            $0.bind(edition.id, at: 1); $0.bind(book.id, at: 2); $0.bind(chapter, at: 3); $0.bind(verse, at: 4)
+        queryUser("SELECT note FROM saved_entries WHERE edition_code=? AND book_id=? AND chapter=? AND verse=?", { $0.optional(0) }) {
+            $0.bind(edition.code, at: 1); $0.bind(book.id, at: 2); $0.bind(chapter, at: 3); $0.bind(verse, at: 4)
         }.first ?? nil
     }
 
+    /// Removes only the bookmark flag. A note and saved text snapshot remain.
     func delete(_ item: SavedVerse) {
-        executeUser("DELETE FROM bookmarks WHERE id=?") { $0.bind(Int(item.id), at: 1) }
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        executeUser("UPDATE saved_entries SET is_bookmarked=0, updated_at=? WHERE id=?") {
+            $0.bind(now, at: 1); $0.bind(item.id, at: 2)
+        }
+        deleteIfEmpty(item.id)
     }
 
-    func delete(edition: Edition, book: Book, chapter: Int, verse: Int) {
-        executeUser("DELETE FROM bookmarks WHERE edition_id=? AND book_id=? AND chapter=? AND verse=?") {
-            $0.bind(edition.id, at: 1); $0.bind(book.id, at: 2); $0.bind(chapter, at: 3); $0.bind(verse, at: 4)
+    /// Removes only the note. Bookmark state and the saved snapshot remain.
+    func deleteNote(_ item: SavedVerse) {
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        executeUser("UPDATE saved_entries SET note=NULL, updated_at=? WHERE id=?") {
+            $0.bind(now, at: 1); $0.bind(item.id, at: 2)
         }
+        deleteIfEmpty(item.id)
     }
 
     private struct Row { let statement: OpaquePointer? }
@@ -241,6 +413,110 @@ final class ScriptureLibrary {
         guard sqlite3_prepare_v2(user, sql, -1, &statement, nil) == SQLITE_OK else { return }
         defer { sqlite3_finalize(statement) }
         bindings(StatementBinder(statement: statement)); sqlite3_step(statement)
+    }
+
+    private struct LegacySavedRow {
+        let editionId: Int
+        let bookId: Int
+        let chapter: Int
+        let verse: Int
+        let text: String
+        let secondaryText: String?
+        let note: String?
+        let createdAt: Int64
+    }
+
+    private func migrateUserDatabase() throws {
+        let version = queryUser("PRAGMA user_version") { Int($0.int(0)) }.first ?? 0
+        if version >= 3 { return }
+        let hasLegacyTable = !queryUser("PRAGMA table_info(bookmarks)") { $0.string(1) }.isEmpty
+        let legacyColumns = Set(queryUser("PRAGMA table_info(bookmarks)") { $0.string(1) })
+        var rows: [LegacySavedRow] = []
+        if hasLegacyTable {
+            let secondary = legacyColumns.contains("secondary_text") ? "secondary_text" : "NULL"
+            let edition = legacyColumns.contains("edition_id") ? "edition_id" : "1"
+            rows = queryUser("SELECT \(edition),book_id,chapter,verse,text,\(secondary),note,created_at FROM bookmarks ORDER BY id") {
+                LegacySavedRow(editionId: Int($0.int(0)), bookId: Int($0.int(1)), chapter: Int($0.int(2)),
+                               verse: Int($0.int(3)), text: $0.string(4), secondaryText: $0.optional(5),
+                               note: $0.optional(6), createdAt: $0.int64(7))
+            }
+        }
+        try executeUserOrThrow("BEGIN IMMEDIATE")
+        do {
+            try executeUserOrThrow("""
+                CREATE TABLE saved_entries (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    edition_code TEXT, content_revision TEXT, content_fingerprint TEXT,
+                    legacy_edition_id INTEGER, book_id INTEGER NOT NULL, chapter INTEGER NOT NULL,
+                    verse INTEGER NOT NULL, text TEXT NOT NULL, secondary_text TEXT, note TEXT,
+                    is_bookmarked INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL,
+                    UNIQUE (edition_code, book_id, chapter, verse)
+                )
+                """)
+            for row in rows {
+                let identity = classifyLegacyEdition(row)
+                try executeUserOrThrow("""
+                    INSERT INTO saved_entries
+                    (edition_code,content_revision,content_fingerprint,legacy_edition_id,book_id,chapter,verse,text,secondary_text,note,is_bookmarked,created_at,updated_at)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,1,?,?)
+                    """) {
+                    $0.bind(identity.code, at: 1); $0.bind(identity.revision, at: 2)
+                    $0.bind(Self.fingerprint(row.text), at: 3); $0.bind(row.editionId, at: 4)
+                    $0.bind(row.bookId, at: 5); $0.bind(row.chapter, at: 6); $0.bind(row.verse, at: 7)
+                    $0.bind(row.text, at: 8); $0.bind(row.secondaryText, at: 9); $0.bind(row.note, at: 10)
+                    $0.bind(row.createdAt, at: 11); $0.bind(row.createdAt, at: 12)
+                }
+            }
+            if hasLegacyTable { try executeUserOrThrow("DROP TABLE bookmarks") }
+            try executeUserOrThrow("PRAGMA user_version = 3")
+            try executeUserOrThrow("COMMIT")
+        } catch {
+            try? executeUserOrThrow("ROLLBACK")
+            throw error
+        }
+    }
+
+    private func classifyLegacyEdition(_ row: LegacySavedRow) -> (code: String?, revision: String?) {
+        if row.editionId != 7 {
+            return query("SELECT code,content_revision FROM editions WHERE id=?") { ($0.string(0), $0.string(1)) } bindings: {
+                $0.bind(row.editionId, at: 1)
+            }.first ?? (nil, nil)
+        }
+        let digest = Self.fingerprint(row.text)
+        let current = query("""
+            SELECT e.content_revision,v.text FROM editions e JOIN verses v ON v.version_id=e.primary_version_id
+            WHERE e.code='quran_deepseek_zh' AND v.book_id=? AND v.chapter=? AND v.verse=?
+            """) { ($0.string(0), $0.string(1)) } bindings: {
+                $0.bind(row.bookId, at: 1); $0.bind(row.chapter, at: 2); $0.bind(row.verse, at: 3)
+            }.first
+        let historical = query("""
+            SELECT edition_code,revision FROM historical_verse_fingerprints
+            WHERE book_id=? AND chapter=? AND verse=? AND fingerprint=?
+            ORDER BY CASE WHEN edition_code='quran_deepseek_zh' THEN 0 ELSE 1 END, revision DESC LIMIT 1
+            """) { ($0.string(0), $0.string(1)) } bindings: {
+                $0.bind(row.bookId, at: 1); $0.bind(row.chapter, at: 2); $0.bind(row.verse, at: 3); $0.bind(digest, at: 4)
+            }.first
+        let replacedAt: Int64 = 1_796_977_620_000
+        if let historical, row.createdAt < replacedAt, historical.0 == "quran_ds_zh" { return historical }
+        if let current, current.1 == row.text { return ("quran_deepseek_zh", current.0) }
+        return historical ?? (nil, nil)
+    }
+
+    private func executeUserOrThrow(_ sql: String) throws {
+        guard sqlite3_exec(user, sql, nil, nil, nil) == SQLITE_OK else { throw LibraryError.database }
+    }
+
+    private func executeUserOrThrow(_ sql: String, bindings: (StatementBinder) -> Void) throws {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(user, sql, -1, &statement, nil) == SQLITE_OK else { throw LibraryError.database }
+        defer { sqlite3_finalize(statement) }
+        bindings(StatementBinder(statement: statement))
+        guard sqlite3_step(statement) == SQLITE_DONE else { throw LibraryError.database }
+    }
+
+    private static func fingerprint(_ text: String) -> String {
+        SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     private static func matchQuery(_ raw: String) -> String? {
@@ -276,6 +552,7 @@ final class ScriptureLibrary {
 private struct StatementBinder {
     let statement: OpaquePointer?
     func bind(_ value: Int, at index: Int32) { sqlite3_bind_int64(statement, index, Int64(value)) }
+    func bind(_ value: Int64, at index: Int32) { sqlite3_bind_int64(statement, index, value) }
     func bind(_ value: String, at index: Int32) { sqlite3_bind_text(statement, index, value, -1, SQLITE_TRANSIENT) }
     func bind(_ value: String?, at index: Int32) {
         if let value { bind(value, at: index) } else { sqlite3_bind_null(statement, index) }

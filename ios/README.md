@@ -35,11 +35,15 @@ xcodebuild -project HolyBooks.xcodeproj -scheme HolyBooks \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
   -configuration Debug CODE_SIGNING_ALLOWED=NO build
 xcodebuild -project HolyBooks.xcodeproj -scheme HolyBooks \
+  -destination 'platform=iOS Simulator,name=iPhone 16' test
+xcodebuild -project HolyBooks.xcodeproj -scheme HolyBooks \
   -sdk iphoneos -configuration Release -archivePath "$RUNNER_TEMP/HolyBooks.xcarchive" \
   CODE_SIGNING_ALLOWED=NO archive
 ```
 
 这只验证工程能编译，**不提供安装签名，也不等于已实机测试**。
+
+当前 Windows 环境没有 Xcode，因此 `HolyBooksTests`（目标一次性定位、缺失目标回退和切章清理）只完成了源码与静态检查，须在 Mac 或 CI 模拟器上执行上面的 `xcodebuild test`。
 
 ## 可安装 Ad Hoc IPA
 
@@ -77,5 +81,6 @@ TestFlight／App Store 分发需要另行配置 App Store Connect、App Store �
 - 阿拉伯语：阿拉伯语界面、RTL 布局和阿拉伯语章名。
 - DeepSeek Flash 2 中文：中文界面和中文章名，不显示阿拉伯语副标题。
 - DS V4 Pro English：英文界面和英文含义章名，不使用音译章名。
-- 书签、笔记数据库与经文库分开；升级经文库不应删除用户数据。
+- 书签、笔记数据库与经文库分开；收藏状态和笔记独立更新，保存时经文快照随用户记录保留。旧库以单事务迁移，历史版本 7 无法核实来源时标为“历史译本 · 来源待确认”。
+- 搜索结果每页 50 条并显示真实总数；搜索结果和保存条目都会传递目标节号，等章节列表就绪后按经节行 ID 定位一次。
 - 正文不因平台切换而改写。朗读使用系统已安装语音，阿拉伯语语音需要设备支持。

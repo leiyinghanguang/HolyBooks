@@ -1,0 +1,30 @@
+{
+  "current": {
+    "kjv": {"revision": "r1", "revised_at": "2026-12-11", "note": "King James Version 1769"},
+    "asv": {"revision": "r1", "revised_at": "2026-12-11", "note": "American Standard Version 1901"},
+    "web": {"revision": "r1", "revised_at": "2026-12-11", "note": "World English Bible"},
+    "ylt": {"revision": "r1", "revised_at": "2026-12-11", "note": "Young's Literal Translation 1898"},
+    "cuv": {"revision": "r1", "revised_at": "2026-12-11", "note": "Chinese Union Version 1919, simplified"},
+    "quran_ar": {"revision": "r1", "revised_at": "2026-12-11", "note": "Tanzil Uthmani v1.1"},
+    "quran_deepseek_zh": {"revision": "r2", "revised_at": "2026-12-11", "note": "Corrected 2:30 from 并尊崇你 to 并尊你为圣"},
+    "quran_ds_en": {"revision": "r1", "revised_at": "2026-12-11", "note": "DS V4 Pro English"}
+  },
+  "historical": [
+    {
+      "edition_code": "quran_ds_zh",
+      "revision": "r1",
+      "revised_at": "2026-12-11",
+      "note": "DS V4 Pro Chinese; replaced by DeepSeek Flash 2",
+      "translation": {"path": "texts/history/quran-ds-v4-pro-zh.txt", "language": "zh"}
+    },
+    {
+      "edition_code": "quran_deepseek_zh",
+      "revision": "r1",
+      "revised_at": "2026-12-11",
+      "note": "DeepSeek Flash 2 before the 2:30 wording correction",
+      "snapshots": [
+        {"book_id": 1002, "chapter": 1, "verse": 30, "path": "texts/history/quran-deepseek-flash-2-zh-r1-2-30.txt"}
+      ]
+    }
+  ]
+}
