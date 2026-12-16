@@ -51,6 +51,7 @@ data class ContinueReading(
 )
 
 internal enum class AppBackAction { BACK, READ_TAB, OPEN_PICKER, STAY }
+enum class NavigationMotion { FORWARD, BACK }
 
 internal fun appBackAction(canGoBack: Boolean, screen: Screen, tab: Int): AppBackAction = when {
     canGoBack -> AppBackAction.BACK
@@ -92,7 +93,11 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     var screen by mutableStateOf<Screen>(Screen.Picker)
         private set
     private var backStack by mutableStateOf<List<Screen>>(emptyList())
+    private var forwardStack by mutableStateOf<List<Screen>>(emptyList())
     val canGoBack: Boolean get() = backStack.isNotEmpty()
+    val canGoForward: Boolean get() = forwardStack.isNotEmpty()
+    var navigationMotion by mutableStateOf(NavigationMotion.FORWARD)
+        private set
 
     /** 0 = Read, 1 = Search, 2 = Bookmarks */
     var tab by mutableIntStateOf(0)
@@ -175,6 +180,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         // Choosing an edition is not the root of reader navigation: back from
         // Home returns to the edition picker before it can leave the app.
         backStack = listOf(Screen.Picker)
+        forwardStack = emptyList()
+        navigationMotion = NavigationMotion.FORWARD
         screen = Screen.Home
         viewModelScope.launch { continueReading = resolveContinueReading(edition) }
     }
@@ -230,23 +237,41 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun replaceChapter(bookId: Int, chapter: Int) {
         stopSpeech()
+        forwardStack = emptyList()
+        navigationMotion = NavigationMotion.FORWARD
         readerRequestVersion++
         screen = Screen.Reader(bookId, chapter)
     }
 
     private fun navigate(next: Screen) {
         backStack = backStack + screen
+        forwardStack = emptyList()
+        navigationMotion = NavigationMotion.FORWARD
         screen = next
     }
 
     fun back() {
+        val previous = backStack.lastOrNull() ?: return
         stopSpeech()
         loadToken++
         reader = null
-        val previous = backStack.lastOrNull() ?: return
+        forwardStack = forwardStack + screen
         backStack = backStack.dropLast(1)
+        navigationMotion = NavigationMotion.BACK
         if (previous is Screen.Reader) readerRequestVersion++
         screen = previous
+    }
+
+    fun forward() {
+        val next = forwardStack.lastOrNull() ?: return
+        stopSpeech()
+        loadToken++
+        reader = null
+        backStack = backStack + screen
+        forwardStack = forwardStack.dropLast(1)
+        navigationMotion = NavigationMotion.FORWARD
+        if (next is Screen.Reader) readerRequestVersion++
+        screen = next
     }
 
     // ---------------------------------------------------------------- reader
@@ -644,6 +669,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         readerRequestVersion++
         reader = null
         if (origin != Screen.Home) backStack = backStack + origin
+        forwardStack = emptyList()
+        navigationMotion = NavigationMotion.FORWARD
         screen = Screen.Home
         tab = 1
         resetSearch(clearQuery = true)
@@ -703,6 +730,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun followSpeechChapter(bookId: Int, chapter: Int, verse: Int) {
         if (reader?.book?.id == bookId && screen == Screen.Reader(bookId, chapter, verse)) return
+        forwardStack = emptyList()
+        navigationMotion = NavigationMotion.FORWARD
         loadToken++
         readerRequestVersion++
         reader = null

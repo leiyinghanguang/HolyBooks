@@ -14,6 +14,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Before
@@ -68,7 +70,8 @@ class EditionLanguageTest {
     @Test
     fun englishQuranUsesEnglishInterfaceAndNames() {
         selectEdition("quran_ds_en")
-        compose.onAllNodesWithText("Read").assertCountEquals(2)
+        compose.onAllNodesWithText("Read").assertCountEquals(1)
+        compose.onAllNodesWithText("Quran · DS V4 Pro English").assertCountEquals(2)
         compose.onAllNodesWithText("The Opening").assertCountEquals(1)
         compose.onNodeWithText("开端章").assertDoesNotExist()
         compose.onNodeWithText("القرآن الكريم").assertDoesNotExist()
@@ -84,7 +87,8 @@ class EditionLanguageTest {
     @Test
     fun chineseQuranHasNoArabicChapterSubtitle() {
         selectEdition("quran_deepseek_zh")
-        compose.onAllNodesWithText("阅读").assertCountEquals(2)
+        compose.onAllNodesWithText("阅读").assertCountEquals(1)
+        compose.onAllNodesWithText("古兰经 · DeepSeek Flash 2").assertCountEquals(2)
         compose.onNodeWithText("开端章").assertExists()
         compose.onAllNodesWithText("开端章").assertCountEquals(1)
         // No Arabic chapter subtitles are added under Chinese chapter names.
@@ -94,7 +98,7 @@ class EditionLanguageTest {
     @Test
     fun arabicEditionChangesInterfaceAndBackToEnglishBible() {
         selectEdition("quran_ar")
-        compose.onAllNodesWithText("قراءة").assertCountEquals(2)
+        compose.onAllNodesWithText("قراءة").assertCountEquals(1)
         compose.onNodeWithText("The Opening").assertDoesNotExist()
         compose.onNodeWithText("开端章").assertDoesNotExist()
         compose.onNodeWithText("بحث").performClick()
@@ -103,7 +107,8 @@ class EditionLanguageTest {
         compose.runOnIdle { vm.openPicker() }
         compose.onNodeWithText("اختيار النسخة").assertExists()
         compose.onNodeWithText("King James Version").performClick()
-        compose.onAllNodesWithText("Read").assertCountEquals(2)
+        compose.onAllNodesWithText("Read").assertCountEquals(1)
+        compose.onAllNodesWithText("King James Version").assertCountEquals(2)
         compose.onNodeWithText("Genesis").assertExists()
         compose.onNodeWithText("قراءة").assertDoesNotExist()
     }
@@ -151,6 +156,57 @@ class EditionLanguageTest {
             vm.back()
             assertEquals(Screen.Chapters(1), vm.screen)
             assertEquals(true, vm.canGoBack)
+        }
+    }
+
+    @Test
+    fun forwardNavigationRestoresTheWholePathAfterBackingToThePicker() {
+        selectEdition("kjv")
+        compose.runOnIdle {
+            vm.openBook(1)
+            vm.openChapter(1, 2, 5)
+            vm.back()
+            vm.back()
+            vm.back()
+            assertEquals(Screen.Picker, vm.screen)
+            assertFalse(vm.canGoBack)
+            assertTrue(vm.canGoForward)
+
+            vm.forward()
+            assertEquals(Screen.Home, vm.screen)
+            vm.forward()
+            assertEquals(Screen.Chapters(1), vm.screen)
+            vm.forward()
+            assertEquals(Screen.Reader(1, 2, 5), vm.screen)
+            assertFalse(vm.canGoForward)
+            assertEquals(NavigationMotion.FORWARD, vm.navigationMotion)
+
+            vm.back()
+            assertEquals(Screen.Chapters(1), vm.screen)
+            assertEquals(NavigationMotion.BACK, vm.navigationMotion)
+            vm.openChapter(1, 3)
+            assertFalse(vm.canGoForward)
+        }
+    }
+
+    @Test
+    fun rightEdgeLeftSwipeAdvancesFromPickerToHome() {
+        selectEdition("kjv")
+        compose.runOnIdle {
+            vm.openBook(1)
+            vm.openChapter(1, 2, 5)
+            vm.back()
+            vm.back()
+            vm.back()
+            assertEquals(Screen.Picker, vm.screen)
+        }
+        compose.onNodeWithTag("navigationRoot").performTouchInput {
+            swipeLeft(startX = right - 8f, endX = right - 180f, durationMillis = 250)
+        }
+        waitUntil("The right-edge gesture did not navigate forward") { vm.screen == Screen.Home }
+        compose.runOnIdle {
+            assertEquals(NavigationMotion.FORWARD, vm.navigationMotion)
+            assertTrue(vm.canGoForward)
         }
     }
 

@@ -62,7 +62,13 @@ fun HomeScreen(vm: BibleViewModel) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(titleRes)) },
+                title = {
+                    Text(
+                        text = if (vm.tab == 0) vm.activeEdition?.displayName.orEmpty() else stringResource(titleRes),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 actions = {
                     EditionLanguageIconButton(onClick = vm::openPicker)
                     IconButton(onClick = { showAbout = true }) {

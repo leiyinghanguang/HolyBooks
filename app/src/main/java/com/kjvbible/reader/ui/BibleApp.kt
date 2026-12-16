@@ -48,8 +48,9 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
         LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr,
     ) {
         KjvTheme(darkTheme = isSystemInDarkTheme()) {
-            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                when {
+            EdgeNavigationHost(vm) { screen ->
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    when {
                     vm.error != null -> Box(
                         modifier = Modifier.fillMaxSize().padding(32.dp),
                         contentAlignment = Alignment.Center,
@@ -61,11 +62,12 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
                         CircularProgressIndicator()
                     }
 
-                    else -> when (val screen = vm.screen) {
+                    else -> when (screen) {
                         Screen.Picker -> EditionPickerScreen(vm)
                         Screen.Home -> HomeScreen(vm)
                         is Screen.Chapters -> ChaptersScreen(vm, screen.bookId)
                         is Screen.Reader -> ReaderScreen(vm, screen)
+                    }
                     }
                 }
             }
