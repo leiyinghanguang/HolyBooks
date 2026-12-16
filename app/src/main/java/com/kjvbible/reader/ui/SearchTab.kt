@@ -93,6 +93,8 @@ fun SearchTab(vm: BibleViewModel) {
                     modifier = Modifier.align(Alignment.Center),
                 )
 
+                vm.searchFailed && vm.results.isEmpty() -> SearchErrorState(onRetry = vm::retrySearch)
+
                 vm.results.isEmpty() -> EmptyState(stringResource(R.string.no_results))
 
                 else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -117,9 +119,22 @@ fun SearchTab(vm: BibleViewModel) {
                     if (!vm.loadingMore && (!vm.searchTotalKnown || vm.results.size < vm.searchTotal)) {
                         item(key = "load-more") {
                             Box(modifier = Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                                TextButton(onClick = vm::loadMoreSearchResults) {
-                                    Text(stringResource(R.string.load_more))
+                                if (vm.searchFailed) {
+                                    TextButton(onClick = vm::retrySearch) {
+                                        Text(stringResource(R.string.retry))
+                                    }
+                                } else {
+                                    TextButton(onClick = vm::loadMoreSearchResults) {
+                                        Text(stringResource(R.string.load_more))
+                                    }
                                 }
+                            }
+                        }
+                    }
+                    if (vm.loadingMore) {
+                        item(key = "loading-more") {
+                            Box(modifier = Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator()
                             }
                         }
                     }
@@ -129,6 +144,21 @@ fun SearchTab(vm: BibleViewModel) {
     }
     if (showScope) {
         SearchScopeDialog(vm, onDismiss = { showScope = false })
+    }
+}
+
+@Composable
+private fun SearchErrorState(onRetry: () -> Unit) {
+    Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = stringResource(R.string.search_failed),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+        }
     }
 }
 

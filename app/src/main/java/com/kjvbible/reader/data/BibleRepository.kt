@@ -10,9 +10,10 @@ import java.io.File
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 /**
@@ -561,18 +562,18 @@ class BibleRepository(private val context: Context) {
     private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
 
     private suspend fun <T> cancellableIo(block: (CancellationSignal) -> T): T = withContext(Dispatchers.IO) {
-        val signal = CancellationSignal()
-        val completion = coroutineContext[Job]?.invokeOnCompletion { cause ->
-            if (cause != null) signal.cancel()
-        }
-        try {
-            block(signal).also { coroutineContext.ensureActive() }
-        } catch (t: Throwable) {
-            coroutineContext.ensureActive()
-            throw t
-        } finally {
-            completion?.dispose()
-            signal.cancel()
+        suspendCancellableCoroutine { continuation ->
+            val signal = CancellationSignal()
+            // SQLite is synchronous. Cancellation must reach its native query immediately;
+            // waiting for the coroutine to complete would leave newer reads blocked.
+            continuation.invokeOnCancellation { signal.cancel() }
+            try {
+                continuation.resume(block(signal))
+            } catch (t: Throwable) {
+                continuation.resumeWithException(t)
+            } finally {
+                signal.cancel()
+            }
         }
     }
 

@@ -41,6 +41,8 @@
     <string name="search_progress">Showing %1$d of %2$d results</string>
     <string name="search_progress_counting">Showing %1$d results… counting the total</string>
     <string name="load_more">Load more</string>
+    <string name="search_failed">Search could not be completed. Please try again.</string>
+    <string name="retry">Retry</string>
     <string name="continue_reading">Continue reading</string>
     <string name="continue_reading_position">Last position: %1$s</string>
     <string name="no_bookmarks">No bookmarks yet.\nTap a verse while reading to save it.</string>

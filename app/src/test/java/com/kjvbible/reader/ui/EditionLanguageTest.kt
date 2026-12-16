@@ -246,6 +246,76 @@ class EditionLanguageTest {
         }
     }
 
+    @Test
+    fun searchStaysPagedAndOpeningAResultLoadsTheRequestedVerse() {
+        selectEdition("kjv")
+        compose.runOnIdle {
+            vm.tab = 1
+            vm.onQueryChange("God")
+        }
+        waitUntil("The first search page did not finish") {
+            !vm.searching && vm.results.size == 50
+        }
+        val target = compose.runOnIdle {
+            assertFalse(vm.searchFailed)
+            assertEquals(50, vm.results.size)
+            assertTrue(!vm.searchTotalKnown || vm.searchTotal > vm.results.size)
+            vm.results[24].also { hit -> vm.openChapter(hit.bookId, hit.chapter, hit.verse) }
+        }
+        waitUntil("Opening a search result left the reader loading") {
+            vm.reader?.book?.id == target.bookId && vm.reader?.chapter == target.chapter &&
+                vm.reader?.primary?.any { it.verse == target.verse } == true
+        }
+        compose.runOnIdle {
+            assertEquals(null, vm.error)
+            assertEquals(Screen.Reader(target.bookId, target.chapter, target.verse), vm.screen)
+            vm.back()
+            assertEquals(Screen.Home, vm.screen)
+            assertEquals(50, vm.results.size)
+            vm.loadMoreSearchResults()
+        }
+        waitUntil("The second search page did not load") { !vm.loadingMore && vm.results.size == 100 }
+        compose.runOnIdle {
+            assertEquals(100, vm.results.map { Triple(it.bookId, it.chapter, it.verse) }.toSet().size)
+        }
+    }
+
+    @Test
+    fun cancellingAnActiveSearchDoesNotPreventChapterLoading() {
+        selectEdition("kjv")
+        compose.runOnIdle {
+            vm.tab = 1
+            vm.onQueryChange("the")
+        }
+        Thread.sleep(300)
+        compose.runOnIdle {
+            vm.openChapter(19, 119, 176)
+        }
+        waitUntil("A cancelled search blocked the chapter") {
+            vm.reader?.book?.id == 19 && vm.reader?.chapter == 119 &&
+                vm.reader?.primary?.lastOrNull()?.verse == 176
+        }
+        compose.runOnIdle {
+            assertEquals(null, vm.error)
+            assertFalse(vm.searching)
+            assertFalse(vm.loadingMore)
+        }
+    }
+
+    private fun waitUntil(message: String, condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 20_000
+        while (!condition() && vm.error == null && System.currentTimeMillis() < deadline) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            compose.waitForIdle()
+            Thread.sleep(20)
+        }
+        check(vm.error == null) { vm.error.orEmpty() }
+        check(condition()) {
+            "$message (searching=${vm.searching}, counting=${vm.countingSearch}, " +
+                "known=${vm.searchTotalKnown}, failed=${vm.searchFailed}, results=${vm.results.size})"
+        }
+    }
+
     private fun selectEdition(code: String) {
         compose.runOnIdle { vm.selectEdition(vm.editions.first { it.code == code }) }
         compose.waitForIdle()

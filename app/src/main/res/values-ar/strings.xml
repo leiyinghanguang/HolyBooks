@@ -41,6 +41,8 @@
     <string name="search_progress">تم عرض %1$d من أصل %2$d نتيجة</string>
     <string name="search_progress_counting">تم عرض %1$d نتيجة… جارٍ حساب العدد الإجمالي</string>
     <string name="load_more">تحميل المزيد</string>
+    <string name="search_failed">تعذر إكمال البحث. حاول مرة أخرى.</string>
+    <string name="retry">إعادة المحاولة</string>
     <string name="continue_reading">متابعة القراءة</string>
     <string name="continue_reading_position">آخر موضع: %1$s</string>
     <string name="no_bookmarks">لا توجد علامات.\nاضغط على آية أثناء القراءة لحفظها.</string>

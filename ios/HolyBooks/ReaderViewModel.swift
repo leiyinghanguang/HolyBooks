@@ -89,9 +89,6 @@ final class ReaderViewModel: ObservableObject {
                     self.startSearchCount(generation: generation, query: requestedQuery,
                                           edition: requestedEdition, bookId: requestedBookId,
                                           chapter: requestedChapter)
-                    self.startSearchStreaming(generation: generation, query: requestedQuery,
-                                              edition: requestedEdition, bookId: requestedBookId,
-                                              chapter: requestedChapter, offset: 50)
                 }
             }
         }
@@ -111,41 +108,6 @@ final class ReaderViewModel: ObservableObject {
                 self.searchTotal = total
                 self.searchTotalKnown = true
                 self.countingSearch = false
-            }
-        }
-    }
-
-    private func startSearchStreaming(
-        generation: Int, query: String, edition: Edition, bookId: Int?, chapter: Int?, offset: Int
-    ) {
-        guard let library else { loadingMore = false; return }
-        loadingMore = true
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let page = library.searchHits(query, edition: edition, offset: offset, limit: 20,
-                                          bookId: bookId, chapter: chapter)
-            DispatchQueue.main.async { [weak self] in
-                guard let self, self.searchGeneration == generation,
-                      self.edition?.code == edition.code, self.query == query,
-                      self.searchBookId == bookId, self.searchChapter == chapter else { return }
-                if page.isEmpty {
-                    self.searchTotal = self.hits.count
-                    self.searchTotalKnown = true
-                    self.countingSearch = false
-                    self.loadingMore = false
-                    return
-                }
-                self.hits += page
-                if page.count < 20 || (self.searchTotalKnown && self.hits.count >= self.searchTotal) {
-                    if page.count < 20 {
-                        self.searchTotal = self.hits.count
-                        self.searchTotalKnown = true
-                        self.countingSearch = false
-                    }
-                    self.loadingMore = false
-                    return
-                }
-                self.startSearchStreaming(generation: generation, query: query, edition: edition,
-                                          bookId: bookId, chapter: chapter, offset: self.hits.count)
             }
         }
     }

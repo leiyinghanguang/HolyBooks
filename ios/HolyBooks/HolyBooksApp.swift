@@ -453,6 +453,8 @@ struct SearchView: View {
         .searchable(text: $model.query, prompt: "search_hint".localized(model.language))
         .navigationTitle("tab_search".localized(model.language))
         .sheet(isPresented: $showScope) { SearchScopeView() }
+        .onAppear { model.resumeSearchIfNeeded() }
+        .onDisappear { model.pauseSearch() }
     }
 }
 

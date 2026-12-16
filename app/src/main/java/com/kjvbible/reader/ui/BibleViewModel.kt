@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kjvbible.reader.R
@@ -122,6 +121,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var loadingMore by mutableStateOf(false)
         private set
+    var searchFailed by mutableStateOf(false)
+        private set
     var searchBookId by mutableStateOf<Int?>(null)
         private set
     var searchChapter by mutableStateOf<Int?>(null)
@@ -131,8 +132,6 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     private var searchJob: Job? = null
     private var countJob: Job? = null
-    private var streamJob: Job? = null
-    private val searchStreamBatchSize = 20
     private var loadToken = 0
     private var searchGeneration = 0
     private var speechLoadGeneration = 0
@@ -452,7 +451,6 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         query = value
         searchJob?.cancel()
         countJob?.cancel()
-        streamJob?.cancel()
         val generation = ++searchGeneration
         val bookId = searchBookId
         val chapter = searchChapter
@@ -465,6 +463,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
             countingSearch = false
             searching = false
             loadingMore = false
+            searchFailed = false
             return
         }
 
@@ -473,6 +472,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         searchTotalKnown = false
         countingSearch = false
         loadingMore = false
+        searchFailed = false
         searching = true
         searchJob = viewModelScope.launch {
             try {
@@ -489,8 +489,18 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                         searchTotalKnown = true
                     } else {
                         startSearchCount(generation, edition, value, bookId, chapter)
-                        startSearchStreaming(generation, edition, value, bookId, chapter)
                     }
+                }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                if (generation == searchGeneration && edition.id == activeEdition?.id && value == query &&
+                    bookId == searchBookId && chapter == searchChapter
+                ) {
+                    results = emptyList()
+                    searchTotal = 0
+                    searchTotalKnown = false
+                    searchFailed = true
                 }
             } finally {
                 if (generation == searchGeneration) searching = false
@@ -524,6 +534,14 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                         countingSearch = false
                     }
                 }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                if (generation == searchGeneration && edition.id == activeEdition?.id && value == query &&
+                    bookId == searchBookId && chapter == searchChapter
+                ) {
+                    searchFailed = true
+                }
             } finally {
                 if (generation == searchGeneration) loadingMore = false
             }
@@ -546,53 +564,13 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                     searchTotal = total
                     searchTotalKnown = true
                 }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                // The first page is still useful when only the optional total fails.
+                // Leave the total unknown so the user can continue with Load more.
             } finally {
                 if (generation == searchGeneration) countingSearch = false
-            }
-        }
-    }
-
-    /** Keep fetching later pages in the background and append them in order. */
-    private fun startSearchStreaming(
-        generation: Int,
-        edition: Edition,
-        value: String,
-        bookId: Int?,
-        chapter: Int?,
-    ) {
-        loadingMore = true
-        streamJob = viewModelScope.launch {
-            try {
-                while (true) {
-                    val offset = results.size
-                    val hits = repo.searchHits(
-                        edition.primaryVersionId, value, offset, searchStreamBatchSize,
-                        bookId = bookId, chapter = chapter,
-                    )
-                    if (generation != searchGeneration || edition.id != activeEdition?.id || value != query ||
-                        bookId != searchBookId || chapter != searchChapter
-                    ) return@launch
-                    if (hits.isEmpty()) {
-                        searchTotal = results.size
-                        searchTotalKnown = true
-                        countingSearch = false
-                        countJob?.cancel()
-                        return@launch
-                    }
-                    results = results + hits
-                    if (hits.size < searchStreamBatchSize) {
-                        searchTotal = results.size
-                        searchTotalKnown = true
-                        countingSearch = false
-                        countJob?.cancel()
-                        return@launch
-                    }
-                    if (searchTotalKnown && results.size >= searchTotal) return@launch
-                    // Let Compose draw this batch before reading the next one.
-                    withFrameNanos { }
-                }
-            } finally {
-                if (generation == searchGeneration) loadingMore = false
             }
         }
     }
@@ -601,7 +579,6 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         searchGeneration++
         searchJob?.cancel()
         countJob?.cancel()
-        streamJob?.cancel()
         if (clearQuery) query = ""
         results = emptyList()
         searchTotal = 0
@@ -609,15 +586,16 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         countingSearch = false
         searching = false
         loadingMore = false
+        searchFailed = false
         searchBookId = null
         searchChapter = null
     }
 
     /** Stop database work when leaving search; partial results stay visible. */
     fun pauseSearch() {
+        searchGeneration++
         searchJob?.cancel()
         countJob?.cancel()
-        streamJob?.cancel()
         searching = false
         loadingMore = false
         countingSearch = false
@@ -630,6 +608,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
             onQueryChange(query)
         }
     }
+
+    fun retrySearch() = onQueryChange(query)
 
     fun setSearchScope(bookId: Int?, chapter: Int?) {
         val book = bookId?.let { id -> books.firstOrNull { it.id == id } }
