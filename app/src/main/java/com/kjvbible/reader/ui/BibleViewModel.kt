@@ -695,8 +695,10 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                 val verses = repo.bookVerses(ui.edition.primaryVersionId, ui.book.id)
                 if (generation != speechLoadGeneration) return@launch
                 val current = reader ?: return@launch
-                if (current.edition.id != ui.edition.id || current.book.id != ui.book.id) return@launch
-                speaker.speakChapter(verses, ui.edition.ttsLanguage, ui.bismillah)
+                if (current.edition.id != ui.edition.id || current.book.id != ui.book.id || current.chapter != ui.chapter) {
+                    return@launch
+                }
+                speaker.speakChapter(verses, ui.edition.ttsLanguage, ui.bismillah, startChapter = ui.chapter)
             }
         }
     }

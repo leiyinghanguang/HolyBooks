@@ -6,6 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -28,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -56,8 +60,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -94,6 +96,85 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlin.math.abs
+
+@Composable
+private fun ReaderTopBar(
+    title: String,
+    chromeVisible: Boolean,
+    rightToLeft: Boolean,
+    speechActive: Boolean,
+    onBack: () -> Unit,
+    onSearch: () -> Unit,
+    onDecreaseFont: () -> Unit,
+    onIncreaseFont: () -> Unit,
+    onStopSpeech: () -> Unit,
+) {
+    val barHeight by animateDpAsState(
+        targetValue = if (chromeVisible) 64.dp else 44.dp,
+        animationSpec = tween(220),
+        label = "readerTopBarHeight",
+    )
+    val iconSize by animateDpAsState(
+        targetValue = if (chromeVisible) 48.dp else 40.dp,
+        animationSpec = tween(220),
+        label = "readerTopBarIcons",
+    )
+    val titleSize by animateFloatAsState(
+        targetValue = if (chromeVisible) 18f else 15f,
+        animationSpec = tween(220),
+        label = "readerTopBarTitle",
+    )
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Row(
+            modifier = Modifier
+                .statusBarsPadding()
+                .fillMaxWidth()
+                .height(barHeight)
+                .testTag("readerTopBar"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.width(iconSize).height(iconSize)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+            }
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = titleSize.sp,
+                    textDirection = if (rightToLeft) TextDirection.Rtl else TextDirection.Content,
+                ),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            AnimatedVisibility(
+                visible = chromeVisible,
+                enter = expandHorizontally() + fadeIn(),
+                exit = shrinkHorizontally() + fadeOut(),
+            ) {
+                Row {
+                    IconButton(onClick = onSearch) {
+                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_this_chapter))
+                    }
+                    IconButton(onClick = onDecreaseFont) {
+                        Text("A-", style = MaterialTheme.typography.labelLarge)
+                    }
+                    IconButton(onClick = onIncreaseFont) {
+                        Text("A+", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+            if (speechActive) {
+                IconButton(onClick = onStopSpeech, modifier = Modifier.width(iconSize).height(iconSize)) {
+                    Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.stop_speech))
+                }
+            }
+            if (!chromeVisible && !speechActive) {
+                Spacer(Modifier.width(iconSize))
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -256,62 +337,29 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                TopAppBar(
-                    title = {
-                        val title = book?.let { currentBook ->
-                            if (edition?.isQuran == true) {
-                                "${vm.bookName(currentBook)} · ${currentBook.sort}"
-                            } else {
-                                "${vm.bookName(currentBook)} ${target.chapter}"
-                            }
-                        }.orEmpty()
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                textDirection = if (edition?.primaryVersionId == 6) TextDirection.Rtl else TextDirection.Content,
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                val title = book?.let { currentBook ->
+                    if (edition?.isQuran == true) {
+                        "${vm.bookName(currentBook)} · ${currentBook.sort}"
+                    } else {
+                        "${vm.bookName(currentBook)} ${target.chapter}"
+                    }
+                }.orEmpty()
+                ReaderTopBar(
+                    title = title,
+                    chromeVisible = chromeVisible,
+                    rightToLeft = edition?.primaryVersionId == 6,
+                    speechActive = speech.playing || speech.paused,
+                    onBack = {
+                        saveVisiblePosition()
+                        vm.back()
                     },
-                    navigationIcon = {
-                        IconButton(onClick = {
-                            saveVisiblePosition()
-                            vm.back()
-                        }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                        }
+                    onSearch = {
+                        saveVisiblePosition()
+                        vm.searchInChapter(target.bookId, target.chapter)
                     },
-                    actions = {
-                        AnimatedVisibility(
-                            visible = chromeVisible,
-                            enter = expandHorizontally() + fadeIn(),
-                            exit = shrinkHorizontally() + fadeOut(),
-                        ) {
-                            Row {
-                                IconButton(onClick = {
-                                    saveVisiblePosition()
-                                    vm.searchInChapter(target.bookId, target.chapter)
-                                }) {
-                                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_this_chapter))
-                                }
-                                IconButton(onClick = { vm.decreaseFont() }) {
-                                    Text("A-", style = MaterialTheme.typography.labelLarge)
-                                }
-                                IconButton(onClick = { vm.increaseFont() }) {
-                                    Text("A+", style = MaterialTheme.typography.labelLarge)
-                                }
-                            }
-                        }
-                        if (speech.playing || speech.paused) {
-                            IconButton(onClick = { vm.stopSpeech() }) {
-                                Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.stop_speech))
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                    ),
+                    onDecreaseFont = vm::decreaseFont,
+                    onIncreaseFont = vm::increaseFont,
+                    onStopSpeech = vm::stopSpeech,
                 )
             },
             bottomBar = {

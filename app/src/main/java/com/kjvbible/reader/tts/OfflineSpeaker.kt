@@ -60,13 +60,14 @@ class OfflineSpeaker(context: Context) {
         }
     }
 
-    fun speakChapter(verses: List<Verse>, languageTag: String, bismillah: String? = null) {
+    fun speakChapter(verses: List<Verse>, languageTag: String, bismillah: String? = null, startChapter: Int) {
+        val chapterStart = speechItemsFrom(verses, startChapter, 1)
         val rows = buildList {
-            if (!bismillah.isNullOrBlank() && verses.isNotEmpty()) {
-                val first = verses.first()
+            if (!bismillah.isNullOrBlank() && chapterStart.isNotEmpty()) {
+                val first = chapterStart.first()
                 add(Item(first.bookId, first.chapter, 1, bismillah))
             }
-            verses.forEach { add(Item(it.bookId, it.chapter, it.verse, it.text)) }
+            chapterStart.forEach { add(Item(it.bookId, it.chapter, it.verse, it.text)) }
         }
         start(rows, languageTag, chapterMode = true)
     }

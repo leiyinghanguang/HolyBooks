@@ -41,4 +41,18 @@ class SpeechStateTest {
         assertEquals(listOf(verses[1], verses[2]), speechItemsFrom(verses, 1, 2))
         assertEquals(emptyList<Verse>(), speechItemsFrom(verses, 9, 9))
     }
+
+    @Test
+    fun `chapter playback queue starts at requested chapter not book beginning`() {
+        val verses = listOf(
+            Verse(1, 1, 1, "chapter one", false),
+            Verse(1, 5, 1, "chapter five first", false),
+            Verse(1, 5, 2, "chapter five second", false),
+            Verse(1, 6, 1, "chapter six", false),
+        )
+        val queued = speechItemsFrom(verses, startChapter = 5, startVerse = 1)
+        assertEquals(5, queued.first().chapter)
+        assertEquals(1, queued.first().verse)
+        assertEquals(listOf(5, 5, 6), queued.map { it.chapter })
+    }
 }
