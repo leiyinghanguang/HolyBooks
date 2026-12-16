@@ -133,8 +133,14 @@ private fun ReaderTopBar(
                 .testTag("readerTopBar"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.width(iconSize).height(iconSize)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+            AnimatedVisibility(
+                visible = chromeVisible,
+                enter = expandHorizontally() + fadeIn(),
+                exit = shrinkHorizontally() + fadeOut(),
+            ) {
+                IconButton(onClick = onBack, modifier = Modifier.width(iconSize).height(iconSize)) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                }
             }
             Text(
                 text = title,
@@ -168,9 +174,6 @@ private fun ReaderTopBar(
                 IconButton(onClick = onStopSpeech, modifier = Modifier.width(iconSize).height(iconSize)) {
                     Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.stop_speech))
                 }
-            }
-            if (!chromeVisible && !speechActive) {
-                Spacer(Modifier.width(iconSize))
             }
         }
     }

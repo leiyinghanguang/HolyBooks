@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -139,12 +140,14 @@ class EditionLanguageTest {
         waitUntil("Psalm 119 did not load") { vm.reader?.chapter == 119 && vm.reader?.primary?.isNotEmpty() == true }
         compose.onNodeWithText("Psalms 119").assertExists()
         compose.onNodeWithText("A+").assertExists()
+        compose.onNodeWithContentDescription("Back").assertExists()
         val expandedBounds = compose.onNodeWithTag("readerTopBar").getUnclippedBoundsInRoot()
         val expandedHeight = expandedBounds.bottom - expandedBounds.top
 
         compose.onNodeWithTag("readerList").performScrollToIndex(20)
         compose.waitForIdle()
         compose.onNodeWithText("A+").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back").assertDoesNotExist()
         val collapsedBounds = compose.onNodeWithTag("readerTopBar").getUnclippedBoundsInRoot()
         val collapsedHeight = collapsedBounds.bottom - collapsedBounds.top
         assertTrue("Top bar should shrink while scrolling", collapsedHeight < expandedHeight)
@@ -152,6 +155,7 @@ class EditionLanguageTest {
         compose.onNodeWithTag("readerList").performScrollToIndex(0)
         compose.waitForIdle()
         compose.onNodeWithText("A+").assertExists()
+        compose.onNodeWithContentDescription("Back").assertExists()
         val restoredBounds = compose.onNodeWithTag("readerTopBar").getUnclippedBoundsInRoot()
         assertTrue(restoredBounds.bottom - restoredBounds.top > collapsedHeight)
     }
