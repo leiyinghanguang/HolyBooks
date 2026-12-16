@@ -73,7 +73,7 @@
     <string name="copied">Copied</string>
     <string name="back">Back</string>
     <string name="now_reading">Now reading %1$d:%2$d</string>
-    <string name="listen_chapter">Read book from start</string>
+    <string name="listen_chapter">Read from this chapter</string>
     <string name="listen_verse">Read from this verse</string>
     <string name="pause_speech">Pause</string>
     <string name="resume_speech">Resume</string>

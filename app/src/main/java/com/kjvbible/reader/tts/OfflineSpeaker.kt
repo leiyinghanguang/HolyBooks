@@ -60,8 +60,14 @@ class OfflineSpeaker(context: Context) {
         }
     }
 
-    fun speakChapter(verses: List<Verse>, languageTag: String, bismillah: String? = null, startChapter: Int) {
-        val chapterStart = speechItemsFrom(verses, startChapter, 1)
+    fun speakChapter(
+        verses: List<Verse>,
+        languageTag: String,
+        startBookId: Int,
+        startChapter: Int,
+        bismillah: String? = null,
+    ) {
+        val chapterStart = speechItemsFrom(verses, startBookId, startChapter, 1)
         val rows = buildList {
             if (!bismillah.isNullOrBlank() && chapterStart.isNotEmpty()) {
                 val first = chapterStart.first()
@@ -254,6 +260,15 @@ internal fun speechItemsFrom(
     startChapter: Int,
     startVerse: Int,
 ): List<Verse> = verses.dropWhile { it.chapter != startChapter || it.verse != startVerse }
+
+internal fun speechItemsFrom(
+    verses: List<Verse>,
+    startBookId: Int,
+    startChapter: Int,
+    startVerse: Int,
+): List<Verse> = verses.dropWhile {
+    it.bookId != startBookId || it.chapter != startChapter || it.verse != startVerse
+}
 
 internal fun nextSpeechItemIndex(currentIndex: Int, itemCount: Int): Int? =
     (currentIndex + 1).takeIf { it in 0 until itemCount }

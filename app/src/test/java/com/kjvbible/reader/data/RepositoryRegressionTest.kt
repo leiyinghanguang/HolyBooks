@@ -160,6 +160,20 @@ class RepositoryRegressionTest {
     }
 
     @Test
+    fun editionPlaybackQueueContinuesDirectlyFromJonahToMicah() = runBlocking {
+        val repo = repository()
+        val kjv = repo.editions().first { it.code == "kjv" }
+        val verses = repo.versionVerses(kjv.primaryVersionId)
+        val jonahLastIndex = verses.indexOfLast { it.bookId == 32 }
+        assertTrue(jonahLastIndex > 0)
+        assertEquals(4, verses[jonahLastIndex].chapter)
+        val next = verses[jonahLastIndex + 1]
+        assertEquals(33, next.bookId)
+        assertEquals(1, next.chapter)
+        assertEquals(1, next.verse)
+    }
+
+    @Test
     fun pagedSearchReturnsRealTotalAndStableNonOverlappingPages() = runBlocking {
         val repo = repository()
         val version = repo.editions().first { it.code == "quran_deepseek_zh" }.primaryVersionId

@@ -72,7 +72,7 @@
     <string name="copied">已复制</string>
     <string name="back">返回</string>
     <string name="now_reading">正在朗读 %1$d:%2$d</string>
-    <string name="listen_chapter">从本书开头朗读</string>
+    <string name="listen_chapter">从本章开始朗读</string>
     <string name="listen_verse">从本节开始朗读</string>
     <string name="pause_speech">暂停</string>
     <string name="resume_speech">继续</string>

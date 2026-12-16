@@ -80,4 +80,19 @@ class SpeechStateTest {
         assertEquals(1, verses[nextIndex].verse)
         assertNull(nextSpeechItemIndex(currentIndex = 2, itemCount = verses.size))
     }
+
+    @Test
+    fun `continuous queue crosses from jonah into micah`() {
+        val verses = listOf(
+            Verse(31, 1, 1, "obadiah", false),
+            Verse(32, 4, 1, "jonah four one", false),
+            Verse(32, 4, 2, "jonah four two", false),
+            Verse(33, 1, 1, "micah one one", false),
+        )
+        val queued = speechItemsFrom(verses, startBookId = 32, startChapter = 4, startVerse = 1)
+        assertEquals(listOf(32, 32, 33), queued.map { it.bookId })
+        assertEquals(33, queued.last().bookId)
+        assertEquals(1, queued.last().chapter)
+        assertEquals(1, queued.last().verse)
+    }
 }

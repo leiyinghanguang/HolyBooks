@@ -72,7 +72,7 @@
     <string name="copied">تم النسخ</string>
     <string name="back">رجوع</string>
     <string name="now_reading">قراءة %1$d:%2$d</string>
-    <string name="listen_chapter">قراءة الكتاب من البداية</string>
+    <string name="listen_chapter">القراءة من هذا الإصحاح</string>
     <string name="listen_verse">القراءة من هذه الآية</string>
     <string name="pause_speech">إيقاف مؤقت</string>
     <string name="resume_speech">متابعة</string>

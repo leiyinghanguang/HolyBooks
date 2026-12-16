@@ -293,8 +293,9 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
     ) {
         if (!vm.speechFollowEnabled) return@LaunchedEffect
         val chapter = speech.chapter ?: return@LaunchedEffect
-        if (speech.playing && speech.bookId == target.bookId && chapter != target.chapter) {
-            vm.followSpeechChapter(target.bookId, chapter, speech.verse ?: 1)
+        val speechBook = speech.bookId ?: return@LaunchedEffect
+        if (speech.playing && (speechBook != target.bookId || chapter != target.chapter)) {
+            vm.followSpeechChapter(speechBook, chapter, speech.verse ?: 1)
         }
     }
 

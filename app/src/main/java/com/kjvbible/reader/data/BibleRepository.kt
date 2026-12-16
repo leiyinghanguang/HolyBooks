@@ -157,6 +157,21 @@ class BibleRepository(private val context: Context) {
         }
     }
 
+    /** All verses in an edition, ordered across book and chapter boundaries. */
+    suspend fun versionVerses(versionId: Int): List<Verse> = io {
+        content.rawQuery(
+            "SELECT book_id, chapter, verse, text, para FROM verses " +
+                "WHERE version_id = ? ORDER BY book_id, chapter, verse",
+            arrayOf(versionId.toString()),
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    add(Verse(c.getInt(0), c.getInt(1), c.getInt(2), c.getString(3), c.getInt(4) == 1))
+                }
+            }
+        }
+    }
+
     suspend fun bismillah(bookId: Int): String? = io {
         content.rawQuery(
             "SELECT text FROM quran_bismillah WHERE book_id = ?",
