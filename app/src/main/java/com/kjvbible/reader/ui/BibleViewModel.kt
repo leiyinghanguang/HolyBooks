@@ -235,10 +235,14 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         openChapter(bookId, chapter, verse)
     }
 
-    fun replaceChapter(bookId: Int, chapter: Int) {
+    fun replaceChapter(
+        bookId: Int,
+        chapter: Int,
+        motion: NavigationMotion = NavigationMotion.FORWARD,
+    ) {
         stopSpeech()
         forwardStack = emptyList()
-        navigationMotion = NavigationMotion.FORWARD
+        navigationMotion = motion
         readerRequestVersion++
         screen = Screen.Reader(bookId, chapter)
     }

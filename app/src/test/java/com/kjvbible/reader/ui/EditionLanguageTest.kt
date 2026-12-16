@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -128,6 +129,51 @@ class EditionLanguageTest {
         val focus = requireNotNull(vm.reader).primary[23]
         compose.onNodeWithText(focus.text, substring = true).assertExists()
         compose.onNodeWithText("In the beginning God created", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun readerControlsCollapseAndRestoreWithScrollDirection() {
+        selectEdition("kjv")
+        compose.runOnIdle { vm.openChapter(19, 119) }
+        waitUntil("Psalm 119 did not load") { vm.reader?.chapter == 119 && vm.reader?.primary?.isNotEmpty() == true }
+        compose.onNodeWithText("Psalms 119").assertExists()
+        compose.onNodeWithText("A+").assertExists()
+
+        compose.onNodeWithTag("readerList").performScrollToIndex(20)
+        compose.waitForIdle()
+        compose.onNodeWithText("A+").assertDoesNotExist()
+
+        compose.onNodeWithTag("readerList").performScrollToIndex(0)
+        compose.waitForIdle()
+        compose.onNodeWithText("A+").assertExists()
+    }
+
+    @Test
+    fun longPressHorizontalSwipeChangesChapterInBothDirections() {
+        selectEdition("kjv")
+        compose.runOnIdle { vm.openChapter(1, 2) }
+        waitUntil("Genesis 2 did not load") { vm.reader?.book?.id == 1 && vm.reader?.chapter == 2 }
+
+        compose.onNodeWithTag("readerList").performTouchInput {
+            down(center)
+            advanceEventTime(700)
+            moveTo(Offset(center.x - 180f, center.y))
+            up()
+        }
+        waitUntil("Long-press left swipe did not open the next chapter") {
+            vm.screen == Screen.Reader(1, 3) && vm.reader?.chapter == 3
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("readerList").performTouchInput {
+            down(center)
+            advanceEventTime(700)
+            moveTo(Offset(center.x + 180f, center.y))
+            up()
+        }
+        waitUntil("Long-press right swipe did not return to the previous chapter") {
+            vm.screen == Screen.Reader(1, 2) && vm.reader?.chapter == 2
+        }
     }
 
     @Test

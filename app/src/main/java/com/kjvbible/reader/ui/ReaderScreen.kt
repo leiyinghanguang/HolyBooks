@@ -6,8 +6,16 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +71,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -83,6 +93,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,6 +112,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
     var archived by remember { mutableStateOf<com.kjvbible.reader.data.Bookmark?>(null) }
     var positioned by remember(target.bookId, target.chapter, target.focusVerse) { mutableStateOf(false) }
     var visibleVerse by remember(target.bookId, target.chapter, target.focusVerse) { mutableStateOf<Int?>(null) }
+    var chromeVisible by remember(target.bookId, target.chapter) { mutableStateOf(true) }
     val latestVisibleVerse by rememberUpdatedState(visibleVerse)
 
     fun saveVisiblePosition() {
@@ -158,6 +170,19 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
             delay(500)
             vm.onVisibleVerseChanged(reader.book.id, reader.chapter, verse)
         }
+    }
+
+    LaunchedEffect(listState, target.bookId, target.chapter, positioned) {
+        if (!positioned) return@LaunchedEffect
+        var previousIndex = listState.firstVisibleItemIndex
+        var previousOffset = listState.firstVisibleItemScrollOffset
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+            .collectLatest { (index, offset) ->
+                val delta = (index - previousIndex) * 1_000 + offset - previousOffset
+                if (abs(delta) > 8) chromeVisible = delta < 0
+                previousIndex = index
+                previousOffset = offset
+            }
     }
 
     LaunchedEffect(speech.playing, speech.bookId, speech.chapter, speech.verse, target.bookId, target.chapter) {
@@ -233,33 +258,21 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
             topBar = {
                 TopAppBar(
                     title = {
-                        Column {
-                            Text(
-                                text = book?.let(vm::bookName).orEmpty(),
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = if (edition?.primaryVersionId == 6) {
-                                    stringResource(R.string.surah_number, book?.sort ?: 0)
-                                } else if (edition?.isQuran == true) {
-                                    stringResource(R.string.ayah_count, book?.verseCount ?: 0)
-                                } else {
-                                    stringResource(R.string.chapter_label, target.chapter)
-                                },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    textDirection = if (edition?.primaryVersionId == 6) {
-                                        TextDirection.Rtl
-                                    } else {
-                                        TextDirection.Content
-                                    },
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        val title = book?.let { currentBook ->
+                            if (edition?.isQuran == true) {
+                                "${vm.bookName(currentBook)} · ${currentBook.sort}"
+                            } else {
+                                "${vm.bookName(currentBook)} ${target.chapter}"
+                            }
+                        }.orEmpty()
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                textDirection = if (edition?.primaryVersionId == 6) TextDirection.Rtl else TextDirection.Content,
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                     navigationIcon = {
                         IconButton(onClick = {
@@ -270,22 +283,30 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                         }
                     },
                     actions = {
-                        IconButton(onClick = {
-                            saveVisiblePosition()
-                            vm.searchInChapter(target.bookId, target.chapter)
-                        }) {
-                            Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_this_chapter))
+                        AnimatedVisibility(
+                            visible = chromeVisible,
+                            enter = expandHorizontally() + fadeIn(),
+                            exit = shrinkHorizontally() + fadeOut(),
+                        ) {
+                            Row {
+                                IconButton(onClick = {
+                                    saveVisiblePosition()
+                                    vm.searchInChapter(target.bookId, target.chapter)
+                                }) {
+                                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_this_chapter))
+                                }
+                                IconButton(onClick = { vm.decreaseFont() }) {
+                                    Text("A-", style = MaterialTheme.typography.labelLarge)
+                                }
+                                IconButton(onClick = { vm.increaseFont() }) {
+                                    Text("A+", style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
                         }
                         if (speech.playing || speech.paused) {
                             IconButton(onClick = { vm.stopSpeech() }) {
                                 Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.stop_speech))
                             }
-                        }
-                        IconButton(onClick = { vm.decreaseFont() }) {
-                            Text("A-", style = MaterialTheme.typography.labelLarge)
-                        }
-                        IconButton(onClick = { vm.increaseFont() }) {
-                            Text("A+", style = MaterialTheme.typography.labelLarge)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -294,18 +315,24 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                 )
             },
             bottomBar = {
-                ReaderBottomBar(
-                    prev = ui?.prev,
-                    next = ui?.next,
-                    chapterMode = speech.chapterMode && (speech.playing || speech.paused),
-                    speechPlaying = speech.playing,
-                    speechReady = speech.initialized,
-                    readingVerse = speech.verse,
-                    readingChapter = if (ui?.edition?.isQuran == true) ui.book.sort else speech.chapter,
-                    onListen = vm::speakChapter,
-                    onPrev = { ui?.prev?.let { vm.replaceChapter(it.bookId, it.chapter) } },
-                    onNext = { ui?.next?.let { vm.replaceChapter(it.bookId, it.chapter) } },
-                )
+                AnimatedVisibility(
+                    visible = chromeVisible,
+                    enter = slideInVertically { it } + fadeIn(),
+                    exit = slideOutVertically { it } + fadeOut(),
+                ) {
+                    ReaderBottomBar(
+                        prev = ui?.prev,
+                        next = ui?.next,
+                        chapterMode = speech.chapterMode && (speech.playing || speech.paused),
+                        speechPlaying = speech.playing,
+                        speechReady = speech.initialized,
+                        readingVerse = speech.verse,
+                        readingChapter = if (ui?.edition?.isQuran == true) ui.book.sort else speech.chapter,
+                        onListen = vm::speakChapter,
+                        onPrev = { ui?.prev?.let { vm.replaceChapter(it.bookId, it.chapter, NavigationMotion.BACK) } },
+                        onNext = { ui?.next?.let { vm.replaceChapter(it.bookId, it.chapter) } },
+                    )
+                }
             },
         ) { padding ->
             Column(modifier = Modifier.fillMaxSize().padding(padding)) {
@@ -331,7 +358,15 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                         val translations = ui.secondary?.associateBy { it.verse }.orEmpty()
                         LazyColumn(
                             state = listState,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("readerList")
+                                .chapterSwipeGesture(
+                                    key = "${ui.edition.id}:${ui.book.id}:${ui.chapter}",
+                                    enabled = ui.prev != null || ui.next != null,
+                                    onPrevious = { ui.prev?.let { vm.replaceChapter(it.bookId, it.chapter, NavigationMotion.BACK) } },
+                                    onNext = { ui.next?.let { vm.replaceChapter(it.bookId, it.chapter) } },
+                                ),
                             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp),
                         ) {
                             ui.bismillah?.let { text ->
@@ -344,6 +379,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                     fontSize = vm.fontSize,
                                     isSelected = selected?.verse == verse.verse,
                                     onClick = {
+                                        chromeVisible = true
                                         selected = if (selected?.verse == verse.verse) null else verse
                                     },
                                 )
@@ -353,7 +389,15 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                     } else {
                         LazyColumn(
                             state = listState,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("readerList")
+                                .chapterSwipeGesture(
+                                    key = "${ui.edition.id}:${ui.book.id}:${ui.chapter}",
+                                    enabled = ui.prev != null || ui.next != null,
+                                    onPrevious = { ui.prev?.let { vm.replaceChapter(it.bookId, it.chapter, NavigationMotion.BACK) } },
+                                    onNext = { ui.next?.let { vm.replaceChapter(it.bookId, it.chapter) } },
+                                ),
                             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
                         ) {
                             items(ui.primary, key = { it.verse }) { verse ->
@@ -362,6 +406,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                     fontSize = vm.fontSize,
                                     isSelected = selected?.verse == verse.verse,
                                     onClick = {
+                                        chromeVisible = true
                                         selected = if (selected?.verse == verse.verse) null else verse
                                     },
                                 )
@@ -589,6 +634,39 @@ internal fun readerTargetItemIndex(reader: ReaderUi, focusVerse: Int?): Int {
 internal fun readerVerseAtItemIndex(reader: ReaderUi, itemIndex: Int): Int? {
     val offset = if (reader.bismillah != null) 1 else 0
     return reader.primary.getOrNull(itemIndex - offset)?.verse
+}
+
+private fun Modifier.chapterSwipeGesture(
+    key: String,
+    enabled: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+): Modifier = pointerInput(key, enabled) {
+    if (!enabled) return@pointerInput
+    val triggerDistance = 56.dp.toPx()
+    var horizontal = 0f
+    var vertical = 0f
+    detectDragGesturesAfterLongPress(
+        onDragStart = {
+            horizontal = 0f
+            vertical = 0f
+        },
+        onDragEnd = {
+            if (abs(horizontal) >= triggerDistance && abs(horizontal) > abs(vertical) * 1.2f) {
+                if (horizontal < 0) onNext() else onPrevious()
+            }
+            horizontal = 0f
+            vertical = 0f
+        },
+        onDragCancel = {
+            horizontal = 0f
+            vertical = 0f
+        },
+    ) { change, dragAmount ->
+        horizontal += dragAmount.x
+        vertical += dragAmount.y
+        if (abs(horizontal) > abs(vertical)) change.consume()
+    }
 }
 
 @Composable
