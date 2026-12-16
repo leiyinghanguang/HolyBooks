@@ -732,13 +732,19 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         val generation = ++speechLoadGeneration
         speaker.stop()
         viewModelScope.launch {
-            val verses = repo.bookVerses(ui.edition.primaryVersionId, ui.book.id)
+            val verses = repo.versionVerses(ui.edition.primaryVersionId)
             if (generation != speechLoadGeneration) return@launch
             val current = reader ?: return@launch
             if (current.edition.id != ui.edition.id || current.book.id != ui.book.id || current.chapter != ui.chapter) {
                 return@launch
             }
-            speaker.speakFromVerse(verses, ui.edition.ttsLanguage, ui.chapter, startVerse)
+            speaker.speakFromVerse(
+                verses = verses,
+                languageTag = ui.edition.ttsLanguage,
+                startBookId = ui.book.id,
+                startChapter = ui.chapter,
+                startVerse = startVerse,
+            )
         }
     }
 

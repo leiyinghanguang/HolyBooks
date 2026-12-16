@@ -82,10 +82,11 @@ class OfflineSpeaker(context: Context) {
     fun speakFromVerse(
         verses: List<Verse>,
         languageTag: String,
+        startBookId: Int,
         startChapter: Int,
         startVerse: Int,
     ) {
-        val remaining = speechItemsFrom(verses, startChapter, startVerse)
+        val remaining = speechItemsFrom(verses, startBookId, startChapter, startVerse)
         if (remaining.isEmpty()) return
         start(remaining.map { Item(it.bookId, it.chapter, it.verse, it.text) }, languageTag, chapterMode = true)
     }

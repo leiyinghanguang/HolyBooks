@@ -63,4 +63,23 @@ class OfflineSpeakerTest {
             shadow.spokenTextList.toList(),
         )
     }
+
+    @Test
+    fun selectedLastVerseAlsoContinuesIntoNextBook() {
+        val verses = listOf(
+            Verse(32, 4, 1, "Jonah four one", false),
+            Verse(32, 4, 2, "Jonah four two", false),
+            Verse(33, 1, 1, "Micah one one", false),
+        )
+        speaker.speakFromVerse(
+            verses = verses,
+            languageTag = "en",
+            startBookId = 32,
+            startChapter = 4,
+            startVerse = 2,
+        )
+        val shadow = Shadows.shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+        ShadowLooper.idleMainLooper()
+        assertEquals(listOf("Jonah four two", "Micah one one"), shadow.spokenTextList.toList())
+    }
 }
