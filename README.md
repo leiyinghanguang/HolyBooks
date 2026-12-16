@@ -61,6 +61,12 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 
 版本：`versionCode = 8`、`versionName = 0.5.3`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
+### Release 出包签名
+
+Release 包统一使用私有仓库 **[HolyBooks-signing-backup](https://github.com/leiyinghanguang/HolyBooks-signing-backup)** 中的 `upload-keystore.jks`。授权维护者出包时从该仓库取得密钥、签名参数及公开证书 `upload_certificate.pem`，配置到本机被 Git 忽略的 `signing/` 和 `keystore.properties`，再运行 `.\gradlew.bat assembleRelease`。
+
+该私有仓库就是本项目的出包密钥存放位置。私钥、密码及本地配置不得提交到 `HolyBooks` 主仓库或写入公开文档。每次出包后应使用 `apksigner verify --print-certs` 核对 APK 证书与备份仓库中的 `upload_certificate.pem` 一致。
+
 ## iPhone / iOS
 
 [`ios/`](ios/) 提供原生 SwiftUI 工程，使用同一份经文库，支持搜索、书签、笔记和系统语音。详细构建及签名说明见 [`ios/README.md`](ios/README.md)（[English](ios/README.en.md)）。
@@ -93,7 +99,7 @@ tools/build_library_db.py           从原始文本重建离线数据库
 tools/validate_library.py           逐节校验阿拉伯语及两份中文／英文译本
 docs/                               隐私政策、商店素材和上架清单
 .sources/                           本地原始输入，不上传 GitHub
-signing/                            本地签名密钥和密码，不上传 GitHub
+signing/                            本地签名配置，不进入主仓库；私有备份位置见出包说明
 ```
 
 ## 重建与验证
@@ -132,7 +138,7 @@ python tools/validate_library.py .
 
 ## 发布前必须处理
 
-1. **妥善备份签名密钥**：`signing/upload-keystore.jks` 和 `signing/signing-info.json`。它们已 gitignore，不会上传。丢失密钥会妨碍后续更新。
+1. **妥善备份签名密钥**：`signing/upload-keystore.jks` 和 `signing/signing-info.json` 不进入 `HolyBooks` 主仓库。授权备份位于私有仓库 [HolyBooks-signing-backup](https://github.com/leiyinghanguang/HolyBooks-signing-backup)，出包时使用该仓库中的密钥并核对证书。
 2. 用于 Google Play 时上传 AAB（`.\gradlew.bat bundleRelease`），而不是 APK；确保发布密钥已配置。
 3. `app/build.gradle.kts` 已为 release 启用 R8 混淆与资源压缩。
 4. `docs/play-assets/` 已含图标和特色图，另需 2–8 张实际截图。

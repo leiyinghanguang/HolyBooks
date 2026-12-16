@@ -51,6 +51,12 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 
 Current version: `0.5.3` (`versionCode = 8`); minimum Android 8.0 (API 26). Release builds enable R8 minification/obfuscation and resource shrinking.
 
+### Release signing key location
+
+Release packages use `upload-keystore.jks` from the private repository **[HolyBooks-signing-backup](https://github.com/leiyinghanguang/HolyBooks-signing-backup)**. Authorized maintainers obtain the keystore, signing parameters and public `upload_certificate.pem` from that repository, configure them in the Git-ignored local `signing/` directory and `keystore.properties`, then run `.\gradlew.bat assembleRelease`.
+
+This private repository is the signing-key location for release builds. Never commit private keys, passwords or local signing configuration to the main `HolyBooks` repository or public documentation. After every release build, use `apksigner verify --print-certs` to confirm that the APK certificate matches `upload_certificate.pem` from the backup repository.
+
 The project ships the offline library at `app/src/main/assets/library.db.bin`. It is roughly 20.3 MB compressed and 67.5 MB uncompressed. The original Arabic text is unchanged; the supplied Chinese and English translations are retained verbatim.
 
 ## iOS status
@@ -77,4 +83,4 @@ When regenerating content, update `ASSET_CONTENT_VERSION` on Android and `bundle
 
 Bible and Arabic Quran source notices are listed in [texts/README.md](texts/README.md). The supplied Chinese and English translation files do not state their origin or redistribution licence. Verify those rights before commercial or public distribution.
 
-Local signing keys and passwords under `signing/`, the original `.sources/` working directory, and generated packages are excluded from Git. Keep a secure backup of your release signing key. A replacement key cannot be used to update an already published app without following the store's key-recovery process.
+Local signing keys and passwords under `signing/`, the original `.sources/` working directory, and generated packages are excluded from the main repository. The authorized release-key backup is stored in the private [HolyBooks-signing-backup](https://github.com/leiyinghanguang/HolyBooks-signing-backup) repository. A replacement key cannot be used to update an already published app without following the store's key-recovery process.
