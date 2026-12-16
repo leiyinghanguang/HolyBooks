@@ -66,6 +66,8 @@ data class SearchHit(
     val verse: Int,
     val text: String,
     val arabic: String? = null,
+    /** Stable SQLite row id used for fast keyset pagination. */
+    val rowId: Long = 0,
 )
 
 data class SearchPage(

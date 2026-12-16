@@ -194,9 +194,21 @@ class BibleRepository(private val context: Context) {
         limit: Int = SEARCH_PAGE_SIZE,
         bookId: Int? = null,
         chapter: Int? = null,
+        afterId: Long? = null,
     ): List<SearchHit> = cancellableIo { signal ->
         val match = buildMatchQuery(rawQuery) ?: return@cancellableIo emptyList()
-        searchHitsSync(searchFilter(match, versionId, bookId, chapter), offset, limit, signal)
+        val baseFilter = searchFilter(match, versionId, bookId, chapter)
+        val filter = if (afterId == null) {
+            baseFilter
+        } else {
+            baseFilter.copy(
+                where = baseFilter.where + " AND v.id > ?",
+                args = baseFilter.args + afterId.toString(),
+            )
+        }
+        // OFFSET must scan and discard every preceding matching row. Once the
+        // first page is shown, a row-id cursor keeps later pages at a stable cost.
+        searchHitsSync(filter, if (afterId == null) offset else 0, limit, signal)
     }
 
     private data class SearchFilter(val where: String, val args: List<String>)
@@ -230,7 +242,7 @@ class BibleRepository(private val context: Context) {
         val safeOffset = offset.coerceAtLeast(0)
         val safeLimit = limit.coerceIn(1, 200)
         return content.rawQuery(
-            "SELECT v.book_id, b.name, b.name_zh, v.chapter, v.verse, v.text " +
+            "SELECT v.id, v.book_id, b.name, b.name_zh, v.chapter, v.verse, v.text " +
                 "FROM verses_fts f JOIN verses v ON v.id = f.rowid " +
                 "JOIN books b ON b.id = v.book_id ${filter.where} ORDER BY v.id LIMIT ? OFFSET ?",
             (filter.args + listOf(safeLimit.toString(), safeOffset.toString())).toTypedArray(),
@@ -240,12 +252,13 @@ class BibleRepository(private val context: Context) {
                 while (c.moveToNext()) {
                     add(
                         SearchHit(
-                            bookId = c.getInt(0),
-                            bookName = c.getString(1),
-                            bookNameZh = c.getString(2),
-                            chapter = c.getInt(3),
-                            verse = c.getInt(4),
-                            text = c.getString(5),
+                            rowId = c.getLong(0),
+                            bookId = c.getInt(1),
+                            bookName = c.getString(2),
+                            bookNameZh = c.getString(3),
+                            chapter = c.getInt(4),
+                            verse = c.getInt(5),
+                            text = c.getString(6),
                         ),
                     )
                 }

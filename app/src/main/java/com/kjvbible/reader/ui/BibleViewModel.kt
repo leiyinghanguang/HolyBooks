@@ -132,6 +132,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     private var searchJob: Job? = null
     private var countJob: Job? = null
+    private var searchCursor: Long? = null
+    private val searchMoreBatchSize = 20
     private var loadToken = 0
     private var searchGeneration = 0
     private var speechLoadGeneration = 0
@@ -454,6 +456,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         val generation = ++searchGeneration
         val bookId = searchBookId
         val chapter = searchChapter
+        searchCursor = null
 
         val edition = activeEdition
         if (edition == null || value.isBlank()) {
@@ -483,6 +486,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                 if (generation == searchGeneration && edition.id == activeEdition?.id && value == query &&
                     bookId == searchBookId && chapter == searchChapter) {
                     results = hits
+                    searchCursor = hits.lastOrNull()?.rowId?.takeIf { it > 0 }
                     searching = false
                     if (hits.size < 50) {
                         searchTotal = hits.size
@@ -515,19 +519,28 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         if (value.isBlank()) return
         val generation = searchGeneration
         val offset = results.size
+        val cursor = searchCursor
         val bookId = searchBookId
         val chapter = searchChapter
         loadingMore = true
+        searchFailed = false
         searchJob = viewModelScope.launch {
             try {
                 val hits = repo.searchHits(
-                    edition.primaryVersionId, value, offset = offset, limit = 50, bookId = bookId, chapter = chapter,
+                    edition.primaryVersionId,
+                    value,
+                    offset = offset,
+                    limit = searchMoreBatchSize,
+                    bookId = bookId,
+                    chapter = chapter,
+                    afterId = cursor,
                 )
                 if (generation == searchGeneration && edition.id == activeEdition?.id && value == query &&
                     bookId == searchBookId && chapter == searchChapter) {
                     val known = results.mapTo(HashSet()) { key(it) }
                     results = results + hits.filter { known.add(key(it)) }
-                    if (hits.size < 50) {
+                    searchCursor = hits.lastOrNull()?.rowId?.takeIf { it > 0 } ?: cursor
+                    if (hits.size < searchMoreBatchSize) {
                         countJob?.cancel()
                         searchTotal = results.size
                         searchTotalKnown = true
@@ -587,6 +600,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         searching = false
         loadingMore = false
         searchFailed = false
+        searchCursor = null
         searchBookId = null
         searchChapter = null
     }
@@ -605,7 +619,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         if (query.isNotBlank() && !searching && !loadingMore &&
             (!searchTotalKnown || results.size < searchTotal)
         ) {
-            onQueryChange(query)
+            if (results.isEmpty()) onQueryChange(query) else loadMoreSearchResults()
         }
     }
 

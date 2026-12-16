@@ -186,6 +186,14 @@ class RepositoryRegressionTest {
         })
         assertEquals(repo.searchPage(version, "上帝", offset = 200, limit = 1).hits.single(), all[200])
         assertEquals(all.last(), repo.searchPage(version, "上帝", offset = total - 1, limit = 1).hits.single())
+        val cursorPage = repo.searchHits(
+            version,
+            "上帝",
+            limit = 50,
+            afterId = all[49].rowId,
+        )
+        assertEquals(all.subList(50, 100), cursorPage)
+        assertTrue(cursorPage.all { it.rowId > all[49].rowId })
         assertEquals(0, repo.searchPage(version, "不存在的词组xyz", 0, 50).total)
 
         val expectedSurah = all.filter { it.bookId == 1002 && it.chapter == 1 }

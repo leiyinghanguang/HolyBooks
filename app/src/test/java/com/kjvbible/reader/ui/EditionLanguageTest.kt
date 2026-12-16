@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Before
@@ -272,11 +273,11 @@ class EditionLanguageTest {
             vm.back()
             assertEquals(Screen.Home, vm.screen)
             assertEquals(50, vm.results.size)
-            vm.loadMoreSearchResults()
         }
-        waitUntil("The second search page did not load") { !vm.loadingMore && vm.results.size == 100 }
+        compose.onNodeWithTag("searchResults").performScrollToIndex(50)
+        waitUntil("The next search batch did not load") { !vm.loadingMore && vm.results.size == 70 }
         compose.runOnIdle {
-            assertEquals(100, vm.results.map { Triple(it.bookId, it.chapter, it.verse) }.toSet().size)
+            assertEquals(70, vm.results.map { Triple(it.bookId, it.chapter, it.verse) }.toSet().size)
         }
     }
 

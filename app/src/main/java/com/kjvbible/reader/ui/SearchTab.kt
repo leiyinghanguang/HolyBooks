@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -24,13 +25,16 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -40,11 +44,13 @@ import com.kjvbible.reader.R
 import com.kjvbible.reader.data.Edition
 import com.kjvbible.reader.data.SearchHit
 import com.kjvbible.reader.ui.theme.ScriptureFont
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun SearchTab(vm: BibleViewModel) {
     val focusManager = LocalFocusManager.current
     val edition = vm.activeEdition
+    val listState = rememberLazyListState()
     var showScope by remember { mutableStateOf(false) }
     val scopeBook = vm.searchBookId?.let { id -> vm.books.firstOrNull { it.id == id } }
     val scopeName = when {
@@ -85,6 +91,18 @@ fun SearchTab(vm: BibleViewModel) {
         ) {
             Text(stringResource(R.string.search_scope, scopeName))
         }
+        LaunchedEffect(listState, vm.query, vm.searchBookId, vm.searchChapter) {
+            snapshotFlow {
+                val info = listState.layoutInfo
+                (info.visibleItemsInfo.lastOrNull()?.index ?: 0) to info.totalItemsCount
+            }.collectLatest { (lastVisible, totalItems) ->
+                // Fetch only when the reader approaches the end. Each returned
+                // batch is appended immediately; there is no background full scan.
+                if (totalItems > 1 && lastVisible >= totalItems - 4) {
+                    vm.loadMoreSearchResults()
+                }
+            }
+        }
         Box(modifier = Modifier.fillMaxSize()) {
             when {
                 vm.query.isBlank() -> EmptyState(stringResource(R.string.search_empty))
@@ -97,7 +115,10 @@ fun SearchTab(vm: BibleViewModel) {
 
                 vm.results.isEmpty() -> EmptyState(stringResource(R.string.no_results))
 
-                else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+                else -> LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().testTag("searchResults"),
+                ) {
                     item(key = "search-count") {
                         Text(
                             text = if (vm.searchTotalKnown) {
