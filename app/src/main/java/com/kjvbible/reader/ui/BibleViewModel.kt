@@ -74,6 +74,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     )
     val speaker = OfflineSpeaker(app)
     val speechState: StateFlow<SpeechState> = speaker.state
+    var speechFollowEnabled by mutableStateOf(true)
+        private set
 
     var ready by mutableStateOf(false)
         private set
@@ -747,6 +749,10 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     fun stopSpeech() {
         speechLoadGeneration++
         speaker.stop()
+    }
+
+    fun toggleSpeechFollow() {
+        speechFollowEnabled = !speechFollowEnabled
     }
 
     override fun onCleared() {

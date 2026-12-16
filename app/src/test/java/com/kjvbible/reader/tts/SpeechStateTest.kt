@@ -1,6 +1,7 @@
 package com.kjvbible.reader.tts
 
 import com.kjvbible.reader.data.Verse
+import com.kjvbible.reader.ui.isSpeechVerse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -54,5 +55,15 @@ class SpeechStateTest {
         assertEquals(5, queued.first().chapter)
         assertEquals(1, queued.first().verse)
         assertEquals(listOf(5, 5, 6), queued.map { it.chapter })
+    }
+
+    @Test
+    fun `current speech verse is highlighted only on its matching location`() {
+        val state = SpeechState(playing = true, bookId = 1, chapter = 5, verse = 3)
+        assertTrue(isSpeechVerse(state, bookId = 1, chapter = 5, verse = 3))
+        assertFalse(isSpeechVerse(state, bookId = 1, chapter = 5, verse = 4))
+        assertFalse(isSpeechVerse(state, bookId = 1, chapter = 4, verse = 3))
+        assertTrue(isSpeechVerse(state.copy(playing = false, paused = true), 1, 5, 3))
+        assertFalse(isSpeechVerse(SpeechState(), 1, 5, 3))
     }
 }

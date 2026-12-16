@@ -77,6 +77,7 @@
     <string name="pause_speech">暂停</string>
     <string name="resume_speech">继续</string>
     <string name="stop_speech">停止</string>
+    <string name="follow_speech">跟随朗读</string>
     <string name="speech_language_missing">设备未安装此语言的离线语音。请先在 Android 文字转语音设置中安装离线语音，再重试。</string>
     <string name="speech_engine_missing">设备朗读引擎不可用。请安装或启用支持离线的文字转语音引擎，再重试。</string>
 

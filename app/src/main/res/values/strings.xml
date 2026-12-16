@@ -78,6 +78,7 @@
     <string name="pause_speech">Pause</string>
     <string name="resume_speech">Resume</string>
     <string name="stop_speech">Stop</string>
+    <string name="follow_speech">Follow reading</string>
     <string name="speech_language_missing">No installed offline voice is available for this language. Install an offline voice in Android text-to-speech settings, then try again.</string>
     <string name="speech_engine_missing">The device speech engine is unavailable. Install or enable an offline text-to-speech engine, then try again.</string>
 

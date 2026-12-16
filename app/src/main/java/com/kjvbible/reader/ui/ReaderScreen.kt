@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -90,6 +91,7 @@ import com.kjvbible.reader.data.ChapterRef
 import com.kjvbible.reader.data.Edition
 import com.kjvbible.reader.data.Verse
 import com.kjvbible.reader.tts.SpeechError
+import com.kjvbible.reader.tts.SpeechState
 import com.kjvbible.reader.ui.theme.ScriptureFont
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -103,11 +105,13 @@ private fun ReaderTopBar(
     chromeVisible: Boolean,
     rightToLeft: Boolean,
     speechActive: Boolean,
+    followEnabled: Boolean,
     onBack: () -> Unit,
     onSearch: () -> Unit,
     onDecreaseFont: () -> Unit,
     onIncreaseFont: () -> Unit,
     onStopSpeech: () -> Unit,
+    onToggleFollow: () -> Unit,
 ) {
     val barHeight by animateDpAsState(
         targetValue = if (chromeVisible) 64.dp else 44.dp,
@@ -171,6 +175,13 @@ private fun ReaderTopBar(
                 }
             }
             if (speechActive) {
+                IconButton(onClick = onToggleFollow, modifier = Modifier.width(iconSize).height(iconSize)) {
+                    Icon(
+                        Icons.Filled.Subtitles,
+                        contentDescription = stringResource(R.string.follow_speech),
+                        tint = if (followEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 IconButton(onClick = onStopSpeech, modifier = Modifier.width(iconSize).height(iconSize)) {
                     Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.stop_speech))
                 }
@@ -269,10 +280,35 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
             }
     }
 
-    LaunchedEffect(speech.playing, speech.bookId, speech.chapter, speech.verse, target.bookId, target.chapter) {
+    LaunchedEffect(
+        speech.playing,
+        speech.bookId,
+        speech.chapter,
+        speech.verse,
+        target.bookId,
+        target.chapter,
+        vm.speechFollowEnabled,
+    ) {
+        if (!vm.speechFollowEnabled) return@LaunchedEffect
         val chapter = speech.chapter ?: return@LaunchedEffect
         if (speech.playing && speech.bookId == target.bookId && chapter != target.chapter) {
             vm.followSpeechChapter(target.bookId, chapter, speech.verse ?: 1)
+        }
+    }
+
+    LaunchedEffect(currentReader, speech.playing, speech.chapter, speech.verse, vm.speechFollowEnabled) {
+        val reader = currentReader ?: return@LaunchedEffect
+        val verse = speech.verse ?: return@LaunchedEffect
+        if (!vm.speechFollowEnabled || !speech.playing || speech.bookId != reader.book.id ||
+            speech.chapter != reader.chapter || reader.primary.none { it.verse == verse }
+        ) return@LaunchedEffect
+        val visible = listState.layoutInfo.visibleItemsInfo.any { item ->
+            readerVerseAtItemIndex(reader, item.index) == verse &&
+                item.offset >= 0 && item.offset + item.size <= listState.layoutInfo.viewportEndOffset
+        }
+        if (!visible) {
+            val index = readerTargetItemIndex(reader, verse)
+            listState.animateScrollToItem((index - 1).coerceAtLeast(0))
         }
     }
 
@@ -352,6 +388,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                     chromeVisible = chromeVisible,
                     rightToLeft = edition?.primaryVersionId == 6,
                     speechActive = speech.playing || speech.paused,
+                    followEnabled = vm.speechFollowEnabled,
                     onBack = {
                         saveVisiblePosition()
                         vm.back()
@@ -363,6 +400,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                     onDecreaseFont = vm::decreaseFont,
                     onIncreaseFont = vm::increaseFont,
                     onStopSpeech = vm::stopSpeech,
+                    onToggleFollow = vm::toggleSpeechFollow,
                 )
             },
             bottomBar = {
@@ -429,6 +467,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                     translation = translations[verse.verse]?.text,
                                     fontSize = vm.fontSize,
                                     isSelected = selected?.verse == verse.verse,
+                                    isSpeaking = isSpeechVerse(speech, ui.book.id, ui.chapter, verse.verse),
                                     onClick = {
                                         chromeVisible = true
                                         selected = if (selected?.verse == verse.verse) null else verse
@@ -456,6 +495,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                     verse = verse,
                                     fontSize = vm.fontSize,
                                     isSelected = selected?.verse == verse.verse,
+                                    isSpeaking = isSpeechVerse(speech, ui.book.id, ui.chapter, verse.verse),
                                     onClick = {
                                         chromeVisible = true
                                         selected = if (selected?.verse == verse.verse) null else verse
@@ -687,6 +727,9 @@ internal fun readerVerseAtItemIndex(reader: ReaderUi, itemIndex: Int): Int? {
     return reader.primary.getOrNull(itemIndex - offset)?.verse
 }
 
+internal fun isSpeechVerse(state: SpeechState, bookId: Int, chapter: Int, verse: Int): Boolean =
+    (state.playing || state.paused) && state.bookId == bookId && state.chapter == chapter && state.verse == verse
+
 private fun Modifier.chapterSwipeGesture(
     key: String,
     enabled: Boolean,
@@ -746,13 +789,18 @@ private fun QuranAyahRow(
     translation: String?,
     fontSize: Int,
     isSelected: Boolean,
+    isSpeaking: Boolean,
     onClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                when {
+                    isSpeaking -> MaterialTheme.colorScheme.primaryContainer
+                    isSelected -> MaterialTheme.colorScheme.secondaryContainer
+                    else -> Color.Transparent
+                },
                 RoundedCornerShape(10.dp),
             )
             .clickable(onClick = onClick)
@@ -798,13 +846,18 @@ private fun VerseRow(
     verse: Verse,
     fontSize: Int,
     isSelected: Boolean,
+    isSpeaking: Boolean,
     onClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                when {
+                    isSpeaking -> MaterialTheme.colorScheme.primaryContainer
+                    isSelected -> MaterialTheme.colorScheme.secondaryContainer
+                    else -> Color.Transparent
+                },
                 RoundedCornerShape(8.dp),
             )
             .clickable(onClick = onClick)
