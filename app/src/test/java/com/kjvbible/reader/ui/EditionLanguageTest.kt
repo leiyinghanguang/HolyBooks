@@ -13,6 +13,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -64,11 +66,55 @@ class EditionLanguageTest {
         compose.onNodeWithText("Quran / 古兰经").assertExists()
         compose.onNodeWithText("القرآن الكريم").assertExists()
         compose.onNodeWithText("古兰经 · DeepSeek Flash 2").assertExists()
+        compose.onNodeWithTag("editionList")
+            .performScrollToNode(hasText("Quran · DS V4 Pro English"))
         compose.onNodeWithText("Quran · DS V4 Pro English").assertExists()
         compose.onNodeWithText("Public domain", substring = true).assertDoesNotExist()
         compose.onNodeWithText("公有领域", substring = true).assertDoesNotExist()
         compose.onNodeWithText("用户提供", substring = true).assertDoesNotExist()
         compose.onNodeWithText("The Opening").assertDoesNotExist()
+    }
+
+    @Test
+    fun editionManagerHidesRestoresAndPersistsVisibleEditions() {
+        compose.onNodeWithTag("manageEditions").performClick()
+        compose.onNodeWithTag("editionVisibilityList")
+            .performScrollToNode(hasTestTag("editionVisibility-asv"))
+        compose.onNodeWithTag("editionVisibility-asv").performClick()
+        compose.runOnIdle {
+            assertTrue("asv" in vm.hiddenEditionCodes)
+            val repo = com.kjvbible.reader.data.BibleRepository(ApplicationProvider.getApplicationContext())
+            assertTrue("asv" in repo.hiddenEditionCodes)
+            repo.close()
+        }
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("American Standard Version").assertDoesNotExist()
+
+        compose.onNodeWithTag("manageEditions").performClick()
+        compose.onNodeWithText("Show all").performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithTag("editionList")
+            .performScrollToNode(hasText("American Standard Version"))
+        compose.onNodeWithText("American Standard Version").assertExists()
+        compose.runOnIdle { assertTrue(vm.hiddenEditionCodes.isEmpty()) }
+    }
+
+    @Test
+    fun currentAndLastVisibleEditionsCannotBeHidden() {
+        selectEdition("kjv")
+        compose.runOnIdle {
+            val current = vm.editions.first { it.code == "kjv" }
+            assertFalse(vm.canHideEdition(current))
+            vm.editions.filterNot { it.id == current.id }.forEach { vm.setEditionVisible(it, false) }
+            assertEquals(listOf(current), vm.visibleEditions)
+            vm.setEditionVisible(current, false)
+            assertTrue(vm.hiddenEditionCodes.none { it == current.code })
+            vm.showAllEditions()
+            vm.openPicker()
+        }
+        compose.onNodeWithTag("selectedEditionGlow-kjv").assertExists()
+        compose.onNodeWithTag("manageEditions").performClick()
+        compose.onNodeWithTag("editionVisibility-kjv").assertIsNotEnabled()
     }
 
     @Test
@@ -111,12 +157,13 @@ class EditionLanguageTest {
         selectEdition("kjv")
         compose.onNodeWithContentDescription("Reading settings").performClick()
         compose.onNodeWithTag("readingFont-sans").performClick()
+        compose.onNodeWithTag("readingFont-kai").performClick()
         compose.onNodeWithText("A+").performClick()
         compose.runOnIdle {
-            assertEquals(ReadingFont.SANS, vm.readingFont)
+            assertEquals(ReadingFont.KAI, vm.readingFont)
             assertEquals(19, vm.fontSize)
             val repo = com.kjvbible.reader.data.BibleRepository(ApplicationProvider.getApplicationContext())
-            assertEquals("sans", repo.fontFamily)
+            assertEquals("kai", repo.fontFamily)
             assertEquals(19, repo.fontSize)
             repo.close()
         }

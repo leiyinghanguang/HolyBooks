@@ -35,6 +35,8 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 - Clear fallback to offline TTS when online audio fails
 - Pause, resume and stop controls
 - Bookmarks, notes, persistent text-size and font-family settings, light and dark themes
+- Bundled Noto Serif SC, Noto Sans SC and a renamed LXGW WenKai reading subset for visibly distinct Chinese typography
+- Edition visibility management with a subtle selected-edition orbiting glow and a soft fade/blur for hidden names
 - Verse numbers scale with the body text; Quran lists show surah numbers and numbered reader titles
 - Chinese Quran person names use Chinese Union Bible equivalents where a clear correspondence exists
 - Copy and share individual verses
@@ -92,5 +94,7 @@ When regenerating content, update `ASSET_CONTENT_VERSION` on Android and `bundle
 Bible and Arabic Quran source notices are listed in [texts/README.md](texts/README.md). The supplied Chinese and English translation files do not state their origin or redistribution licence. Verify those rights before commercial or public distribution.
 
 Online audio is not redistributed in this repository or APK. KJV uses the UpVerse repository's Kokoro-82M AI speech (not a human recording); WEB uses David Williams' public-domain narration; Chinese Union uses `bible-mp3-cn`. Forking does not change audio rights, so upstream recording permissions must still be confirmed before commercial redistribution.
+
+The bundled reading fonts are subsets of Noto Serif SC, Noto Sans SC and LXGW WenKai v1.530 under SIL OFL 1.1. The WenKai subset is internally renamed `HolyBooks Reading Kai` to respect its Reserved Font Name condition. See `tools/build_reading_fonts.py` and `docs/font-licenses/`.
 
 Local signing keys and passwords under `signing/`, the original `.sources/` working directory, and generated packages are excluded from the main repository. The authorized release-key backup is stored in the private [HolyBooks-signing-backup](https://github.com/leiyinghanguang/HolyBooks-signing-backup) repository. A replacement key cannot be used to update an already published app without following the store's key-recovery process.

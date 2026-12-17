@@ -93,9 +93,16 @@
     <string name="reading_settings">إعدادات القراءة</string>
     <string name="reading_text_size">حجم النص</string>
     <string name="reading_font">خط النص</string>
-    <string name="font_serif">ذو حواف (Serif)</string>
-    <string name="font_sans">بدون حواف (Sans-serif)</string>
-    <string name="font_monospace">ثابت العرض (Monospace)</string>
+    <string name="font_serif">Noto Serif SC</string>
+    <string name="font_sans">Noto Sans SC</string>
+    <string name="font_kai">LXGW WenKai</string>
+    <string name="font_monospace">خط النظام ثابت العرض</string>
     <string name="reading_font_preview">الرب راعيّ. ١٢٣</string>
     <string name="surah_title_numbered">السورة %1$d · %2$s</string>
+    <string name="manage_editions">إدارة النسخ</string>
+    <string name="manage_editions_hint">اختر النسخ التي تظهر في القائمة. لا يؤدي الإخفاء إلى حذف النص أو العلامات أو الملاحظات.</string>
+    <string name="current_edition_locked">تبقى النسخة المستخدمة حالياً ظاهرة</string>
+    <string name="last_visible_edition_locked">يجب إبقاء نسخة واحدة ظاهرة على الأقل</string>
+    <string name="done">تم</string>
+    <string name="show_all_editions">إظهار الكل</string>
 </resources>

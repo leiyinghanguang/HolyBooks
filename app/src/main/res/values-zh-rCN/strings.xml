@@ -94,9 +94,16 @@
     <string name="reading_settings">阅读设置</string>
     <string name="reading_text_size">正文字号</string>
     <string name="reading_font">正文字体</string>
-    <string name="font_serif">衬线字体</string>
-    <string name="font_sans">无衬线字体</string>
-    <string name="font_monospace">等宽字体</string>
+    <string name="font_serif">思源宋体</string>
+    <string name="font_sans">思源黑体</string>
+    <string name="font_kai">霞鹜文楷 · 阅读裁剪版</string>
+    <string name="font_monospace">系统等宽字体</string>
     <string name="reading_font_preview">耶和华是我的牧者。123</string>
     <string name="surah_title_numbered">第 %1$d 章 · %2$s</string>
+    <string name="manage_editions">管理版本</string>
+    <string name="manage_editions_hint">选择在版本列表中显示的经文。隐藏不会删除经文、书签或笔记。</string>
+    <string name="current_edition_locked">当前使用的版本不能隐藏</string>
+    <string name="last_visible_edition_locked">至少保留一个显示版本</string>
+    <string name="done">完成</string>
+    <string name="show_all_editions">全部显示</string>
 </resources>

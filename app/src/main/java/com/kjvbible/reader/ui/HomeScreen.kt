@@ -201,6 +201,7 @@ private fun ReadingSettingsDialog(vm: BibleViewModel, onDismiss: () -> Unit) {
                                 when (font) {
                                     ReadingFont.SERIF -> R.string.font_serif
                                     ReadingFont.SANS -> R.string.font_sans
+                                    ReadingFont.KAI -> R.string.font_kai
                                     ReadingFont.MONOSPACE -> R.string.font_monospace
                                 },
                             ),

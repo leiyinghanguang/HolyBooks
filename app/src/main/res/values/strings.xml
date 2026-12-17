@@ -95,9 +95,16 @@
     <string name="reading_settings">Reading settings</string>
     <string name="reading_text_size">Text size</string>
     <string name="reading_font">Text font</string>
-    <string name="font_serif">Serif</string>
-    <string name="font_sans">Sans-serif</string>
-    <string name="font_monospace">Monospace</string>
+    <string name="font_serif">Noto Serif SC (Source Han Serif)</string>
+    <string name="font_sans">Noto Sans SC (Source Han Sans)</string>
+    <string name="font_kai">LXGW WenKai · reading subset</string>
+    <string name="font_monospace">System monospace</string>
     <string name="reading_font_preview">The Lord is my shepherd. 123</string>
     <string name="surah_title_numbered">Surah %1$d · %2$s</string>
+    <string name="manage_editions">Manage editions</string>
+    <string name="manage_editions_hint">Choose which editions appear in the picker. Hiding an edition never deletes its text, bookmarks or notes.</string>
+    <string name="current_edition_locked">The edition currently in use stays visible</string>
+    <string name="last_visible_edition_locked">Keep at least one edition visible</string>
+    <string name="done">Done</string>
+    <string name="show_all_editions">Show all</string>
 </resources>

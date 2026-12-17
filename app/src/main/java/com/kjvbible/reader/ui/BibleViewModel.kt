@@ -131,6 +131,10 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     var editions by mutableStateOf<List<Edition>>(emptyList())
         private set
+    var hiddenEditionCodes by mutableStateOf(repo.hiddenEditionCodes)
+        private set
+    val visibleEditions: List<Edition>
+        get() = editions.filterNot { it.code in hiddenEditionCodes }
     var activeEdition by mutableStateOf<Edition?>(null)
         private set
 
@@ -198,6 +202,12 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 editions = repo.editions()
+                hiddenEditionCodes = normalizedHiddenEditionCodes(
+                    editions = editions,
+                    hiddenCodes = hiddenEditionCodes,
+                    activeEditionId = repo.editionId,
+                )
+                repo.hiddenEditionCodes = hiddenEditionCodes
                 allBooks = repo.books()
                 val saved = editions.firstOrNull { it.id == repo.editionId }
                 activeEdition = saved
@@ -215,6 +225,28 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun editionFor(id: Int): Edition? = editions.firstOrNull { it.id == id }
 
+    fun canHideEdition(edition: Edition): Boolean =
+        canHideEdition(
+            edition = edition,
+            activeEditionId = activeEdition?.id,
+            visibleCount = visibleEditions.count(),
+        )
+
+    fun setEditionVisible(edition: Edition, visible: Boolean) {
+        if (!visible && !canHideEdition(edition)) return
+        hiddenEditionCodes = updatedHiddenEditionCodes(
+            hiddenCodes = hiddenEditionCodes,
+            editionCode = edition.code,
+            visible = visible,
+        )
+        repo.hiddenEditionCodes = hiddenEditionCodes
+    }
+
+    fun showAllEditions() {
+        hiddenEditionCodes = emptySet()
+        repo.hiddenEditionCodes = emptySet()
+    }
+
     fun openPicker() {
         stopSpeech()
         if (screen !is Screen.Picker) navigate(Screen.Picker)
@@ -223,6 +255,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     fun selectEdition(edition: Edition) {
         stopSpeech()
         loadToken++
+        setEditionVisible(edition, true)
         repo.editionId = edition.id
         activeEdition = edition
         reader = null
@@ -259,6 +292,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         stopSpeech()
         val edition = bookmark.editionCode?.let { code -> editions.firstOrNull { it.code == code } } ?: return
         if (activeEdition?.id != edition.id) {
+            setEditionVisible(edition, true)
             repo.editionId = edition.id
             activeEdition = edition
             reader = null
@@ -277,6 +311,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                 ?: editions.firstOrNull { it.collectionId == book.collectionId }
                 ?: return
             stopSpeech()
+            setEditionVisible(target, true)
             repo.editionId = target.id
             activeEdition = target
             reader = null
@@ -904,3 +939,26 @@ internal fun resolveContinueVerse(verses: List<Verse>, saved: LastRead): Int? {
 
 internal fun validSearchChapter(book: Book, chapter: Int?): Int? =
     chapter?.takeIf { it in 1..book.chapters }
+
+internal fun canHideEdition(edition: Edition, activeEditionId: Int?, visibleCount: Int): Boolean =
+    edition.id != activeEditionId && visibleCount > 1
+
+internal fun updatedHiddenEditionCodes(
+    hiddenCodes: Set<String>,
+    editionCode: String,
+    visible: Boolean,
+): Set<String> = if (visible) hiddenCodes - editionCode else hiddenCodes + editionCode
+
+internal fun normalizedHiddenEditionCodes(
+    editions: List<Edition>,
+    hiddenCodes: Set<String>,
+    activeEditionId: Int?,
+): Set<String> {
+    val validCodes = editions.mapTo(mutableSetOf()) { it.code }
+    val activeCode = editions.firstOrNull { it.id == activeEditionId }?.code
+    val normalized = hiddenCodes.filterTo(mutableSetOf()) { it in validCodes && it != activeCode }
+    if (editions.isNotEmpty() && editions.all { it.code in normalized }) {
+        normalized -= editions.first().code
+    }
+    return normalized
+}

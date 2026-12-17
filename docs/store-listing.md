@@ -36,7 +36,7 @@ LISTEN ONLINE OR OFFLINE
 
 READ WITHOUT DISTRACTIONS
 • Works with no internet connection
-• Serif, sans-serif or monospace scripture typography, adjustable text size, light and dark themes
+• Noto Serif SC, Noto Sans SC, LXGW WenKai or system monospace, adjustable text size, light and dark themes
 • Home reading settings and scalable verse numbers
 • Paragraph marks preserved where the source provides them
 
