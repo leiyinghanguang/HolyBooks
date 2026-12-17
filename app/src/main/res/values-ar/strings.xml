@@ -100,7 +100,7 @@
     <string name="reading_font_preview">الرب راعيّ. ١٢٣</string>
     <string name="surah_title_numbered">السورة %1$d · %2$s</string>
     <string name="manage_editions">إدارة النسخ</string>
-    <string name="manage_editions_hint">اختر النسخ التي تظهر في القائمة. لا يؤدي الإخفاء إلى حذف النص أو العلامات أو الملاحظات.</string>
+    <string name="manage_editions_hint">المس بطاقة النسخة لإظهارها أو إخفائها. لا يؤدي الإخفاء إلى حذف النص أو العلامات أو الملاحظات.</string>
     <string name="current_edition_locked">تبقى النسخة المستخدمة حالياً ظاهرة</string>
     <string name="last_visible_edition_locked">يجب إبقاء نسخة واحدة ظاهرة على الأقل</string>
     <string name="done">تم</string>

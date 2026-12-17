@@ -1,8 +1,14 @@
 package com.kjvbible.reader.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +38,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -46,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kjvbible.reader.R
@@ -128,6 +134,16 @@ fun EditionPickerScreen(vm: BibleViewModel) {
 
 @Composable
 private fun EditionVisibilityDialog(vm: BibleViewModel, onDismiss: () -> Unit) {
+    val breathing = rememberInfiniteTransition(label = "visibleEditionBreathing")
+    val pulse by breathing.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1_600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "visibleEditionBreathingPulse",
+    )
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.manage_editions)) },
@@ -143,51 +159,14 @@ private fun EditionVisibilityDialog(vm: BibleViewModel, onDismiss: () -> Unit) {
                     items(vm.editions, key = { it.id }) { edition ->
                         val visible = edition.code !in vm.hiddenEditionCodes
                         val hideEnabled = vm.canHideEdition(edition)
-                        val rowColor by animateColorAsState(
-                            targetValue = if (visible) {
-                                androidx.compose.ui.graphics.Color.Transparent
-                            } else {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.38f)
-                            },
-                            label = "editionVisibilityColor",
+                        EditionVisibilityRow(
+                            edition = edition,
+                            visible = visible,
+                            hideEnabled = hideEnabled,
+                            current = edition.id == vm.activeEdition?.id,
+                            pulse = pulse,
+                            onToggle = { vm.setEditionVisible(edition, it) },
                         )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 3.dp)
-                                .background(rowColor, RoundedCornerShape(10.dp))
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f).hiddenEditionMist(visible)) {
-                                Text(
-                                    text = edition.displayName,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (visible && !hideEnabled) {
-                                    Text(
-                                        text = stringResource(
-                                            if (edition.id == vm.activeEdition?.id) {
-                                                R.string.current_edition_locked
-                                            } else {
-                                                R.string.last_visible_edition_locked
-                                            },
-                                        ),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Switch(
-                                checked = visible,
-                                onCheckedChange = { vm.setEditionVisible(edition, it) },
-                                enabled = !visible || hideEnabled,
-                                modifier = Modifier.testTag("editionVisibility-${edition.code}"),
-                            )
-                        }
                     }
                 }
             }
@@ -199,6 +178,73 @@ private fun EditionVisibilityDialog(vm: BibleViewModel, onDismiss: () -> Unit) {
             TextButton(onClick = vm::showAllEditions) { Text(stringResource(R.string.show_all_editions)) }
         },
     )
+}
+
+@Composable
+private fun EditionVisibilityRow(
+    edition: Edition,
+    visible: Boolean,
+    hideEnabled: Boolean,
+    current: Boolean,
+    pulse: Float,
+    onToggle: (Boolean) -> Unit,
+) {
+    val cardColor by animateColorAsState(
+        targetValue = if (visible) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.24f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.34f)
+        },
+        label = "editionVisibilityCardColor",
+    )
+    val borderColor = if (visible) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.28f + pulse * 0.28f)
+    } else {
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = if (visible) cardColor.copy(alpha = 0.18f + pulse * 0.12f) else cardColor,
+        border = BorderStroke(if (visible) 1.2.dp else 0.6.dp, borderColor),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("editionVisibility-${edition.code}")
+                .toggleable(
+                    value = visible,
+                    enabled = !visible || hideEnabled,
+                    role = Role.Switch,
+                    onValueChange = onToggle,
+                )
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f).hiddenEditionMist(visible)) {
+                Text(
+                    text = edition.displayName,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (visible) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (visible && !hideEnabled) {
+                    Text(
+                        text = stringResource(
+                            if (current) R.string.current_edition_locked else R.string.last_visible_edition_locked,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

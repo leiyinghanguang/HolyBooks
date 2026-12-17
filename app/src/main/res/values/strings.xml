@@ -102,7 +102,7 @@
     <string name="reading_font_preview">The Lord is my shepherd. 123</string>
     <string name="surah_title_numbered">Surah %1$d · %2$s</string>
     <string name="manage_editions">Manage editions</string>
-    <string name="manage_editions_hint">Choose which editions appear in the picker. Hiding an edition never deletes its text, bookmarks or notes.</string>
+    <string name="manage_editions_hint">Tap an edition card to show or hide it. Hiding never deletes its text, bookmarks or notes.</string>
     <string name="current_edition_locked">The edition currently in use stays visible</string>
     <string name="last_visible_edition_locked">Keep at least one edition visible</string>
     <string name="done">Done</string>

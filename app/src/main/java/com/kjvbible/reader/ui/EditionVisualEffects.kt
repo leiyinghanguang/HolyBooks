@@ -84,12 +84,12 @@ internal fun Modifier.selectedEditionGlow(selected: Boolean, color: Color): Modi
     }
 }
 
-/** Hidden names recede into a cool mist while their switches remain crisp and clickable. */
+/** Hidden names recede slightly while remaining readable; the containing card stays clickable. */
 @Composable
 internal fun Modifier.hiddenEditionMist(visible: Boolean): Modifier {
-    val alpha by animateFloatAsState(targetValue = if (visible) 1f else 0.42f, label = "editionVisibilityAlpha")
-    val scale by animateFloatAsState(targetValue = if (visible) 1f else 0.985f, label = "editionVisibilityScale")
-    val blurRadius by animateDpAsState(targetValue = if (visible) 0.dp else 3.dp, label = "editionVisibilityBlur")
+    val alpha by animateFloatAsState(targetValue = if (visible) 1f else 0.76f, label = "editionVisibilityAlpha")
+    val scale by animateFloatAsState(targetValue = if (visible) 1f else 0.995f, label = "editionVisibilityScale")
+    val blurRadius by animateDpAsState(targetValue = if (visible) 0.dp else 0.6.dp, label = "editionVisibilityBlur")
     val transformed = graphicsLayer {
         this.alpha = alpha
         scaleX = scale
