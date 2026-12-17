@@ -29,10 +29,14 @@ class BibleRepository(private val context: Context) {
     private val userHelperDelegate = lazy { UserDb(context.applicationContext) }
     private val userHelper: SQLiteOpenHelper by userHelperDelegate
     private val user: SQLiteDatabase get() = userHelper.writableDatabase
+    private val downloadsDelegate = lazy { DownloadedBibleStore(context.applicationContext) }
+    private val downloads: DownloadedBibleStore by downloadsDelegate
+    private val remoteDownloader = RemoteBibleDownloader(context.applicationContext)
 
     fun close() {
         if (userHelperDelegate.isInitialized()) userHelperDelegate.value.close()
         if (contentDelegate.isInitialized()) contentDelegate.value.close()
+        if (downloadsDelegate.isInitialized()) downloadsDelegate.value.close()
     }
 
     // ---------------------------------------------------------------- content
@@ -63,7 +67,7 @@ class BibleRepository(private val context: Context) {
     }
 
     suspend fun editions(): List<Edition> = io {
-        content.rawQuery(
+        val bundled = content.rawQuery(
             "SELECT id, code, collection_id, name, short_name, language, " +
                 "primary_version_id, secondary_version_id, sort, content_revision, revised_at, " +
                 "revision_note FROM editions ORDER BY sort",
@@ -87,6 +91,25 @@ class BibleRepository(private val context: Context) {
                             revisionNote = c.getString(11),
                         ),
                     )
+                }
+            }
+        }
+        bundled + downloads.editions()
+    }
+
+    suspend fun booksForEdition(edition: Edition): List<Book> = io {
+        if (downloads.hasVersion(edition.primaryVersionId)) {
+            downloads.books(edition.primaryVersionId)
+        } else {
+            content.rawQuery(
+                "SELECT id, collection_id, name, name_zh, name_ar, abbrev, chapters, verse_count, sort " +
+                    "FROM books WHERE collection_id=? ORDER BY sort",
+                arrayOf(edition.collectionId.toString()),
+            ).use { c ->
+                buildList {
+                    while (c.moveToNext()) {
+                        add(Book(c.getInt(0), c.getInt(1), c.getString(2), c.getString(3), c.getString(4), c.getString(5), c.getInt(6), c.getInt(7), c.getInt(8)))
+                    }
                 }
             }
         }
@@ -121,6 +144,7 @@ class BibleRepository(private val context: Context) {
     }
 
     suspend fun chapter(versionId: Int, bookId: Int, chapter: Int): List<Verse> = io {
+        if (downloads.hasVersion(versionId)) return@io downloads.chapter(versionId, bookId, chapter)
         content.rawQuery(
             "SELECT book_id, chapter, verse, text, para FROM verses " +
                 "WHERE version_id = ? AND book_id = ? AND chapter = ? ORDER BY verse",
@@ -144,6 +168,7 @@ class BibleRepository(private val context: Context) {
 
     /** All verses of one book in reading order, used for continuous TTS across chapters. */
     suspend fun bookVerses(versionId: Int, bookId: Int): List<Verse> = io {
+        if (downloads.hasVersion(versionId)) return@io downloads.bookVerses(versionId, bookId)
         content.rawQuery(
             "SELECT book_id, chapter, verse, text, para FROM verses " +
                 "WHERE version_id = ? AND book_id = ? ORDER BY chapter, verse",
@@ -159,6 +184,7 @@ class BibleRepository(private val context: Context) {
 
     /** All verses in an edition, ordered across book and chapter boundaries. */
     suspend fun versionVerses(versionId: Int): List<Verse> = io {
+        if (downloads.hasVersion(versionId)) return@io downloads.versionVerses(versionId)
         content.rawQuery(
             "SELECT book_id, chapter, verse, text, para FROM verses " +
                 "WHERE version_id = ? ORDER BY book_id, chapter, verse",
@@ -188,6 +214,12 @@ class BibleRepository(private val context: Context) {
         chapter: Int? = null,
     ): SearchPage = io {
         val match = buildMatchQuery(rawQuery) ?: return@io SearchPage(emptyList(), 0)
+        if (downloads.hasVersion(versionId)) {
+            return@io SearchPage(
+                downloads.searchHits(versionId, match, offset, limit, bookId, chapter),
+                downloads.searchCount(versionId, match, bookId, chapter),
+            )
+        }
         val filter = searchFilter(match, versionId, bookId, chapter)
         SearchPage(searchHitsSync(filter, offset, limit), searchCountSync(filter))
     }
@@ -199,6 +231,9 @@ class BibleRepository(private val context: Context) {
         chapter: Int? = null,
     ): Int = cancellableIo { signal ->
         val match = buildMatchQuery(rawQuery) ?: return@cancellableIo 0
+        if (downloads.hasVersion(versionId)) {
+            return@cancellableIo downloads.searchCount(versionId, match, bookId, chapter, signal)
+        }
         searchCountSync(searchFilter(match, versionId, bookId, chapter), signal)
     }
 
@@ -212,6 +247,11 @@ class BibleRepository(private val context: Context) {
         afterId: Long? = null,
     ): List<SearchHit> = cancellableIo { signal ->
         val match = buildMatchQuery(rawQuery) ?: return@cancellableIo emptyList()
+        if (downloads.hasVersion(versionId)) {
+            return@cancellableIo downloads.searchHits(
+                versionId, match, offset, limit, bookId, chapter, afterId, signal,
+            )
+        }
         val baseFilter = searchFilter(match, versionId, bookId, chapter)
         val filter = if (afterId == null) {
             baseFilter
@@ -287,14 +327,15 @@ class BibleRepository(private val context: Context) {
     // --------------------------------------------------- bookmarks and notes
 
     suspend fun bookmarks(): List<Bookmark> = io {
-        val editionsByCode: Map<String, Pair<Int, Int>> = content.rawQuery(
+        val editionsByCode = content.rawQuery(
             "SELECT id, code, primary_version_id FROM editions",
             null,
         ).use { c ->
             buildMap<String, Pair<Int, Int>> {
                 while (c.moveToNext()) put(c.getString(1), c.getInt(0) to c.getInt(2))
             }
-        }
+        }.toMutableMap()
+        downloads.editions().forEach { editionsByCode[it.code] = it.id to it.primaryVersionId }
         user.rawQuery(
             "SELECT id, edition_code, content_revision, content_fingerprint, book_id, chapter, " +
                 "verse, text, secondary_text, note, is_bookmarked, created_at, updated_at " +
@@ -309,10 +350,14 @@ class BibleRepository(private val context: Context) {
                     val chapter = c.getInt(5)
                     val verse = c.getInt(6)
                     val currentText = editionInfo?.let { (_, versionId) ->
-                        content.rawQuery(
-                            "SELECT text FROM verses WHERE version_id=? AND book_id=? AND chapter=? AND verse=?",
-                            arrayOf(versionId.toString(), bookId.toString(), chapter.toString(), verse.toString()),
-                        ).use { v -> if (v.moveToFirst()) v.getString(0) else null }
+                        if (downloads.hasVersion(versionId)) {
+                            downloads.currentText(versionId, bookId, chapter, verse)
+                        } else {
+                            content.rawQuery(
+                                "SELECT text FROM verses WHERE version_id=? AND book_id=? AND chapter=? AND verse=?",
+                                arrayOf(versionId.toString(), bookId.toString(), chapter.toString(), verse.toString()),
+                            ).use { v -> if (v.moveToFirst()) v.getString(0) else null }
+                        }
                     }
                     add(
                         Bookmark(
@@ -467,6 +512,21 @@ class BibleRepository(private val context: Context) {
             user.endTransaction()
         }
         Unit
+    }
+
+    suspend fun installRemoteEdition(
+        remote: RemoteBibleVersion,
+        commit: String,
+        onProgress: (Long, Long?) -> Unit,
+    ): Edition = withContext(Dispatchers.IO) {
+        downloads.editions().firstOrNull { it.code == remote.code }?.let { return@withContext it }
+        val file = remoteDownloader.download(remote, onProgress)
+        try {
+            onProgress(-1, null)
+            downloads.importVersion(remote, commit, file)
+        } finally {
+            file.delete()
+        }
     }
 
     private fun deleteEmptyEntry(id: Long?) {

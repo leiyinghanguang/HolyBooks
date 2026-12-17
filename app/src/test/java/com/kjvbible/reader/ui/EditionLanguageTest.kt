@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -46,6 +47,7 @@ class EditionLanguageTest {
     fun setUp() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         app.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        app.deleteDatabase("downloaded_bibles.db")
         vm = BibleViewModel(app)
         val deadline = System.currentTimeMillis() + 20_000
         while (!vm.ready && vm.error == null && System.currentTimeMillis() < deadline) {
@@ -97,6 +99,17 @@ class EditionLanguageTest {
             .performScrollToNode(hasText("American Standard Version"))
         compose.onNodeWithText("American Standard Version").assertExists()
         compose.runOnIdle { assertTrue(vm.hiddenEditionCodes.isEmpty()) }
+    }
+
+    @Test
+    fun editionManagerSearchesRemoteCatalogAndKeepsShownEditionsFirst() {
+        compose.onNodeWithTag("manageEditions").performClick()
+        compose.onNodeWithText("Shown editions").assertExists()
+        compose.onNodeWithTag("editionManagerSearch").performTextInput("French")
+        compose.onNodeWithTag("editionVisibilityList")
+            .performScrollToNode(hasTestTag("remoteEdition-fr_apee"))
+        compose.onNodeWithTag("remoteEdition-fr_apee").assertExists()
+        compose.onNodeWithText("Le Bible de I'Épée").assertExists()
     }
 
     @Test

@@ -35,6 +35,9 @@
 - 书签、纯文本笔记、字号及正文字体调节、日间／夜间主题；首页「阅读设置」可持久保存选择
 - 内置思源宋体、思源黑体、霞鹜文楷阅读裁剪版，中文不再依赖不同手机对系统字体族的实现
 - 版本选择页底部「管理版本」可显示／隐藏已有版本；选中版本有轻量环绕微光，隐藏名称有渐淡朦胧效果
+- 管理版本支持同时搜索已安装版本及 141 个远程版本；已显示版本自动置顶
+- 用户选择的远程版本显示下载／导入动画，安装后自动显示并可离线阅读、搜索、收藏及 TTS 朗读
+- 新约-only、旧约-only及缺卷资源在下载前明确标记；远程文本权利归各出版方所有
 - 节号随正文字号同步放大；Quran 首页显示 1–114 章序号，阅读标题明确显示「第 N 章 · 章名」
 - Quran 中文人名有明确圣经对应时采用和合本用名，如约拿、约瑟、亚伯拉罕、马利亚、挪亚
 - 点击经文可朗读、收藏、记笔记、复制、分享
@@ -72,7 +75,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-版本：`versionCode = 20`、`versionName = 0.6.5`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+版本：`versionCode = 21`、`versionName = 0.6.6`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ### Release 出包签名
 
@@ -159,6 +162,8 @@ python tools/validate_library.py .
 音频不随主仓库或 APK 分发。KJV 在线音频来自上述 UpVerse 仓库的 Kokoro-82M AI 语音（Kokoro 模型代码为 Apache-2.0，并非真人录音）；WEB 为 David Williams 的公有领域朗读；和合本音源来自上述 `bible-mp3-cn` 仓库。Fork 不会自动改变录音权利或许可，公开商业分发前仍需确认上游音频授权。
 
 阅读字体采用 Noto Serif SC、Noto Sans SC（Google Fonts）及霞鹜文楷 v1.530，均为 SIL OFL 1.1。应用内字体只保留当前经文与界面所需字符；霞鹜文楷裁剪版按其保留字体名称条款改名为 `HolyBooks Reading Kai`。原始来源、固定版本及重建方式见 `tools/build_reading_fonts.py`，完整许可证见 `docs/font-licenses/`。
+
+远程版本目录来自用户 Fork 的 [thiagobodruk/bible](https://github.com/leiyinghanguang/bible)，固定于提交 `4df01c77a3d91e261db756e9230a77ad0f0bb582`。目录和书卷缩写经构建校验；下载的 JSON 导入独立 `downloaded_bibles.db` 与 FTS4 索引，不修改内置经文库或书签数据库。MIT 许可证只覆盖上游结构工具，各经文仍须逐版本确认使用许可。
 
 ## 发布前必须处理
 

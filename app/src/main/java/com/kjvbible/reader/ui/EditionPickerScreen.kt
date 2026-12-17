@@ -8,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,14 +29,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kjvbible.reader.R
 import com.kjvbible.reader.data.Edition
+import com.kjvbible.reader.data.RemoteBibleVersion
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -144,11 +150,26 @@ private fun EditionVisibilityDialog(vm: BibleViewModel, onDismiss: () -> Unit) {
         ),
         label = "visibleEditionBreathingPulse",
     )
+    var search by remember { mutableStateOf("") }
+    val visible = vm.visibleEditions.filter { editionMatches(it, search) }
+    val hidden = vm.editions.filter { it.code in vm.hiddenEditionCodes && editionMatches(it, search) }
+    val installedCodes = vm.editions.mapTo(mutableSetOf()) { it.code }
+    val remote = vm.remoteCatalog.versions.filter {
+        it.code !in installedCodes && vm.remoteCatalog.matches(it, search)
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.manage_editions)) },
         text = {
             Column {
+                OutlinedTextField(
+                    value = search,
+                    onValueChange = { search = it },
+                    modifier = Modifier.fillMaxWidth().testTag("editionManagerSearch"),
+                    label = { Text(stringResource(R.string.search_editions)) },
+                    singleLine = true,
+                )
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.manage_editions_hint),
                     style = MaterialTheme.typography.bodyMedium,
@@ -156,17 +177,34 @@ private fun EditionVisibilityDialog(vm: BibleViewModel, onDismiss: () -> Unit) {
                 )
                 Spacer(Modifier.height(8.dp))
                 LazyColumn(modifier = Modifier.heightIn(max = 460.dp).testTag("editionVisibilityList")) {
-                    items(vm.editions, key = { it.id }) { edition ->
-                        val visible = edition.code !in vm.hiddenEditionCodes
-                        val hideEnabled = vm.canHideEdition(edition)
-                        EditionVisibilityRow(
-                            edition = edition,
-                            visible = visible,
-                            hideEnabled = hideEnabled,
-                            current = edition.id == vm.activeEdition?.id,
-                            pulse = pulse,
-                            onToggle = { vm.setEditionVisible(edition, it) },
-                        )
+                    if (visible.isNotEmpty()) {
+                        item(key = "shown-heading") { ManagerLabel(stringResource(R.string.shown_editions)) }
+                        items(visible, key = { "shown-${it.id}" }) { edition ->
+                            InstalledEditionManagerRow(vm, edition, true, pulse)
+                        }
+                    }
+                    if (hidden.isNotEmpty()) {
+                        item(key = "hidden-heading") { ManagerLabel(stringResource(R.string.hidden_editions)) }
+                        items(hidden, key = { "hidden-${it.id}" }) { edition ->
+                            InstalledEditionManagerRow(vm, edition, false, pulse)
+                        }
+                    }
+                    if (remote.isNotEmpty()) {
+                        item(key = "remote-heading") {
+                            ManagerLabel(stringResource(R.string.downloadable_editions, remote.size))
+                            Text(
+                                text = stringResource(R.string.remote_rights_hint),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        items(remote, key = { "remote-${it.code}" }) { edition ->
+                            RemoteEditionRow(
+                                edition = edition,
+                                state = vm.remoteDownload,
+                                onDownload = { vm.downloadRemoteEdition(edition) },
+                            )
+                        }
                     }
                 }
             }
@@ -178,6 +216,115 @@ private fun EditionVisibilityDialog(vm: BibleViewModel, onDismiss: () -> Unit) {
             TextButton(onClick = vm::showAllEditions) { Text(stringResource(R.string.show_all_editions)) }
         },
     )
+}
+
+private fun editionMatches(edition: Edition, query: String): Boolean {
+    val needle = query.trim()
+    if (needle.isEmpty()) return true
+    return listOf(edition.name, edition.displayName, edition.code, edition.language)
+        .any { it.contains(needle, ignoreCase = true) }
+}
+
+@Composable
+private fun ManagerLabel(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(top = 10.dp, bottom = 5.dp),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+    )
+}
+
+@Composable
+private fun InstalledEditionManagerRow(vm: BibleViewModel, edition: Edition, visible: Boolean, pulse: Float) {
+    EditionVisibilityRow(
+        edition = edition,
+        visible = visible,
+        hideEnabled = vm.canHideEdition(edition),
+        current = edition.id == vm.activeEdition?.id,
+        pulse = pulse,
+        onToggle = { vm.setEditionVisible(edition, it) },
+    )
+}
+
+@Composable
+private fun RemoteEditionRow(edition: RemoteBibleVersion, state: RemoteEditionDownload?, onDownload: () -> Unit) {
+    val active = state?.code == edition.code
+    val busy = state != null && state.error == null
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .testTag("remoteEdition-${edition.code}")
+            .clickable(enabled = !busy, onClick = onDownload),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f),
+        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(edition.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = "${edition.language} · ${edition.code} · " + stringResource(
+                            when (edition.scope) {
+                                "nt" -> R.string.remote_scope_nt
+                                "ot" -> R.string.remote_scope_ot
+                                "partial" -> R.string.remote_scope_partial
+                                else -> R.string.remote_scope_bible
+                            },
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (active && state?.error == null) {
+                    CircularProgressIndicator(modifier = Modifier.width(24.dp).height(24.dp))
+                } else {
+                    Icon(Icons.Filled.CloudDownload, contentDescription = stringResource(R.string.download_edition))
+                }
+            }
+            if (edition.notes.isNotBlank()) {
+                Text(
+                    text = edition.notes,
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (active && state != null) {
+                when {
+                    state.error != null -> Text(
+                        text = state.error,
+                        modifier = Modifier.padding(top = 6.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    state.importing -> {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                        Text(stringResource(R.string.importing_edition), style = MaterialTheme.typography.labelSmall)
+                    }
+                    else -> {
+                        val fraction = state.totalBytes?.takeIf { it > 0 }?.let {
+                            (state.downloadedBytes.toFloat() / it).coerceIn(0f, 1f)
+                        }
+                        if (fraction == null) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                        } else {
+                            LinearProgressIndicator(
+                                progress = { fraction },
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.downloading_edition, (fraction?.times(100))?.toInt() ?: 0),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

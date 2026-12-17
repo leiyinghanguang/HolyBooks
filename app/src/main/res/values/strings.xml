@@ -82,7 +82,7 @@
     <string name="speech_language_missing">No installed offline voice is available for this language. Install an offline voice in Android text-to-speech settings, then try again.</string>
     <string name="speech_engine_missing">The device speech engine is unavailable. Install or enable an offline text-to-speech engine, then try again.</string>
 
-    <string name="about_text">Bible editions: King James Version (1769), American Standard Version (1901), World English Bible, Young\'s Literal Translation and the Chinese Union Version (1919). All are public domain outside the United Kingdom; the KJV is under perpetual Crown rights in the UK.\n\nQuran: the Arabic text is reproduced verbatim from the Tanzil Project (Uthmani, v1.1, CC BY 3.0, https://tanzil.net). The original contains no bracketed annotations, and the app adds none. DeepSeek Flash 2 Chinese and DS V4 Pro English are imported unchanged. Translations convey meaning and are not the Arabic original.\n\nKJV, WEB and Chinese Union chapter audio can stream directly from the project\'s GitHub audio repositories. KJV uses Kokoro AI audio with verse timing; WEB uses David Williams\' public-domain narration without verse timing; Chinese Union offers Rock, Shepherd and Music sources. Online failure falls back to installed offline Android text-to-speech. Other editions always use offline speech. The app has no ads or analytics; Internet permission is used for optional audio streaming. Bookmarks and notes stay on your device.</string>
+    <string name="about_text">Bible editions: King James Version (1769), American Standard Version (1901), World English Bible, Young\'s Literal Translation and the Chinese Union Version (1919). All are public domain outside the United Kingdom; the KJV is under perpetual Crown rights in the UK.\n\nQuran: the Arabic text is reproduced verbatim from the Tanzil Project (Uthmani, v1.1, CC BY 3.0, https://tanzil.net). The original contains no bracketed annotations, and the app adds none. DeepSeek Flash 2 Chinese and DS V4 Pro English are imported unchanged. Translations convey meaning and are not the Arabic original.\n\nKJV, WEB and Chinese Union chapter audio can stream directly from the project\'s GitHub audio repositories. KJV uses Kokoro AI audio with verse timing; WEB uses David Williams\' public-domain narration without verse timing; Chinese Union offers Rock, Shepherd and Music sources. Online failure falls back to installed offline Android text-to-speech. Other editions always use offline speech. The app has no ads or analytics; Internet permission is used for optional audio streaming and user-selected Bible downloads. Bookmarks and notes stay on your device.</string>
     <string name="choose_audio">Choose audio source</string>
     <string name="audio_auto">Automatic (online first)</string>
     <string name="audio_rock">Chinese Union · Rock</string>
@@ -107,4 +107,16 @@
     <string name="last_visible_edition_locked">Keep at least one edition visible</string>
     <string name="done">Done</string>
     <string name="show_all_editions">Show all</string>
+    <string name="search_editions">Search installed and 141 downloadable editions</string>
+    <string name="shown_editions">Shown editions</string>
+    <string name="hidden_editions">Hidden editions</string>
+    <string name="downloadable_editions">Downloadable editions (%1$d)</string>
+    <string name="remote_rights_hint">Text rights remain with each publisher. Download only editions you are permitted to use.</string>
+    <string name="download_edition">Download and install this edition</string>
+    <string name="downloading_edition">Downloading… %1$d%%</string>
+    <string name="importing_edition">Download complete. Building the offline edition and search index…</string>
+    <string name="remote_scope_bible">Bible</string>
+    <string name="remote_scope_nt">New Testament</string>
+    <string name="remote_scope_ot">Old Testament</string>
+    <string name="remote_scope_partial">Partial / incomplete</string>
 </resources>

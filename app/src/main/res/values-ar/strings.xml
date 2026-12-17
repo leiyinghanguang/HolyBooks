@@ -80,7 +80,7 @@
     <string name="follow_speech">متابعة القراءة</string>
     <string name="speech_language_missing">لا يوجد صوت غير متصل مثبت لهذه اللغة. ثبّت صوتًا غير متصل في إعدادات تحويل النص إلى كلام، ثم حاول مرة أخرى.</string>
     <string name="speech_engine_missing">محرك تحويل النص إلى كلام غير متاح. فعّل محركًا يدعم العمل دون اتصال، ثم حاول مرة أخرى.</string>
-    <string name="about_text">النص العربي للقرآن الكريم من مشروع Tanzil، مصحف عثماني، الإصدار 1.1، ترخيص CC BY 3.0، https://tanzil.net. النص محفوظ كما هو دون إضافة حواشٍ بين قوسين.\n\nيتوفر الكتاب المقدس بخمس نسخ، ويتوفر القرآن بالنص العربي وترجمتي DeepSeek Flash 2 الصينية وDS V4 Pro الإنجليزية.\n\nيمكن تشغيل صوت فصول KJV وWEB والترجمة الصينية من مستودعات GitHub التابعة للمشروع. يستخدم WEB تسجيل David Williams العام دون توقيت للآيات. عند تعذر الاتصال يتحول التطبيق إلى أصوات تحويل النص إلى كلام المثبتة على الجهاز، وتستخدم النسخ الأخرى هذه الأصوات دائماً. لا إعلانات أو تحليلات؛ يستخدم إذن الإنترنت للصوت الاختياري فقط. تبقى العلامات والملاحظات على جهازك.</string>
+    <string name="about_text">النص العربي للقرآن الكريم من مشروع Tanzil، مصحف عثماني، الإصدار 1.1، ترخيص CC BY 3.0، https://tanzil.net. النص محفوظ كما هو دون إضافة حواشٍ بين قوسين.\n\nيتوفر الكتاب المقدس بخمس نسخ، ويتوفر القرآن بالنص العربي وترجمتي DeepSeek Flash 2 الصينية وDS V4 Pro الإنجليزية.\n\nيمكن تشغيل صوت فصول KJV وWEB والترجمة الصينية من مستودعات GitHub التابعة للمشروع. يستخدم WEB تسجيل David Williams العام دون توقيت للآيات. عند تعذر الاتصال يتحول التطبيق إلى أصوات تحويل النص إلى كلام المثبتة على الجهاز، وتستخدم النسخ الأخرى هذه الأصوات دائماً. لا إعلانات أو تحليلات؛ يستخدم إذن الإنترنت للصوت الاختياري وتنزيل نسخ الكتاب المقدس التي يختارها المستخدم فقط. تبقى العلامات والملاحظات على جهازك.</string>
     <string name="choose_audio">اختر مصدر الصوت</string>
     <string name="audio_auto">تلقائي (الصوت عبر الإنترنت أولاً)</string>
     <string name="audio_rock">الصينية · Rock</string>
@@ -105,4 +105,16 @@
     <string name="last_visible_edition_locked">يجب إبقاء نسخة واحدة ظاهرة على الأقل</string>
     <string name="done">تم</string>
     <string name="show_all_editions">إظهار الكل</string>
+    <string name="search_editions">ابحث في النسخ المثبتة و141 نسخة قابلة للتنزيل</string>
+    <string name="shown_editions">النسخ الظاهرة</string>
+    <string name="hidden_editions">النسخ المخفية</string>
+    <string name="downloadable_editions">نسخ قابلة للتنزيل (%1$d)</string>
+    <string name="remote_rights_hint">تبقى حقوق النصوص لأصحابها. نزّل فقط النسخ التي يسمح لك باستخدامها.</string>
+    <string name="download_edition">تنزيل هذه النسخة وتثبيتها</string>
+    <string name="downloading_edition">جارٍ التنزيل… %1$d%%</string>
+    <string name="importing_edition">اكتمل التنزيل. جارٍ إنشاء النسخة وفهرس البحث دون اتصال…</string>
+    <string name="remote_scope_bible">الكتاب المقدس</string>
+    <string name="remote_scope_nt">العهد الجديد</string>
+    <string name="remote_scope_ot">العهد القديم</string>
+    <string name="remote_scope_partial">جزئية / غير مكتملة</string>
 </resources>

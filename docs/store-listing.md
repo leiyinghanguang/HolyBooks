@@ -38,6 +38,7 @@ READ WITHOUT DISTRACTIONS
 • Works with no internet connection
 • Noto Serif SC, Noto Sans SC, LXGW WenKai or system monospace, adjustable text size, light and dark themes
 • Home reading settings and scalable verse numbers
+• Search and download from a catalog of 141 Bible editions; downloaded texts work offline
 • Paragraph marks preserved where the source provides them
 
 FIND ANY VERSE
