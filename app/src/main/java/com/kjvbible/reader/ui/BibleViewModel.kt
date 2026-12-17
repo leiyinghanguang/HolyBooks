@@ -18,6 +18,7 @@ import com.kjvbible.reader.data.SearchHit
 import com.kjvbible.reader.data.LastRead
 import com.kjvbible.reader.data.KjvAudioCatalog
 import com.kjvbible.reader.data.Verse
+import com.kjvbible.reader.data.WebAudioCatalog
 import com.kjvbible.reader.tts.OfflineSpeaker
 import com.kjvbible.reader.tts.OnlineChapterSpeaker
 import com.kjvbible.reader.tts.SpeechState
@@ -66,6 +67,7 @@ enum class AudioPlaybackMode(val id: String) {
     SHEPHERD("shepherd"),
     MUSIC("music"),
     KJV("kjv"),
+    WEB("web"),
     DEVICE("device"),
     ;
 
@@ -107,6 +109,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SpeechState())
     private val cuvAudioCatalog = CuvAudioCatalog(app)
     private val kjvAudioCatalog = KjvAudioCatalog(app)
+    private val webAudioCatalog = WebAudioCatalog(app)
     var audioMode by mutableStateOf(AudioPlaybackMode.fromId(repo.audioMode))
         private set
     var audioNoticeRes by mutableStateOf<Int?>(null)
@@ -730,7 +733,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         } else if (state.paused && state.chapterMode) {
             if (speechBackend.value == SpeechBackend.ONLINE) onlineSpeaker.resume() else speaker.resume()
         } else {
-            if (ui.edition.code in setOf("cuv", "kjv") && audioMode != AudioPlaybackMode.DEVICE) {
+            if (ui.edition.code in setOf("cuv", "kjv", "web") && audioMode != AudioPlaybackMode.DEVICE) {
                 startOnlineChapter(ui)
             } else {
                 startOfflineChapter(ui.edition, ui.book.id, ui.chapter, ui.bismillah)
@@ -739,11 +742,13 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun startOnlineChapter(ui: ReaderUi) {
-        val (source, chapters) = if (ui.edition.code == "kjv") {
-            "kjv" to kjvAudioCatalog.chapters(ui.book.id, ui.chapter)
-        } else {
-            val source = cuvAudioCatalog.sourceKey(audioMode.id)
-            source to cuvAudioCatalog.chapters(audioMode.id, ui.book.id, ui.chapter)
+        val (source, chapters) = when (ui.edition.code) {
+            "kjv" -> "kjv" to kjvAudioCatalog.chapters(ui.book.id, ui.chapter)
+            "web" -> "web" to webAudioCatalog.chapters(ui.book.id, ui.chapter)
+            else -> {
+                val source = cuvAudioCatalog.sourceKey(audioMode.id)
+                source to cuvAudioCatalog.chapters(audioMode.id, ui.book.id, ui.chapter)
+            }
         }
         if (chapters.isEmpty()) {
             startOfflineChapter(ui.edition, ui.book.id, ui.chapter, ui.bismillah)

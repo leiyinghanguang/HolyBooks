@@ -60,4 +60,32 @@ class OnlineAudioCatalogTest {
         assertTrue(chapters.first().url.endsWith("/kjv3b/b31_c4.m4a"))
         assertTrue(chapters[1].url.endsWith("/kjv3b/b32_c1.m4a"))
     }
+
+    @Test
+    fun webHasAllChaptersAndUsesTheVerifiedReleaseAssets() {
+        val chapters = WebAudioCatalog(app).chapters(1, 1)
+        assertEquals(1_189, chapters.size)
+        assertEquals(1 to 1, chapters.first().bookId to chapters.first().chapter)
+        assertEquals(66 to 22, chapters.last().bookId to chapters.last().chapter)
+        assertEquals(
+            "https://github.com/leiyinghanguang/bibletext-audio/releases/download/web-williams-ot-v1/WEB_01_001.mp3",
+            chapters.first().url,
+        )
+        assertEquals(
+            "https://github.com/leiyinghanguang/bibletext-audio/releases/download/web-williams-nt-v1/WEB_66_022.mp3",
+            chapters.last().url,
+        )
+        assertEquals(929, chapters.count { it.url.contains("/web-williams-ot-v1/") })
+        assertEquals(260, chapters.count { it.url.contains("/web-williams-nt-v1/") })
+        assertTrue(chapters.all { it.verseStartMs.isEmpty() })
+    }
+
+    @Test
+    fun webQueueContinuesDirectlyFromJonahToMicah() {
+        val chapters = WebAudioCatalog(app).chapters(32, 4)
+        assertEquals(32 to 4, chapters.first().bookId to chapters.first().chapter)
+        assertEquals(33 to 1, chapters[1].bookId to chapters[1].chapter)
+        assertTrue(chapters.first().url.endsWith("/WEB_32_004.mp3"))
+        assertTrue(chapters[1].url.endsWith("/WEB_33_001.mp3"))
+    }
 }

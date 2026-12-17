@@ -2,7 +2,7 @@
 
 [简体中文说明](README.md) · [Readable scripture texts](texts/) · [Download Android APK](https://github.com/leiyinghanguang/HolyBooks/releases/latest)
 
-An Android scripture reader built with Kotlin and Jetpack Compose. Five Bible editions and three standalone Quran editions. Text, search, bookmarks and offline TTS work entirely offline; optional online chapter audio is available for KJV and Chinese Union. No ads, analytics or accounts.
+An Android scripture reader built with Kotlin and Jetpack Compose. Five Bible editions and three standalone Quran editions. Text, search, bookmarks and offline TTS work entirely offline; optional online chapter audio is available for KJV, WEB and Chinese Union. No ads, analytics or accounts.
 
 ## Editions
 
@@ -31,7 +31,7 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 - Bilingual section headings and native edition names, without copyright/source subtitles or footer text in the picker
 - Full-text search, including Chinese character search and Arabic normalization
 - Offline chapter and verse reading using installed Android text-to-speech voices
-- Optional online chapter audio: KJV Kokoro AI `kjv3b` with verse timing, and three Chinese Union sources
+- Optional online chapter audio: KJV Kokoro AI `kjv3b` with verse timing, David Williams' WEB narration, and three Chinese Union sources
 - Clear fallback to offline TTS when online audio fails
 - Pause, resume and stop controls
 - Bookmarks, notes, adjustable font size, light and dark themes
@@ -40,9 +40,9 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 
 ## Audio and offline speech
 
-KJV and Chinese Union chapter playback streams directly from GitHub by default. The bottom audio-source menu selects a source or device TTS. Failed online playback shows a notice and falls back to an installed offline voice; selected-verse playback always uses device TTS. Audio is not bundled in the APK and playback makes no runtime GitHub API calls.
+KJV, WEB and Chinese Union chapter playback streams directly from GitHub by default. The bottom audio-source menu selects a source or device TTS. Failed online playback shows a notice and falls back to an installed offline voice; selected-verse playback always uses device TTS. Audio is not bundled in the APK and playback makes no runtime GitHub API calls.
 
-Sources are [upverse-audio](https://github.com/leiyinghanguang/upverse-audio) (`current.json` → `kjv3b`, including verse timestamps) and [bible-mp3-cn](https://github.com/leiyinghanguang/bible-mp3-cn) (Rock, Shepherd and Music). Online playback connects directly to `raw.githubusercontent.com`; GitHub may log requests under its own policies.
+Sources are [upverse-audio](https://github.com/leiyinghanguang/upverse-audio) (`current.json` → `kjv3b`, including verse timestamps), [bibletext-audio](https://github.com/leiyinghanguang/bibletext-audio) (David Williams' public-domain WEB narration, 1,189 chapters), and [bible-mp3-cn](https://github.com/leiyinghanguang/bible-mp3-cn) (Rock, Shepherd and Music). Online playback connects to `raw.githubusercontent.com`; WEB also uses `github.com` and `release-assets.githubusercontent.com`. GitHub may log requests under its own policies. WEB currently has chapter-level playback without online verse highlighting.
 
 For offline speech, the app selects an installed **offline** voice matching the edition's language. A suitable English, Chinese or Arabic voice must already be available on the device. If no such voice is available, the app shows a clear message. Install or enable voices in the device's text-to-speech settings; menu names vary by manufacturer.
 
@@ -55,7 +55,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Current version: `0.6.1` (`versionCode = 16`); minimum Android 8.0 (API 26). Release builds enable R8 minification/obfuscation and resource shrinking.
+Current version: `0.6.2` (`versionCode = 17`); minimum Android 8.0 (API 26). Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 
@@ -89,6 +89,6 @@ When regenerating content, update `ASSET_CONTENT_VERSION` on Android and `bundle
 
 Bible and Arabic Quran source notices are listed in [texts/README.md](texts/README.md). The supplied Chinese and English translation files do not state their origin or redistribution licence. Verify those rights before commercial or public distribution.
 
-Online audio is not redistributed in this repository or APK. KJV uses the UpVerse repository's Kokoro-82M AI speech (not a human recording); Chinese Union uses `bible-mp3-cn`. Forking does not change audio rights, so upstream recording permissions must still be confirmed before commercial redistribution.
+Online audio is not redistributed in this repository or APK. KJV uses the UpVerse repository's Kokoro-82M AI speech (not a human recording); WEB uses David Williams' public-domain narration; Chinese Union uses `bible-mp3-cn`. Forking does not change audio rights, so upstream recording permissions must still be confirmed before commercial redistribution.
 
 Local signing keys and passwords under `signing/`, the original `.sources/` working directory, and generated packages are excluded from the main repository. The authorized release-key backup is stored in the private [HolyBooks-signing-backup](https://github.com/leiyinghanguang/HolyBooks-signing-backup) repository. A replacement key cannot be used to update an already published app without following the store's key-recovery process.

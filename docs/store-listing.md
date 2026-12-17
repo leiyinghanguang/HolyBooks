@@ -28,7 +28,7 @@ QURAN
 • No bracketed annotations are added to the Arabic text
 
 LISTEN ONLINE OR OFFLINE
-• Stream KJV or Chinese Union chapter audio from GitHub
+• Stream KJV, WEB or Chinese Union chapter audio from GitHub
 • Read a whole chapter continuously or listen to a selected verse
 • Pause, resume and stop with simple playback controls
 • Falls back to offline Android text-to-speech when online audio is unavailable

@@ -434,6 +434,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                     "shepherd" -> R.string.audio_shepherd
                                     "music" -> R.string.audio_music
                                     "kjv" -> R.string.audio_kjv
+                                    "web" -> R.string.audio_web
                                     else -> R.string.audio_rock
                                 },
                             )
@@ -445,7 +446,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                         onListen = vm::speakChapter,
                         onPrev = { ui?.prev?.let { vm.replaceChapter(it.bookId, it.chapter, NavigationMotion.BACK) } },
                         onNext = { ui?.next?.let { vm.replaceChapter(it.bookId, it.chapter) } },
-                        onChooseAudio = if (ui?.edition?.code in setOf("cuv", "kjv")) {
+                        onChooseAudio = if (ui?.edition?.code in setOf("cuv", "kjv", "web")) {
                             { showAudioMode = true }
                         } else {
                             null
@@ -939,7 +940,9 @@ private fun AudioModeDialog(
             AudioPlaybackMode.MUSIC,
             AudioPlaybackMode.DEVICE,
         )
-        else -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.KJV, AudioPlaybackMode.DEVICE)
+        "kjv" -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.KJV, AudioPlaybackMode.DEVICE)
+        "web" -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.WEB, AudioPlaybackMode.DEVICE)
+        else -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.DEVICE)
     }
     val displayedSelection = selected.takeIf { it in modes } ?: AudioPlaybackMode.AUTO
     AlertDialog(
@@ -964,6 +967,7 @@ private fun AudioModeDialog(
                                     AudioPlaybackMode.SHEPHERD -> R.string.audio_shepherd
                                     AudioPlaybackMode.MUSIC -> R.string.audio_music
                                     AudioPlaybackMode.KJV -> R.string.audio_kjv
+                                    AudioPlaybackMode.WEB -> R.string.audio_web
                                     AudioPlaybackMode.DEVICE -> R.string.audio_device
                                 },
                             ),

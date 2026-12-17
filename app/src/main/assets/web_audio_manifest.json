@@ -1,0 +1,348 @@
+{
+  "formatVersion": 1,
+  "repository": "leiyinghanguang/bibletext-audio",
+  "narrator": "David Williams",
+  "license": "Public domain",
+  "releases": {
+    "ot": {
+      "tag": "web-williams-ot-v1",
+      "baseUrl": "https://github.com/leiyinghanguang/bibletext-audio/releases/download/web-williams-ot-v1/"
+    },
+    "nt": {
+      "tag": "web-williams-nt-v1",
+      "baseUrl": "https://github.com/leiyinghanguang/bibletext-audio/releases/download/web-williams-nt-v1/"
+    }
+  },
+  "books": [
+    {
+      "bookId": 1,
+      "chapters": 50,
+      "release": "ot"
+    },
+    {
+      "bookId": 2,
+      "chapters": 40,
+      "release": "ot"
+    },
+    {
+      "bookId": 3,
+      "chapters": 27,
+      "release": "ot"
+    },
+    {
+      "bookId": 4,
+      "chapters": 36,
+      "release": "ot"
+    },
+    {
+      "bookId": 5,
+      "chapters": 34,
+      "release": "ot"
+    },
+    {
+      "bookId": 6,
+      "chapters": 24,
+      "release": "ot"
+    },
+    {
+      "bookId": 7,
+      "chapters": 21,
+      "release": "ot"
+    },
+    {
+      "bookId": 8,
+      "chapters": 4,
+      "release": "ot"
+    },
+    {
+      "bookId": 9,
+      "chapters": 31,
+      "release": "ot"
+    },
+    {
+      "bookId": 10,
+      "chapters": 24,
+      "release": "ot"
+    },
+    {
+      "bookId": 11,
+      "chapters": 22,
+      "release": "ot"
+    },
+    {
+      "bookId": 12,
+      "chapters": 25,
+      "release": "ot"
+    },
+    {
+      "bookId": 13,
+      "chapters": 29,
+      "release": "ot"
+    },
+    {
+      "bookId": 14,
+      "chapters": 36,
+      "release": "ot"
+    },
+    {
+      "bookId": 15,
+      "chapters": 10,
+      "release": "ot"
+    },
+    {
+      "bookId": 16,
+      "chapters": 13,
+      "release": "ot"
+    },
+    {
+      "bookId": 17,
+      "chapters": 10,
+      "release": "ot"
+    },
+    {
+      "bookId": 18,
+      "chapters": 42,
+      "release": "ot"
+    },
+    {
+      "bookId": 19,
+      "chapters": 150,
+      "release": "ot"
+    },
+    {
+      "bookId": 20,
+      "chapters": 31,
+      "release": "ot"
+    },
+    {
+      "bookId": 21,
+      "chapters": 12,
+      "release": "ot"
+    },
+    {
+      "bookId": 22,
+      "chapters": 8,
+      "release": "ot"
+    },
+    {
+      "bookId": 23,
+      "chapters": 66,
+      "release": "ot"
+    },
+    {
+      "bookId": 24,
+      "chapters": 52,
+      "release": "ot"
+    },
+    {
+      "bookId": 25,
+      "chapters": 5,
+      "release": "ot"
+    },
+    {
+      "bookId": 26,
+      "chapters": 48,
+      "release": "ot"
+    },
+    {
+      "bookId": 27,
+      "chapters": 12,
+      "release": "ot"
+    },
+    {
+      "bookId": 28,
+      "chapters": 14,
+      "release": "ot"
+    },
+    {
+      "bookId": 29,
+      "chapters": 3,
+      "release": "ot"
+    },
+    {
+      "bookId": 30,
+      "chapters": 9,
+      "release": "ot"
+    },
+    {
+      "bookId": 31,
+      "chapters": 1,
+      "release": "ot"
+    },
+    {
+      "bookId": 32,
+      "chapters": 4,
+      "release": "ot"
+    },
+    {
+      "bookId": 33,
+      "chapters": 7,
+      "release": "ot"
+    },
+    {
+      "bookId": 34,
+      "chapters": 3,
+      "release": "ot"
+    },
+    {
+      "bookId": 35,
+      "chapters": 3,
+      "release": "ot"
+    },
+    {
+      "bookId": 36,
+      "chapters": 3,
+      "release": "ot"
+    },
+    {
+      "bookId": 37,
+      "chapters": 2,
+      "release": "ot"
+    },
+    {
+      "bookId": 38,
+      "chapters": 14,
+      "release": "ot"
+    },
+    {
+      "bookId": 39,
+      "chapters": 4,
+      "release": "ot"
+    },
+    {
+      "bookId": 40,
+      "chapters": 28,
+      "release": "nt"
+    },
+    {
+      "bookId": 41,
+      "chapters": 16,
+      "release": "nt"
+    },
+    {
+      "bookId": 42,
+      "chapters": 24,
+      "release": "nt"
+    },
+    {
+      "bookId": 43,
+      "chapters": 21,
+      "release": "nt"
+    },
+    {
+      "bookId": 44,
+      "chapters": 28,
+      "release": "nt"
+    },
+    {
+      "bookId": 45,
+      "chapters": 16,
+      "release": "nt"
+    },
+    {
+      "bookId": 46,
+      "chapters": 16,
+      "release": "nt"
+    },
+    {
+      "bookId": 47,
+      "chapters": 13,
+      "release": "nt"
+    },
+    {
+      "bookId": 48,
+      "chapters": 6,
+      "release": "nt"
+    },
+    {
+      "bookId": 49,
+      "chapters": 6,
+      "release": "nt"
+    },
+    {
+      "bookId": 50,
+      "chapters": 4,
+      "release": "nt"
+    },
+    {
+      "bookId": 51,
+      "chapters": 4,
+      "release": "nt"
+    },
+    {
+      "bookId": 52,
+      "chapters": 5,
+      "release": "nt"
+    },
+    {
+      "bookId": 53,
+      "chapters": 3,
+      "release": "nt"
+    },
+    {
+      "bookId": 54,
+      "chapters": 6,
+      "release": "nt"
+    },
+    {
+      "bookId": 55,
+      "chapters": 4,
+      "release": "nt"
+    },
+    {
+      "bookId": 56,
+      "chapters": 3,
+      "release": "nt"
+    },
+    {
+      "bookId": 57,
+      "chapters": 1,
+      "release": "nt"
+    },
+    {
+      "bookId": 58,
+      "chapters": 13,
+      "release": "nt"
+    },
+    {
+      "bookId": 59,
+      "chapters": 5,
+      "release": "nt"
+    },
+    {
+      "bookId": 60,
+      "chapters": 5,
+      "release": "nt"
+    },
+    {
+      "bookId": 61,
+      "chapters": 3,
+      "release": "nt"
+    },
+    {
+      "bookId": 62,
+      "chapters": 5,
+      "release": "nt"
+    },
+    {
+      "bookId": 63,
+      "chapters": 1,
+      "release": "nt"
+    },
+    {
+      "bookId": 64,
+      "chapters": 1,
+      "release": "nt"
+    },
+    {
+      "bookId": 65,
+      "chapters": 1,
+      "release": "nt"
+    },
+    {
+      "bookId": 66,
+      "chapters": 22,
+      "release": "nt"
+    }
+  ]
+}
