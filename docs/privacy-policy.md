@@ -2,14 +2,14 @@
 
 Last updated: 2026-12-16
 
-Bible & Quran ("the app") is an offline scripture reader. We do not collect, transmit, sell, or share any personal data.
+Bible & Quran ("the app") is a scripture reader with offline text and optional online chapter audio. We do not collect, sell, or share any personal data.
 
 ## Data we collect
 
 None.
 
-- The app does not request any Android permissions.
-- The app has no internet access permission and does not connect to any server.
+- The app requests Internet access only for optional KJV and Chinese Union online audio.
+- Online audio connects directly to `raw.githubusercontent.com`; no audio request contains your bookmarks, notes, reading position, or other app data.
 - The app contains no advertising SDK, analytics SDK, crash-reporting SDK, or tracking code.
 - We do not collect device identifiers, location, contacts, or usage statistics.
 
@@ -17,9 +17,11 @@ None.
 
 Bookmarks, notes and reading preferences (font size, last read chapter) are stored only in the app's private storage on your device. They are never uploaded. Uninstalling the app deletes them.
 
-## Offline text-to-speech
+## Online audio and offline text-to-speech
 
-Reading aloud is provided by Android text-to-speech using an offline voice already installed on your device. The app sends the selected scripture text to the device's chosen speech engine for local synthesis. It does not upload text, record the microphone, save audio, or download a voice. Voice installation and speech-engine privacy are governed by the device manufacturer or speech-engine provider.
+KJV and Chinese Union chapter playback streams audio files directly from GitHub. GitHub may process technical request data such as IP address and user agent under its own privacy policy. The app uses no GitHub account, analytics, tracking identifier, or runtime GitHub API request. Audio is streamed rather than permanently downloaded.
+
+If online audio is unavailable or device TTS is selected, reading aloud is provided by Android text-to-speech using an offline voice already installed on your device. Other editions always use offline speech. The app sends the selected scripture text to the device's chosen speech engine for local synthesis. It does not upload text, record the microphone, save audio, or download a voice. Voice installation and speech-engine privacy are governed by the device manufacturer or speech-engine provider.
 
 Android's system backup feature may include this app's private data if you have enabled device backup in your Google account settings. That backup is controlled by you and by Google's terms, not by us.
 

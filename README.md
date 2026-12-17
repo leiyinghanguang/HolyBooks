@@ -1,8 +1,8 @@
-# Holy Books · 圣经与古兰经离线朗读版
+# Holy Books · 圣经与古兰经阅读朗读版
 
 **[English README](README.en.md)** · [经典经文文本](texts/) · [Android APK 下载](https://github.com/leiyinghanguang/HolyBooks/releases/latest)
 
-纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 3 个古兰经独立版本**，完全离线，无广告、无统计、无账号、不申请任何 Android 权限。
+纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 3 个古兰经独立版本**。经文、搜索、书签和离线 TTS 完全离线；KJV 与和合本可选 GitHub 在线章节音频。无广告、无统计、无账号。
 
 ## 版本与资源
 
@@ -31,6 +31,7 @@
 - 首次启动选择版本，阅读时可随时切换
 - 英文、中文逐字及阿拉伯语全文检索；阿拉伯语检索忽略变音符号与 alef 变体
 - **设备离线朗读**：整章连续朗读、单节朗读、暂停／继续、停止
+- **在线章节音频**：KJV 使用 Kokoro AI `kjv3b` 并支持逐节高亮；和合本可选磐石版、好牧人版、音乐版，播放失败自动回退到离线 TTS
 - 书签、纯文本笔记、字号调节、日间／夜间主题
 - 点击经文可朗读、收藏、记笔记、复制、分享
 - 上一章／下一章；英文、简体中文和阿拉伯语界面随版本切换，阿拉伯语为 RTL 布局
@@ -38,13 +39,20 @@
 - 版本选择页的中英双语分组，阿拉伯语原版使用阿拉伯语标题，不显示版权／来源副标题或底部说明
 - 英文古兰经使用英文含义章名，中文版本不显示阿拉伯语副标题
 
-### 离线朗读说明
+### 音频与离线朗读说明
 
-朗读由 Android 本机 `TextToSpeech` 引擎和设备上**已安装的离线语音**完成。应用不联网、不下载音频，也不要求登录。首次在应用中点击「朗读本章」；点击某节后可选择「朗读本节」。
+KJV 与和合本默认优先从 GitHub 按章流式播放，不把音频包进 APK，也不在运行时调用 GitHub API。底部播放栏的音源菜单可选择具体音源或「设备离线 TTS」。在线播放失败会明确提示并回退到离线 TTS；点击某节后选择「朗读本节」仍使用设备 TTS。
+
+在线音源：
+
+- KJV：[upverse-audio](https://github.com/leiyinghanguang/upverse-audio)，使用 `current.json` 所指的 `kjv3b`，清单一并保存逐节起始时间。
+- 和合本：[bible-mp3-cn](https://github.com/leiyinghanguang/bible-mp3-cn)，提供磐石版、好牧人版和音乐版。
+
+应用只申请可选在线播放所需的 `INTERNET` 权限。在线播放会直接连接 `raw.githubusercontent.com`，不需要账号；GitHub 可能按其政策记录网络请求。其他版本始终由 Android 本机 `TextToSpeech` 引擎和设备上**已安装的离线语音**完成。
 
 - 英文、中文能否朗读，取决于设备是否安装对应离线语音。
 - 阿拉伯语需要设备已安装阿拉伯语离线语音；普通手机可能只有英文或中文。
-- 若缺少语音，应用会明确提示；不会悄悄改用在线语音。
+- 若缺少离线语音，应用会明确提示。
 - 请在设备的 **系统设置 → 文字转语音（TTS）** 中安装或启用对应离线语音。不同厂商菜单名称略有差异。
 
 ## 构建与安装
@@ -59,7 +67,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-版本：`versionCode = 15`、`versionName = 0.6.0`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+版本：`versionCode = 16`、`versionName = 0.6.1`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ### Release 出包签名
 
@@ -80,11 +88,14 @@ Release 包统一使用私有仓库 **[HolyBooks-signing-backup](https://github.
 ```text
 app/src/main/
   assets/library.db.bin              压缩离线经文库（约 20.3 MB，解压约 67.5 MB）
+  assets/cuv_audio_manifest.json     固定提交的和合本章节 URL 清单
+  assets/kjv_audio_manifest.json     固定提交的 KJV 章节 URL 与逐节时间清单
   java/com/kjvbible/reader/
     MainActivity.kt
     data/BibleRepository.kt          只读经文库 + 书签／笔记数据库
     data/Models.kt
     tts/OfflineSpeaker.kt            本机离线 TTS、连续朗读、暂停／继续
+    tts/OnlineChapterSpeaker.kt      在线章节流式播放、逐节进度与失败回调
     ui/BibleViewModel.kt             版本、导航、阅读、搜索、朗读状态
     ui/EditionPickerScreen.kt        八个版本的选择
     ui/HomeScreen.kt                 阅读／搜索／书签
@@ -97,6 +108,8 @@ app/src/main/
 texts/                              可直接在 GitHub 阅读／下载的八个文本
 tools/build_library_db.py           从原始文本重建离线数据库
 tools/validate_library.py           逐节校验阿拉伯语及两份中文／英文译本
+tools/build_cuv_audio_manifest.py    生成并完整核对和合本三个音源清单
+tools/build_kjv_audio_manifest.py    生成并逐章核对 KJV URL 和逐节时间
 docs/                               隐私政策、商店素材和上架清单
 .sources/                           本地原始输入，不上传 GitHub
 signing/                            本地签名配置，不进入主仓库；私有备份位置见出包说明
@@ -136,6 +149,8 @@ python tools/validate_library.py .
 
 经文内容的许可与应用代码相互独立。请在上架或公开传播这两份译本前确认其来源及授权。
 
+音频不随主仓库或 APK 分发。KJV 在线音频来自上述 UpVerse 仓库的 Kokoro-82M AI 语音（Kokoro 模型代码为 Apache-2.0，并非真人录音）；和合本音源来自上述 `bible-mp3-cn` 仓库。Fork 不会自动改变录音权利或许可，公开商业分发前仍需确认上游音频授权。
+
 ## 发布前必须处理
 
 1. **妥善备份签名密钥**：`signing/upload-keystore.jks` 和 `signing/signing-info.json` 不进入 `HolyBooks` 主仓库。授权备份位于私有仓库 [HolyBooks-signing-backup](https://github.com/leiyinghanguang/HolyBooks-signing-backup)，出包时使用该仓库中的密钥并核对证书。
@@ -150,6 +165,7 @@ python tools/validate_library.py .
 
 - 数据库完整性、经文逐字一致性和搜索可在构建机上验证。
 - 离线朗读需要在实际设备上安装目标语言语音后验证；无语音的设备会显示提示，不承诺任意设备都能朗读阿拉伯语。
+- 在线音频为按章流式播放，首次缓冲和章节衔接速度取决于设备及到 GitHub 的网络；当前不做整章预下载或持久音频缓存。
 - 笔记为纯文本，没有同步或导出。
 - 首次启动需一次性解压约 67.5 MB 数据库。
 - 和合本采用 eBible 的 1919 文本，个别书卷节号与 KJV 不同（源文本如此）。

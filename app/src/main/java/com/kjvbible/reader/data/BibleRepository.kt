@@ -488,6 +488,10 @@ class BibleRepository(private val context: Context) {
         get() = prefs.getInt(KEY_EDITION, 0)
         set(value) = prefs.edit { putInt(KEY_EDITION, value) }
 
+    var audioMode: String
+        get() = prefs.getString(KEY_AUDIO_MODE, "auto") ?: "auto"
+        set(value) = prefs.edit { putString(KEY_AUDIO_MODE, value) }
+
     fun saveLastRead(editionCode: String, bookId: Int, chapter: Int, verse: Int) {
         prefs.edit {
             putString(KEY_LAST_READ_PREFIX + editionCode, "$bookId|$chapter|$verse")
@@ -765,6 +769,7 @@ class BibleRepository(private val context: Context) {
         const val KEY_CONTENT_VERSION = "content_version"
         const val KEY_FONT_SIZE = "font_size"
         const val KEY_EDITION = "edition_id"
+        const val KEY_AUDIO_MODE = "audio_mode"
         const val KEY_LAST_EDITION = "last_edition"
         const val KEY_LAST_BOOK = "last_book"
         const val KEY_LAST_CHAPTER = "last_chapter"

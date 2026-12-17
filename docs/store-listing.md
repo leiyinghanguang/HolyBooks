@@ -2,7 +2,7 @@
 
 ## App name (≤30)
 
-Bible & Quran — Offline
+Bible & Quran — Audio
 
 ## Short description (≤80)
 
@@ -27,11 +27,12 @@ QURAN
 • The Arabic basmala is displayed separately, never merged into another verse
 • No bracketed annotations are added to the Arabic text
 
-LISTEN OFFLINE
+LISTEN ONLINE OR OFFLINE
+• Stream KJV or Chinese Union chapter audio from GitHub
 • Read a whole chapter continuously or listen to a selected verse
 • Pause, resume and stop with simple playback controls
-• Uses offline Android text-to-speech voices already installed on your device
-• Requires a suitable installed voice for English, Chinese or Arabic; no downloads by the app
+• Falls back to offline Android text-to-speech when online audio is unavailable
+• Other editions and selected-verse playback use installed offline voices
 
 READ WITHOUT DISTRACTIONS
 • Works with no internet connection
@@ -50,7 +51,7 @@ KEEP YOUR PLACES
 PRIVATE BY DESIGN
 • No ads
 • No analytics, no trackers, no accounts
-• Requests zero Android permissions
+• Internet permission only for optional audio streaming
 • Bookmarks and notes never leave your device
 
 SOURCES AND LICENCES

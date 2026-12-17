@@ -44,6 +44,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -57,6 +58,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -210,7 +212,14 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
     var positioned by remember(target.bookId, target.chapter, target.focusVerse) { mutableStateOf(false) }
     var visibleVerse by remember(target.bookId, target.chapter, target.focusVerse) { mutableStateOf<Int?>(null) }
     var chromeVisible by remember(target.bookId, target.chapter) { mutableStateOf(true) }
+    var showAudioMode by remember { mutableStateOf(false) }
     val latestVisibleVerse by rememberUpdatedState(visibleVerse)
+
+    LaunchedEffect(vm.audioNoticeRes) {
+        val notice = vm.audioNoticeRes ?: return@LaunchedEffect
+        Toast.makeText(context, notice, Toast.LENGTH_LONG).show()
+        vm.consumeAudioNotice()
+    }
 
     fun saveVisiblePosition() {
         val active = vm.reader?.takeIf { it.book.id == target.bookId && it.chapter == target.chapter } ?: return
@@ -390,7 +399,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                     title = title,
                     chromeVisible = chromeVisible,
                     rightToLeft = edition?.primaryVersionId == 6,
-                    speechActive = speech.playing || speech.paused,
+                    speechActive = speech.playing || speech.paused || speech.loading,
                     followEnabled = vm.speechFollowEnabled,
                     onBack = {
                         saveVisiblePosition()
@@ -415,14 +424,32 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                     ReaderBottomBar(
                         prev = ui?.prev,
                         next = ui?.next,
-                        chapterMode = speech.chapterMode && (speech.playing || speech.paused),
+                        chapterMode = speech.chapterMode && (speech.playing || speech.paused || speech.loading),
                         speechPlaying = speech.playing,
-                        speechReady = speech.initialized,
+                        speechReady = speech.initialized && !speech.loading,
+                        speechLoading = speech.loading,
+                        audioStatus = if (speech.remote && (speech.playing || speech.paused || speech.loading)) {
+                            stringResource(
+                                when (speech.remoteSource) {
+                                    "shepherd" -> R.string.audio_shepherd
+                                    "music" -> R.string.audio_music
+                                    "kjv" -> R.string.audio_kjv
+                                    else -> R.string.audio_rock
+                                },
+                            )
+                        } else {
+                            null
+                        },
                         readingVerse = speech.verse,
                         readingChapter = if (ui?.edition?.isQuran == true) ui.book.sort else speech.chapter,
                         onListen = vm::speakChapter,
                         onPrev = { ui?.prev?.let { vm.replaceChapter(it.bookId, it.chapter, NavigationMotion.BACK) } },
                         onNext = { ui?.next?.let { vm.replaceChapter(it.bookId, it.chapter) } },
+                        onChooseAudio = if (ui?.edition?.code in setOf("cuv", "kjv")) {
+                            { showAudioMode = true }
+                        } else {
+                            null
+                        },
                     )
                 }
             },
@@ -707,6 +734,18 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
         }
     }
 
+    if (showAudioMode) {
+        AudioModeDialog(
+            editionCode = ui?.edition?.code,
+            selected = vm.audioMode,
+            onSelect = {
+                vm.selectAudioMode(it)
+                showAudioMode = false
+            },
+            onDismiss = { showAudioMode = false },
+        )
+    }
+
     archived?.let { entry ->
         BookmarkDetailDialog(entry = entry, onDismiss = { archived = null })
     }
@@ -886,22 +925,86 @@ private fun VerseRow(
 }
 
 @Composable
+private fun AudioModeDialog(
+    editionCode: String?,
+    selected: AudioPlaybackMode,
+    onSelect: (AudioPlaybackMode) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val modes = when (editionCode) {
+        "cuv" -> listOf(
+            AudioPlaybackMode.AUTO,
+            AudioPlaybackMode.ROCK,
+            AudioPlaybackMode.SHEPHERD,
+            AudioPlaybackMode.MUSIC,
+            AudioPlaybackMode.DEVICE,
+        )
+        else -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.KJV, AudioPlaybackMode.DEVICE)
+    }
+    val displayedSelection = selected.takeIf { it in modes } ?: AudioPlaybackMode.AUTO
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.choose_audio)) },
+        text = {
+            Column {
+                modes.forEach { mode ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(mode) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = displayedSelection == mode, onClick = { onSelect(mode) })
+                        Text(
+                            text = stringResource(
+                                when (mode) {
+                                    AudioPlaybackMode.AUTO -> R.string.audio_auto
+                                    AudioPlaybackMode.ROCK -> R.string.audio_rock
+                                    AudioPlaybackMode.SHEPHERD -> R.string.audio_shepherd
+                                    AudioPlaybackMode.MUSIC -> R.string.audio_music
+                                    AudioPlaybackMode.KJV -> R.string.audio_kjv
+                                    AudioPlaybackMode.DEVICE -> R.string.audio_device
+                                },
+                            ),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+        },
+    )
+}
+
+@Composable
 private fun ReaderBottomBar(
     prev: ChapterRef?,
     next: ChapterRef?,
     chapterMode: Boolean,
     speechPlaying: Boolean,
     speechReady: Boolean,
+    speechLoading: Boolean,
+    audioStatus: String?,
     readingVerse: Int?,
     readingChapter: Int?,
     onListen: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
+    onChooseAudio: (() -> Unit)?,
 ) {
     Column {
-        if (readingVerse != null) {
+        val readingStatus = readingVerse?.let {
+            stringResource(R.string.now_reading, readingChapter ?: 1, it)
+        }
+        val status = when {
+            audioStatus != null && readingStatus != null -> "$audioStatus · $readingStatus"
+            else -> audioStatus ?: readingStatus
+        }
+        if (status != null) {
             Text(
-                text = stringResource(R.string.now_reading, readingChapter ?: 1, readingVerse),
+                text = status,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.labelSmall,
@@ -926,19 +1029,31 @@ private fun ReaderBottomBar(
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = onListen, enabled = speechReady) {
-                    Icon(
-                        when {
-                            chapterMode && speechPlaying -> Icons.Filled.Pause
-                            chapterMode -> Icons.Filled.PlayArrow
-                            else -> Icons.AutoMirrored.Filled.VolumeUp
-                        },
-                        contentDescription = stringResource(when {
-                            chapterMode && speechPlaying -> R.string.pause_speech
-                            chapterMode -> R.string.resume_speech
-                            else -> R.string.listen_chapter
-                        }),
-                    )
+                if (speechLoading) {
+                    CircularProgressIndicator(modifier = Modifier.width(24.dp).height(24.dp))
+                } else {
+                    IconButton(onClick = onListen, enabled = speechReady) {
+                        Icon(
+                            when {
+                                chapterMode && speechPlaying -> Icons.Filled.Pause
+                                chapterMode -> Icons.Filled.PlayArrow
+                                else -> Icons.AutoMirrored.Filled.VolumeUp
+                            },
+                            contentDescription = stringResource(when {
+                                chapterMode && speechPlaying -> R.string.pause_speech
+                                chapterMode -> R.string.resume_speech
+                                else -> R.string.listen_chapter
+                            }),
+                        )
+                    }
+                }
+                if (onChooseAudio != null) {
+                    IconButton(onClick = onChooseAudio) {
+                        Icon(
+                            Icons.Filled.ArrowDropDown,
+                            contentDescription = stringResource(R.string.choose_audio),
+                        )
+                    }
                 }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onNext, enabled = next != null) {

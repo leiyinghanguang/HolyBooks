@@ -21,11 +21,14 @@ data class SpeechState(
     val chapter: Int? = null,
     val verse: Int? = null,
     val error: SpeechError? = null,
+    val loading: Boolean = false,
+    val remote: Boolean = false,
+    val remoteSource: String? = null,
 )
 
 enum class SpeechError { ENGINE, LANGUAGE }
 
-/** Android's installed, offline TTS voices. This app does not request Internet access. */
+/** Android's installed, offline TTS voices. */
 class OfflineSpeaker(context: Context) {
     private data class Item(
         val bookId: Int,
