@@ -80,6 +80,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,7 +95,7 @@ import com.kjvbible.reader.data.Edition
 import com.kjvbible.reader.data.Verse
 import com.kjvbible.reader.tts.SpeechError
 import com.kjvbible.reader.tts.SpeechState
-import com.kjvbible.reader.ui.theme.ScriptureFont
+import com.kjvbible.reader.ui.theme.family
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -390,7 +391,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
             topBar = {
                 val title = book?.let { currentBook ->
                     if (edition?.isQuran == true) {
-                        "${vm.bookName(currentBook)} · ${currentBook.sort}"
+                        stringResource(R.string.surah_title_numbered, currentBook.sort, vm.bookName(currentBook))
                     } else {
                         "${vm.bookName(currentBook)} ${target.chapter}"
                     }
@@ -490,13 +491,14 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp),
                         ) {
                             ui.bismillah?.let { text ->
-                                item(key = "bismillah") { Bismillah(text, vm.fontSize) }
+                                item(key = "bismillah") { Bismillah(text, vm.fontSize, vm.readingFont.family) }
                             }
                             items(ui.primary, key = { it.verse }) { verse ->
                                 QuranAyahRow(
                                     verse = verse,
                                     translation = translations[verse.verse]?.text,
                                     fontSize = vm.fontSize,
+                                    fontFamily = vm.readingFont.family,
                                     isSelected = selected?.verse == verse.verse,
                                     isSpeaking = isSpeechVerse(speech, ui.book.id, ui.chapter, verse.verse),
                                     onClick = {
@@ -525,6 +527,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                 VerseRow(
                                     verse = verse,
                                     fontSize = vm.fontSize,
+                                    fontFamily = vm.readingFont.family,
                                     isSelected = selected?.verse == verse.verse,
                                     isSpeaking = isSpeechVerse(speech, ui.book.id, ui.chapter, verse.verse),
                                     onClick = {
@@ -577,7 +580,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                             Text(
                                 text = current.text,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = ScriptureFont,
+                                    fontFamily = vm.readingFont.family,
                                     textDirection = TextDirection.Rtl,
                                 ),
                                 maxLines = 2,
@@ -596,7 +599,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                         } else {
                             Text(
                                 text = current.text,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = ScriptureFont),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = vm.readingFont.family),
                                 maxLines = 3,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -807,13 +810,13 @@ private fun Modifier.chapterSwipeGesture(
 }
 
 @Composable
-private fun Bismillah(text: String, fontSize: Int) {
+private fun Bismillah(text: String, fontSize: Int, fontFamily: FontFamily) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp)) {
         Text(
             text = text,
             modifier = Modifier.fillMaxWidth(),
             style = MaterialTheme.typography.bodyLarge.copy(
-                fontFamily = ScriptureFont,
+                fontFamily = fontFamily,
                 fontSize = (fontSize + 4).sp,
                 lineHeight = ((fontSize + 4) * 1.8f).sp,
                 textDirection = TextDirection.Rtl,
@@ -831,10 +834,12 @@ private fun QuranAyahRow(
     verse: Verse,
     translation: String?,
     fontSize: Int,
+    fontFamily: FontFamily,
     isSelected: Boolean,
     isSpeaking: Boolean,
     onClick: () -> Unit,
 ) {
+    val numberWidth = verseNumberColumnWidth(fontSize).dp
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -852,15 +857,18 @@ private fun QuranAyahRow(
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Text(
                 text = verse.verse.toString(),
-                modifier = Modifier.width(32.dp).padding(top = 9.dp),
-                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.width(numberWidth).padding(top = (fontSize * 0.45f).dp),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = verseNumberFontSize(fontSize).sp,
+                    lineHeight = (verseNumberFontSize(fontSize) * 1.2f).sp,
+                ),
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
                 text = verse.text,
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontFamily = ScriptureFont,
+                    fontFamily = fontFamily,
                     fontSize = (fontSize + 6).sp,
                     lineHeight = ((fontSize + 6) * 1.9f).sp,
                     textDirection = TextDirection.Rtl,
@@ -873,8 +881,9 @@ private fun QuranAyahRow(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = translation,
-                modifier = Modifier.padding(start = 32.dp, end = 4.dp),
+                modifier = Modifier.padding(start = numberWidth, end = 4.dp),
                 style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = fontFamily,
                     fontSize = fontSize.sp,
                     lineHeight = (fontSize * 1.6f).sp,
                 ),
@@ -888,10 +897,12 @@ private fun QuranAyahRow(
 private fun VerseRow(
     verse: Verse,
     fontSize: Int,
+    fontFamily: FontFamily,
     isSelected: Boolean,
     isSpeaking: Boolean,
     onClick: () -> Unit,
 ) {
+    val numberWidth = verseNumberColumnWidth(fontSize).dp
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -908,14 +919,17 @@ private fun VerseRow(
     ) {
         Text(
             text = verse.verse.toString(),
-            modifier = Modifier.width(30.dp).padding(top = 4.dp),
-            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.width(numberWidth).padding(top = (fontSize * 0.22f).dp),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = verseNumberFontSize(fontSize).sp,
+                lineHeight = (verseNumberFontSize(fontSize) * 1.2f).sp,
+            ),
             color = MaterialTheme.colorScheme.primary,
         )
         Text(
             text = verse.text,
             style = MaterialTheme.typography.bodyLarge.copy(
-                fontFamily = ScriptureFont,
+                fontFamily = fontFamily,
                 fontSize = fontSize.sp,
                 lineHeight = (fontSize * 1.55f).sp,
             ),
@@ -924,6 +938,10 @@ private fun VerseRow(
         )
     }
 }
+
+internal fun verseNumberFontSize(fontSize: Int): Float = (fontSize * 0.68f).coerceAtLeast(12f)
+
+internal fun verseNumberColumnWidth(fontSize: Int): Float = (fontSize * 1.8f).coerceAtLeast(32f)
 
 @Composable
 private fun AudioModeDialog(

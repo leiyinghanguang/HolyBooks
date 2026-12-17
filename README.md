@@ -32,7 +32,9 @@
 - 英文、中文逐字及阿拉伯语全文检索；阿拉伯语检索忽略变音符号与 alef 变体
 - **设备离线朗读**：整章连续朗读、单节朗读、暂停／继续、停止
 - **在线章节音频**：KJV 使用 Kokoro AI `kjv3b` 并支持逐节高亮；WEB 使用 David Williams 真人朗读；和合本可选磐石版、好牧人版、音乐版，播放失败自动回退到离线 TTS
-- 书签、纯文本笔记、字号调节、日间／夜间主题
+- 书签、纯文本笔记、字号及正文字体调节、日间／夜间主题；首页「阅读设置」可持久保存选择
+- 节号随正文字号同步放大；Quran 首页显示 1–114 章序号，阅读标题明确显示「第 N 章 · 章名」
+- Quran 中文人名有明确圣经对应时采用和合本用名，如约拿、约瑟、亚伯拉罕、马利亚、挪亚
 - 点击经文可朗读、收藏、记笔记、复制、分享
 - 上一章／下一章；英文、简体中文和阿拉伯语界面随版本切换，阿拉伯语为 RTL 布局
 - 主页使用「翻译」图标和明确的文字按钮切换版本／界面语言
@@ -68,7 +70,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-版本：`versionCode = 17`、`versionName = 0.6.2`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+版本：`versionCode = 18`、`versionName = 0.6.3`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ### Release 出包签名
 

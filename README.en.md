@@ -34,7 +34,9 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 - Optional online chapter audio: KJV Kokoro AI `kjv3b` with verse timing, David Williams' WEB narration, and three Chinese Union sources
 - Clear fallback to offline TTS when online audio fails
 - Pause, resume and stop controls
-- Bookmarks, notes, adjustable font size, light and dark themes
+- Bookmarks, notes, persistent text-size and font-family settings, light and dark themes
+- Verse numbers scale with the body text; Quran lists show surah numbers and numbered reader titles
+- Chinese Quran person names use Chinese Union Bible equivalents where a clear correspondence exists
 - Copy and share individual verses
 - Internet permission only for optional audio streaming
 
@@ -55,7 +57,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Current version: `0.6.2` (`versionCode = 17`); minimum Android 8.0 (API 26). Release builds enable R8 minification/obfuscation and resource shrinking.
+Current version: `0.6.3` (`versionCode = 18`); minimum Android 8.0 (API 26). Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 

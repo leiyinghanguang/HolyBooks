@@ -90,4 +90,12 @@
     <string name="audio_web">WEB · David Williams</string>
     <string name="audio_device">تحويل النص إلى كلام على الجهاز</string>
     <string name="online_audio_fallback">تعذر تشغيل الصوت عبر الإنترنت؛ تم التبديل إلى القراءة على الجهاز.</string>
+    <string name="reading_settings">إعدادات القراءة</string>
+    <string name="reading_text_size">حجم النص</string>
+    <string name="reading_font">خط النص</string>
+    <string name="font_serif">ذو حواف (Serif)</string>
+    <string name="font_sans">بدون حواف (Sans-serif)</string>
+    <string name="font_monospace">ثابت العرض (Monospace)</string>
+    <string name="reading_font_preview">الرب راعيّ. ١٢٣</string>
+    <string name="surah_title_numbered">السورة %1$d · %2$s</string>
 </resources>

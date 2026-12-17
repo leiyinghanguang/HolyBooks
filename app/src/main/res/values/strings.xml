@@ -92,4 +92,12 @@
     <string name="audio_web">WEB · David Williams</string>
     <string name="audio_device">Device offline TTS</string>
     <string name="online_audio_fallback">Online audio is unavailable. Switched to device offline speech.</string>
+    <string name="reading_settings">Reading settings</string>
+    <string name="reading_text_size">Text size</string>
+    <string name="reading_font">Text font</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_sans">Sans-serif</string>
+    <string name="font_monospace">Monospace</string>
+    <string name="reading_font_preview">The Lord is my shepherd. 123</string>
+    <string name="surah_title_numbered">Surah %1$d · %2$s</string>
 </resources>

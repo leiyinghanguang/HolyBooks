@@ -484,6 +484,10 @@ class BibleRepository(private val context: Context) {
         get() = prefs.getInt(KEY_FONT_SIZE, DEFAULT_FONT_SIZE)
         set(value) = prefs.edit { putInt(KEY_FONT_SIZE, value) }
 
+    var fontFamily: String
+        get() = prefs.getString(KEY_FONT_FAMILY, "serif") ?: "serif"
+        set(value) = prefs.edit { putString(KEY_FONT_FAMILY, value) }
+
     var editionId: Int
         get() = prefs.getInt(KEY_EDITION, 0)
         set(value) = prefs.edit { putInt(KEY_EDITION, value) }
@@ -768,6 +772,7 @@ class BibleRepository(private val context: Context) {
 
         const val KEY_CONTENT_VERSION = "content_version"
         const val KEY_FONT_SIZE = "font_size"
+        const val KEY_FONT_FAMILY = "font_family"
         const val KEY_EDITION = "edition_id"
         const val KEY_AUDIO_MODE = "audio_mode"
         const val KEY_LAST_EDITION = "last_edition"

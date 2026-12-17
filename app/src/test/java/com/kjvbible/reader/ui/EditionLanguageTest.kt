@@ -30,6 +30,7 @@ import org.junit.Assert.assertFalse
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
+import com.kjvbible.reader.ui.theme.ReadingFont
 
 /** Uses the real database, Android resources and Compose screens. */
 @RunWith(AndroidJUnit4::class)
@@ -94,8 +95,49 @@ class EditionLanguageTest {
         compose.onAllNodesWithText("古兰经 · DeepSeek Flash 2").assertCountEquals(2)
         compose.onNodeWithText("开端章").assertExists()
         compose.onAllNodesWithText("开端章").assertCountEquals(1)
+        compose.onNodeWithTag("surahNumber-1", useUnmergedTree = true).assertExists()
         // No Arabic chapter subtitles are added under Chinese chapter names.
         compose.onNodeWithText("الفاتحة").assertDoesNotExist()
+        compose.onNodeWithTag("bookList").performScrollToNode(hasText("阐释章"))
+        compose.onNodeWithText("阐释章").assertExists()
+        compose.onNodeWithText("奉绥来特章").assertDoesNotExist()
+        compose.runOnIdle { vm.openChapter(1041, 1) }
+        waitUntil("Surah 41 did not load") { vm.reader?.book?.id == 1041 }
+        compose.onNodeWithText("第 41 章 · 阐释章").assertExists()
+    }
+
+    @Test
+    fun homeReadingSettingsChangeAndPersistFontAndSize() {
+        selectEdition("kjv")
+        compose.onNodeWithContentDescription("Reading settings").performClick()
+        compose.onNodeWithTag("readingFont-sans").performClick()
+        compose.onNodeWithText("A+").performClick()
+        compose.runOnIdle {
+            assertEquals(ReadingFont.SANS, vm.readingFont)
+            assertEquals(19, vm.fontSize)
+            val repo = com.kjvbible.reader.data.BibleRepository(ApplicationProvider.getApplicationContext())
+            assertEquals("sans", repo.fontFamily)
+            assertEquals(19, repo.fontSize)
+            repo.close()
+        }
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithContentDescription("Reading settings").assertExists()
+    }
+
+    @Test
+    fun chineseQuranPersonNamesUseChineseBibleEquivalents() {
+        val names = ApplicationProvider.getApplicationContext<Application>().resources
+            .getStringArray(com.kjvbible.reader.R.array.surah_names_chinese)
+        assertEquals(114, names.size)
+        assertEquals("暗兰的家属章", names[2])
+        assertEquals("约拿章", names[9])
+        assertEquals("约瑟章", names[11])
+        assertEquals("亚伯拉罕章", names[13])
+        assertEquals("马利亚章", names[18])
+        assertEquals("示巴章", names[33])
+        assertEquals("挪亚章", names[70])
+        assertEquals("呼德章", names[10])
+        assertEquals("鲁格曼章", names[30])
     }
 
     @Test

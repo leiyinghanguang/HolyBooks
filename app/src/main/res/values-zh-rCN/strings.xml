@@ -91,4 +91,12 @@
     <string name="audio_web">WEB · David Williams 真人朗读</string>
     <string name="audio_device">设备离线 TTS</string>
     <string name="online_audio_fallback">在线音频不可用，已切换为设备离线朗读。</string>
+    <string name="reading_settings">阅读设置</string>
+    <string name="reading_text_size">正文字号</string>
+    <string name="reading_font">正文字体</string>
+    <string name="font_serif">衬线字体</string>
+    <string name="font_sans">无衬线字体</string>
+    <string name="font_monospace">等宽字体</string>
+    <string name="reading_font_preview">耶和华是我的牧者。123</string>
+    <string name="surah_title_numbered">第 %1$d 章 · %2$s</string>
 </resources>

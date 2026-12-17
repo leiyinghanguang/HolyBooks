@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -17,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -28,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,15 +48,19 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kjvbible.reader.R
 import com.kjvbible.reader.data.Edition
+import com.kjvbible.reader.ui.theme.ReadingFont
+import com.kjvbible.reader.ui.theme.family
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(vm: BibleViewModel) {
     var showAbout by remember { mutableStateOf(false) }
+    var showReadingSettings by remember { mutableStateOf(false) }
 
     val titleRes = when (vm.tab) {
         0 -> R.string.tab_read
@@ -70,6 +78,11 @@ fun HomeScreen(vm: BibleViewModel) {
                     )
                 },
                 actions = {
+                    if (vm.tab == 0) {
+                        IconButton(onClick = { showReadingSettings = true }) {
+                            Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.reading_settings))
+                        }
+                    }
                     EditionLanguageIconButton(onClick = vm::openPicker)
                     IconButton(onClick = { showAbout = true }) {
                         Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.about))
@@ -136,6 +149,79 @@ fun HomeScreen(vm: BibleViewModel) {
             text = { Text(stringResource(R.string.about_text)) },
         )
     }
+
+    if (showReadingSettings) {
+        ReadingSettingsDialog(vm = vm, onDismiss = { showReadingSettings = false })
+    }
+}
+
+@Composable
+private fun ReadingSettingsDialog(vm: BibleViewModel, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.reading_settings)) },
+        text = {
+            Column {
+                Text(
+                    text = stringResource(R.string.reading_text_size),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = vm::decreaseFont) { Text("A-") }
+                    Text(
+                        text = vm.fontSize.toString(),
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    TextButton(onClick = vm::increaseFont) { Text("A+") }
+                }
+                Text(
+                    text = stringResource(R.string.reading_font),
+                    modifier = Modifier.padding(top = 10.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                ReadingFont.entries.forEach { font ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("readingFont-${font.id}")
+                            .clickable { vm.selectReadingFont(font) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = vm.readingFont == font,
+                            onClick = { vm.selectReadingFont(font) },
+                        )
+                        Text(
+                            text = stringResource(
+                                when (font) {
+                                    ReadingFont.SERIF -> R.string.font_serif
+                                    ReadingFont.SANS -> R.string.font_sans
+                                    ReadingFont.MONOSPACE -> R.string.font_monospace
+                                },
+                            ),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.reading_font_preview),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = vm.readingFont.family,
+                        fontSize = vm.fontSize.sp,
+                        lineHeight = (vm.fontSize * 1.5f).sp,
+                    ),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+        },
+    )
 }
 
 @Composable
@@ -198,7 +284,13 @@ private fun ReadTab(vm: BibleViewModel) {
         if (edition.isQuran) {
             item(key = "quran") { SectionLabel(stringResource(R.string.quran_collection)) }
             items(books, key = { "book-${it.id}" }) { book ->
-                BookRow(vm.bookName(book), book.verseCount, book.chapters, edition.isQuran) { vm.openBook(book.id) }
+                BookRow(
+                    bookName = vm.bookName(book),
+                    verseCount = book.verseCount,
+                    chapterCount = book.chapters,
+                    isQuran = edition.isQuran,
+                    number = book.sort,
+                ) { vm.openBook(book.id) }
             }
         } else {
             item(key = "ot") { SectionLabel(stringResource(R.string.old_testament)) }
@@ -249,7 +341,14 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun BookRow(bookName: String, verseCount: Int, chapterCount: Int = 1, isQuran: Boolean = false, onClick: () -> Unit) {
+private fun BookRow(
+    bookName: String,
+    verseCount: Int,
+    chapterCount: Int = 1,
+    isQuran: Boolean = false,
+    number: Int? = null,
+    onClick: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -257,6 +356,14 @@ private fun BookRow(bookName: String, verseCount: Int, chapterCount: Int = 1, is
             .padding(horizontal = 4.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (number != null) {
+            Text(
+                text = number.toString(),
+                modifier = Modifier.width(36.dp).testTag("surahNumber-$number"),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = bookName,

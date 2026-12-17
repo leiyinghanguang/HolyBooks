@@ -31,4 +31,35 @@
         <item>Small Kindnesses</item><item>Abundance</item><item>The Disbelievers</item><item>Divine Support</item>
         <item>The Palm Fiber</item><item>Sincerity</item><item>The Daybreak</item><item>Mankind</item>
     </string-array>
+    <string-array name="surah_names_chinese">
+        <item>开端章</item><item>黄牛章</item><item>暗兰的家属章</item>
+        <item>妇女章</item><item>筵席章</item><item>牲畜章</item><item>高处章</item>
+        <item>战利品章</item><item>忏悔章</item><item>约拿章</item><item>呼德章</item>
+        <item>约瑟章</item><item>雷霆章</item><item>亚伯拉罕章</item><item>石谷章</item>
+        <item>蜜蜂章</item><item>夜行章</item><item>山洞章</item><item>马利亚章</item>
+        <item>塔哈章</item><item>众先知章</item><item>朝觐章</item><item>信士章</item>
+        <item>光明章</item><item>准则章</item><item>众诗人章</item><item>蚂蚁章</item>
+        <item>故事章</item><item>蜘蛛章</item><item>罗马人章</item><item>鲁格曼章</item>
+        <item>叩头章</item><item>同盟军章</item><item>示巴章</item><item>创造者章</item>
+        <item>雅辛章</item><item>列班者章</item><item>萨德章</item><item>队伍章</item>
+        <item>赦宥者章</item><item>阐释章</item><item>协商章</item><item>金饰章</item>
+        <item>烟雾章</item><item>跪伏章</item><item>沙丘章</item><item>穆罕默德章</item>
+        <item>胜利章</item><item>寝室章</item><item>戛弗章</item><item>播种者章</item>
+        <item>山岳章</item><item>星宿章</item><item>月亮章</item><item>至仁主章</item>
+        <item>大事章</item><item>铁章</item><item>辩诉者章</item><item>放逐章</item>
+        <item>受考验的妇人章</item><item>列阵章</item><item>聚礼章</item><item>伪信者章</item>
+        <item>相欺章</item><item>离婚章</item><item>禁戒章</item><item>国权章</item>
+        <item>笔章</item><item>真灾章</item><item>天梯章</item><item>挪亚章</item>
+        <item>精灵章</item><item>披衣的人章</item><item>盖被的人章</item><item>复活章</item>
+        <item>人章</item><item>天使章</item><item>消息章</item><item>掳夺者章</item>
+        <item>皱眉章</item><item>卷起章</item><item>破裂章</item><item>称量不公章</item>
+        <item>绽裂章</item><item>十二宫章</item><item>启明星章</item><item>至高章</item>
+        <item>大灾章</item><item>黎明章</item><item>地方章</item><item>太阳章</item>
+        <item>黑夜章</item><item>上午章</item><item>开拓章</item><item>无花果章</item>
+        <item>血块章</item><item>高贵章</item><item>明证章</item><item>地震章</item>
+        <item>奔驰的马队章</item><item>大难章</item><item>竞赛富庶章</item><item>时光章</item>
+        <item>诽谤者章</item><item>象章</item><item>古莱什章</item><item>什物章</item>
+        <item>多福章</item><item>不信道者章</item><item>援助章</item><item>火焰章</item>
+        <item>忠诚章</item><item>曙光章</item><item>世人章</item>
+    </string-array>
 </resources>

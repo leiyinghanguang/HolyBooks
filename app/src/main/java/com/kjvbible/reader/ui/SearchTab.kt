@@ -261,10 +261,10 @@ private fun SearchScopeDialog(vm: BibleViewModel, onDismiss: () -> Unit) {
 
 @Composable
 private fun SearchRow(hit: SearchHit, query: String, edition: Edition?, onClick: () -> Unit) {
-    val names = if (edition?.code == "quran_ds_en") {
-        androidx.compose.ui.res.stringArrayResource(R.array.surah_names_english)
-    } else {
-        null
+    val names = when {
+        edition?.code == "quran_ds_en" -> androidx.compose.ui.res.stringArrayResource(R.array.surah_names_english)
+        edition?.language == "zh" -> androidx.compose.ui.res.stringArrayResource(R.array.surah_names_chinese)
+        else -> null
     }
     val name = names?.getOrNull(hit.bookId - 1001)
         ?: if (edition?.language == "zh") hit.bookNameZh ?: hit.bookName else hit.bookName

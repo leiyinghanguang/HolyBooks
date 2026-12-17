@@ -22,6 +22,7 @@ import com.kjvbible.reader.data.WebAudioCatalog
 import com.kjvbible.reader.tts.OfflineSpeaker
 import com.kjvbible.reader.tts.OnlineChapterSpeaker
 import com.kjvbible.reader.tts.SpeechState
+import com.kjvbible.reader.ui.theme.ReadingFont
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -90,8 +91,14 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = BibleRepository(app)
     private val application = app
     fun surahName(book: Book): String {
-        if (activeEdition?.code != "quran_ds_en") return book.displayName(activeEdition?.language ?: "en")
-        return application.resources.getStringArray(R.array.surah_names_english).getOrElse(book.sort - 1) { book.name }
+        val edition = activeEdition
+        return when {
+            edition?.code == "quran_ds_en" -> application.resources.getStringArray(R.array.surah_names_english)
+                .getOrElse(book.sort - 1) { book.name }
+            edition?.language == "zh" -> application.resources.getStringArray(R.array.surah_names_chinese)
+                .getOrElse(book.sort - 1) { book.nameZh ?: book.name }
+            else -> book.displayName(edition?.language ?: "en")
+        }
     }
 
     fun bookName(book: Book): String = if (book.collectionId == 2) surahName(book) else book.displayName(
@@ -152,6 +159,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     var fontSize by mutableIntStateOf(repo.fontSize)
+        private set
+    var readingFont by mutableStateOf(ReadingFont.fromId(repo.fontFamily))
         private set
 
     var query by mutableStateOf("")
@@ -419,6 +428,11 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         repo.fontSize = fontSize
     }
 
+    fun selectReadingFont(font: ReadingFont) {
+        readingFont = font
+        repo.fontFamily = font.id
+    }
+
     fun reference(bookId: Int, chapter: Int, verse: Int): String {
         val book = allBooks.firstOrNull { it.id == bookId } ?: return "?"
         val name = bookName(book)
@@ -428,10 +442,12 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     fun referenceFor(bookmark: Bookmark): String {
         val book = allBooks.firstOrNull { it.id == bookmark.bookId } ?: return "?"
         val edition = bookmark.editionCode?.let { code -> editions.firstOrNull { it.code == code } }
-        val name = if (edition?.code == "quran_ds_en") {
-            application.resources.getStringArray(R.array.surah_names_english).getOrElse(book.sort - 1) { book.name }
-        } else {
-            book.displayName(edition?.language ?: "en")
+        val name = when {
+            edition?.code == "quran_ds_en" -> application.resources.getStringArray(R.array.surah_names_english)
+                .getOrElse(book.sort - 1) { book.name }
+            edition?.language == "zh" && book.collectionId == 2 -> application.resources
+                .getStringArray(R.array.surah_names_chinese).getOrElse(book.sort - 1) { book.nameZh ?: book.name }
+            else -> book.displayName(edition?.language ?: "en")
         }
         return if (book.collectionId == 2) {
             "$name ${book.sort}:${bookmark.verse}"
