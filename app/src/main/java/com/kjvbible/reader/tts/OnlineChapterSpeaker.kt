@@ -17,6 +17,7 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
     private var items: List<OnlineChapter> = emptyList()
     private var itemIndex = 0
     private var source = "rock"
+    private var startVerse: Int? = null
     private var player: MediaPlayer? = null
     private var generation = 0
     private val progressHandler = Handler(Looper.getMainLooper())
@@ -34,13 +35,27 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
         }
     }
 
-    fun play(chapters: List<OnlineChapter>, source: String) {
+    fun play(chapters: List<OnlineChapter>, source: String, startVerse: Int? = null) {
         stop()
         if (chapters.isEmpty()) return
         items = chapters
         itemIndex = 0
         this.source = source
+        this.startVerse = startVerse
         startCurrent()
+    }
+
+    private fun beginPlayback(media: MediaPlayer, item: OnlineChapter, token: Int, positionMs: Int) {
+        if (token != generation || media !== player) return
+        progressHandler.removeCallbacks(prepareTimeout)
+        media.start()
+        _state.value = _state.value.copy(
+            loading = false,
+            playing = true,
+            paused = false,
+            verse = spokenVerseAt(item.verseStartMs, positionMs),
+        )
+        if (item.verseStartMs.isNotEmpty()) progressHandler.postDelayed(progress, PROGRESS_INTERVAL_MS)
     }
 
     private fun startCurrent() {
@@ -69,15 +84,16 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
             media.setDataSource(item.url)
             media.setOnPreparedListener { prepared ->
                 if (token != generation || prepared !== player) return@setOnPreparedListener
-                progressHandler.removeCallbacks(prepareTimeout)
-                prepared.start()
-                _state.value = _state.value.copy(
-                    loading = false,
-                    playing = true,
-                    paused = false,
-                    verse = spokenVerseAt(item.verseStartMs, prepared.currentPosition),
-                )
-                if (item.verseStartMs.isNotEmpty()) progressHandler.postDelayed(progress, PROGRESS_INTERVAL_MS)
+                val seekMs = if (itemIndex == 0) onlineSeekMs(item.verseStartMs, startVerse) else 0
+                if (seekMs > 0) {
+                    prepared.setOnSeekCompleteListener { sought ->
+                        if (token != generation || sought !== player) return@setOnSeekCompleteListener
+                        beginPlayback(sought, item, token, seekMs)
+                    }
+                    prepared.seekTo(seekMs.toLong(), MediaPlayer.SEEK_PREVIOUS_SYNC)
+                } else {
+                    beginPlayback(prepared, item, token, 0)
+                }
             }
             media.setOnCompletionListener { completed ->
                 if (token != generation || completed !== player) return@setOnCompletionListener
@@ -112,6 +128,7 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
     private fun releasePlayer() {
         progressHandler.removeCallbacks(progress)
         player?.setOnPreparedListener(null)
+        player?.setOnSeekCompleteListener(null)
         player?.setOnCompletionListener(null)
         player?.setOnErrorListener(null)
         player?.release()
@@ -124,6 +141,7 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
         releasePlayer()
         items = emptyList()
         itemIndex = 0
+        startVerse = null
         _state.value = SpeechState(initialized = true)
     }
 
@@ -134,6 +152,10 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
         const val PROGRESS_INTERVAL_MS = 100L
     }
 }
+
+/** Seek position for the first chapter when playback starts from a selected verse. */
+internal fun onlineSeekMs(verseStartMs: List<Int?>, startVerse: Int?): Int =
+    if (startVerse == null) 0 else verseStartMs.getOrNull(startVerse - 1) ?: 0
 
 internal fun spokenVerseAt(verseStartMs: List<Int?>, positionMs: Int): Int? {
     var verse: Int? = null

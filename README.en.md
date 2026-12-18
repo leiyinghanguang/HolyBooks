@@ -48,7 +48,7 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 
 ## Audio and offline speech
 
-KJV, WEB and Chinese Union chapter playback streams directly from GitHub by default. The bottom audio-source menu selects a source or device TTS. Failed online playback shows a notice and falls back to an installed offline voice; selected-verse playback always uses device TTS. Audio is not bundled in the APK and playback makes no runtime GitHub API calls.
+KJV, WEB and Chinese Union chapter playback streams directly from GitHub by default. The bottom audio-source menu selects a source or device TTS. Starting from a selected verse seeks the online recording to that verse's timestamp and continues with highlighting. If the verse has no reliable timing, online playback fails, or device TTS is selected, the app falls back to an installed offline voice. Audio is not bundled in the APK and playback makes no runtime GitHub API calls.
 
 Sources are [upverse-audio](https://github.com/leiyinghanguang/upverse-audio) (`current.json` → `kjv3b`, including verse timestamps), [kjv-music-audio](https://github.com/leiyinghanguang/kjv-music-audio) (experimental KJV soft-music narration), [bibletext-audio](https://github.com/leiyinghanguang/bibletext-audio) (David Williams' public-domain WEB narration, 1,189 chapters), and [bible-mp3-cn](https://github.com/leiyinghanguang/bible-mp3-cn) (Rock, Shepherd and Music). Online playback connects to `raw.githubusercontent.com`; WEB also uses `github.com` and `release-assets.githubusercontent.com`. GitHub may log requests under its own policies. Each recording has its own [verse timings](docs/verse-timings.md) in the app. The highlight starts after the introduction. It skips verses with missing or unreliable timings. Music, proper names and differences between the text and narration can affect precision. See the [WEB data attribution](app/src/main/assets/WEB_TIMINGS_NOTICE.txt).
 
@@ -63,7 +63,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Version `0.6.9` (`versionCode = 24`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
+Version `0.7.0` (`versionCode = 25`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 

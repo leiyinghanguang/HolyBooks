@@ -42,6 +42,20 @@ next reliable verse. It never shifts later verse numbers.
 - Android `VerseTimings.kt` rejects malformed chapters (non-integer, non-increasing,
   negative, or all-null arrays) so one bad entry cannot break playback.
 
+## Playback behavior
+
+- The chapter play button starts an online source at the beginning of the chapter. The
+  heading/music intro has no highlight; the first timed verse starts the highlight, and
+  later verses follow their timestamps. Untimed verses are skipped without renumbering.
+- Choosing “read from this verse” on a supported edition and online source starts the
+  chapter online at that verse's timestamp. `OnlineChapterSpeaker` seeks with
+  `SEEK_PREVIOUS_SYNC` before playback, so the first highlight is the chosen verse; later
+  chapters continue from their beginnings. A verse whose slot is `null` has no reliable
+  seek target.
+- If the selected verse has no timing, the online request fails/times out, or the user
+  selected “Device TTS”, playback falls back to the installed offline TTS voice starting
+  from that verse. Quran editions and downloaded non-audio editions always use device TTS.
+
 ## How the timings were produced
 
 ### 1. Cache and verify recordings

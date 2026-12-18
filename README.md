@@ -49,7 +49,7 @@
 
 ### 音频与离线朗读说明
 
-KJV、WEB 与和合本默认优先从 GitHub 按章流式播放，不把音频包进 APK，也不在运行时调用 GitHub API。底部播放栏的音源菜单可选择具体音源或「设备离线 TTS」。在线播放失败会明确提示并回退到离线 TTS；点击某节后选择「朗读本节」仍使用设备 TTS。
+KJV、WEB 与和合本默认优先从 GitHub 按章流式播放，不把音频包进 APK，也不在运行时调用 GitHub API。底部播放栏的音源菜单可选择具体音源或「设备离线 TTS」。从某节点「从本节开始朗读」时，在线音源会跳到该节的起始时间后继续播放并高亮；若所选节没有可靠时间、在线播放失败，或手动选择「设备离线 TTS」，则回退到设备离线 TTS。
 
 在线音源：
 
@@ -78,7 +78,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-当前版本为 `0.6.9`（`versionCode = 24`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+当前版本为 `0.7.0`（`versionCode = 25`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ### Release 出包签名
 

@@ -214,6 +214,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     private var loadToken = 0
     private var searchGeneration = 0
     private var speechLoadGeneration = 0
+    private var pendingOnlineStartVerse: Int? = null
 
     init {
         viewModelScope.launch {
@@ -853,16 +854,20 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
             if (speechBackend.value == SpeechBackend.ONLINE) onlineSpeaker.pause() else speaker.pause()
         } else if (state.paused && state.chapterMode) {
             if (speechBackend.value == SpeechBackend.ONLINE) onlineSpeaker.resume() else speaker.resume()
-        } else {
-            if (ui.edition.code in setOf("cuv", "kjv", "web") && audioMode != AudioPlaybackMode.DEVICE) {
-                startOnlineChapter(ui)
-            } else {
+        } else if (canUseOnlineAudio(ui)) {
+            if (!startOnlineChapter(ui)) {
                 startOfflineChapter(ui.edition, ui.book.id, ui.chapter, ui.bismillah)
             }
+        } else {
+            startOfflineChapter(ui.edition, ui.book.id, ui.chapter, ui.bismillah)
         }
     }
 
-    private fun startOnlineChapter(ui: ReaderUi) {
+    private fun canUseOnlineAudio(ui: ReaderUi): Boolean =
+        ui.edition.code in setOf("cuv", "kjv", "web") && audioMode != AudioPlaybackMode.DEVICE
+
+    /** Returns false when the selected verse has no reliable online timing. */
+    private fun startOnlineChapter(ui: ReaderUi, startVerse: Int? = null): Boolean {
         val (source, chapters) = when (ui.edition.code) {
             "kjv" -> {
                 val source = if (audioMode == AudioPlaybackMode.KJV_MUSIC) "kjv_music" else "kjv"
@@ -874,14 +879,17 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                 source to cuvAudioCatalog.chapters(audioMode.id, ui.book.id, ui.chapter)
             }
         }
-        if (chapters.isEmpty()) {
-            startOfflineChapter(ui.edition, ui.book.id, ui.chapter, ui.bismillah)
-            return
+        if (chapters.isEmpty()) return false
+        if (startVerse != null) {
+            val first = chapters.first()
+            if (first.bookId != ui.book.id || first.chapter != ui.chapter) return false
+            if (first.verseStartMs.getOrNull(startVerse - 1) == null) return false
         }
+        pendingOnlineStartVerse = startVerse
         val generation = ++speechLoadGeneration
         speaker.stop()
         speechBackend.value = SpeechBackend.ONLINE
-        onlineSpeaker.play(chapters, source)
+        onlineSpeaker.play(chapters, source, startVerse)
         viewModelScope.launch {
             delay(8_000)
             if (generation == speechLoadGeneration && speechBackend.value == SpeechBackend.ONLINE &&
@@ -890,19 +898,30 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                 handleOnlineAudioFailure()
             }
         }
+        return true
     }
 
     private fun handleOnlineAudioFailure() {
         if (speechBackend.value != SpeechBackend.ONLINE) return
         val failed = onlineSpeaker.state.value
         val edition = activeEdition ?: return
+        val startVerse = pendingOnlineStartVerse
+        pendingOnlineStartVerse = null
         speechBackend.value = SpeechBackend.TTS
         onlineSpeaker.stop()
         audioNoticeRes = R.string.online_audio_fallback
+        val current = reader
+        if (startVerse != null && current != null && current.edition.id == edition.id &&
+            current.book.id == failed.bookId && current.chapter == failed.chapter
+        ) {
+            startBookSpeechFrom(current, startVerse)
+            return
+        }
         startOfflineChapter(edition, failed.bookId ?: return, failed.chapter ?: 1, null)
     }
 
     private fun startOfflineChapter(edition: Edition, bookId: Int, chapter: Int, bismillah: String?) {
+        pendingOnlineStartVerse = null
         val generation = ++speechLoadGeneration
         speechBackend.value = SpeechBackend.TTS
         onlineSpeaker.stop()
@@ -928,20 +947,22 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
             if (state.playing) onlineSpeaker.pause() else if (state.paused) onlineSpeaker.resume()
             return
         }
-        if (isCurrentVerse) {
+        if (isCurrentVerse && speechBackend.value == SpeechBackend.TTS) {
             if (state.playing) {
                 speaker.pause()
-            } else if (state.paused) {
-                speaker.resume()
-            } else {
-                startBookSpeechFrom(ui, verse.verse)
+                return
             }
-        } else {
-            startBookSpeechFrom(ui, verse.verse)
+            if (state.paused) {
+                speaker.resume()
+                return
+            }
         }
+        if (canUseOnlineAudio(ui) && startOnlineChapter(ui, verse.verse)) return
+        startBookSpeechFrom(ui, verse.verse)
     }
 
     private fun startBookSpeechFrom(ui: ReaderUi, startVerse: Int) {
+        pendingOnlineStartVerse = null
         val generation = ++speechLoadGeneration
         speechBackend.value = SpeechBackend.TTS
         onlineSpeaker.stop()
@@ -974,6 +995,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun stopSpeech() {
+        pendingOnlineStartVerse = null
         speechLoadGeneration++
         speechBackend.value = SpeechBackend.TTS
         onlineSpeaker.stop()

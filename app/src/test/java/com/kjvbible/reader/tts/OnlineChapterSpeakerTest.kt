@@ -20,6 +20,18 @@ class OnlineChapterSpeakerTest {
     }
 
     @Test
+    fun selectedVerseUsesItsTimingForOnlineSeek() {
+        val starts = listOf(null, 1_600, null, 5_600)
+        assertEquals(0, onlineSeekMs(starts, null))
+        assertEquals(0, onlineSeekMs(starts, 1))
+        assertEquals(1_600, onlineSeekMs(starts, 2))
+        assertEquals(0, onlineSeekMs(starts, 3))
+        assertEquals(5_600, onlineSeekMs(starts, 4))
+        assertEquals(0, onlineSeekMs(starts, 5))
+        assertEquals(0, onlineSeekMs(emptyList(), 2))
+    }
+
+    @Test
     fun verseProgressUsesExactTimestampBoundaries() {
         val starts = listOf(0, 2_500, 7_000)
         assertEquals(1, spokenVerseAt(starts, 0))
