@@ -25,17 +25,12 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
     }
     private val progress = object : Runnable {
         override fun run() {
-            if (items.isEmpty()) return
-            val current = player
-            if (_state.value.playing && current != null) {
-                val starts = items.getOrNull(itemIndex)?.verseStartMs.orEmpty()
-                if (starts.isNotEmpty()) {
-                    _state.value = _state.value.copy(
-                        verse = spokenVerseAt(starts, current.currentPosition),
-                    )
-                }
-            }
-            progressHandler.postDelayed(this, 200)
+            val current = player ?: return
+            val starts = items.getOrNull(itemIndex)?.verseStartMs.orEmpty()
+            if (!_state.value.playing || starts.isEmpty()) return
+            val verse = spokenVerseAt(starts, current.currentPosition)
+            if (verse != _state.value.verse) _state.value = _state.value.copy(verse = verse)
+            progressHandler.postDelayed(this, PROGRESS_INTERVAL_MS)
         }
     }
 
@@ -45,7 +40,6 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
         items = chapters
         itemIndex = 0
         this.source = source
-        progressHandler.post(progress)
         startCurrent()
     }
 
@@ -58,7 +52,6 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
             chapterMode = true,
             bookId = item.bookId,
             chapter = item.chapter,
-            verse = if (item.verseStartMs.isEmpty()) null else 1,
             remote = true,
             remoteSource = source,
         )
@@ -78,7 +71,13 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
                 if (token != generation || prepared !== player) return@setOnPreparedListener
                 progressHandler.removeCallbacks(prepareTimeout)
                 prepared.start()
-                _state.value = _state.value.copy(loading = false, playing = true, paused = false)
+                _state.value = _state.value.copy(
+                    loading = false,
+                    playing = true,
+                    paused = false,
+                    verse = spokenVerseAt(item.verseStartMs, prepared.currentPosition),
+                )
+                if (item.verseStartMs.isNotEmpty()) progressHandler.postDelayed(progress, PROGRESS_INTERVAL_MS)
             }
             media.setOnCompletionListener { completed ->
                 if (token != generation || completed !== player) return@setOnCompletionListener
@@ -98,6 +97,7 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
 
     fun pause() {
         if (!_state.value.playing) return
+        progressHandler.removeCallbacks(progress)
         player?.pause()
         _state.value = _state.value.copy(playing = false, paused = true)
     }
@@ -106,9 +106,11 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
         if (!_state.value.paused) return
         player?.start()
         _state.value = _state.value.copy(playing = true, paused = false)
+        progressHandler.post(progress)
     }
 
     private fun releasePlayer() {
+        progressHandler.removeCallbacks(progress)
         player?.setOnPreparedListener(null)
         player?.setOnCompletionListener(null)
         player?.setOnErrorListener(null)
@@ -118,7 +120,6 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
 
     fun stop() {
         generation++
-        progressHandler.removeCallbacks(progress)
         progressHandler.removeCallbacks(prepareTimeout)
         releasePlayer()
         items = emptyList()
@@ -130,14 +131,16 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
 
     private companion object {
         const val PREPARE_TIMEOUT_MS = 10_000L
+        const val PROGRESS_INTERVAL_MS = 100L
     }
 }
 
-internal fun spokenVerseAt(verseStartMs: List<Int>, positionMs: Int): Int? {
-    if (verseStartMs.isEmpty()) return null
-    var verse = 1
+internal fun spokenVerseAt(verseStartMs: List<Int?>, positionMs: Int): Int? {
+    var verse: Int? = null
     for (index in verseStartMs.indices) {
-        if (verseStartMs[index] <= positionMs) verse = index + 1 else break
+        val start = verseStartMs[index] ?: continue
+        if (start > positionMs) break
+        verse = index + 1
     }
     return verse
 }

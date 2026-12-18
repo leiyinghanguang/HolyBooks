@@ -8,7 +8,7 @@ data class OnlineChapter(
     val bookId: Int,
     val chapter: Int,
     val url: String,
-    val verseStartMs: List<Int> = emptyList(),
+    val verseStartMs: List<Int?> = emptyList(),
 )
 
 /** A build-time verified catalog; playback never calls the GitHub API. */
@@ -17,6 +17,7 @@ class CuvAudioCatalog(context: Context) {
         JSONObject(it.readText())
     }
     private val baseUrl = root.getString("baseUrl")
+    private val timings = VerseTimings(context.assets)
 
     fun sourceKey(mode: String): String = when (mode) {
         "rock", "shepherd", "music" -> mode
@@ -35,7 +36,8 @@ class CuvAudioCatalog(context: Context) {
                 val pattern = book.getJSONObject("paths").getString(source)
                 for (chapter in firstChapter..book.getInt("chapters")) {
                     val path = pattern.replace("{chapter}", chapter.toString())
-                    add(OnlineChapter(bookId, chapter, baseUrl + Uri.encode(path, "/")))
+                    val starts = timings.starts(source, bookId, chapter)
+                    add(OnlineChapter(bookId, chapter, baseUrl + Uri.encode(path, "/"), starts))
                 }
             }
         }

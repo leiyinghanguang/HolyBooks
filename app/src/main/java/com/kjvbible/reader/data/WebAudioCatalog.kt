@@ -5,6 +5,7 @@ import org.json.JSONObject
 
 /** David Williams' public-domain WEB narration, stored as GitHub Release assets. */
 class WebAudioCatalog(context: Context) {
+    private val timings = VerseTimings(context.assets)
     private val root: JSONObject = context.assets.open("web_audio_manifest.json").bufferedReader().use {
         JSONObject(it.readText())
     }
@@ -21,7 +22,8 @@ class WebAudioCatalog(context: Context) {
                 val firstChapter = if (bookId == startBookId) startChapter else 1
                 for (chapter in firstChapter..book.getInt("chapters")) {
                     val name = "WEB_${bookId.toString().padStart(2, '0')}_${chapter.toString().padStart(3, '0')}.mp3"
-                    add(OnlineChapter(bookId, chapter, baseUrl + name))
+                    val starts = timings.starts("web", bookId, chapter)
+                    add(OnlineChapter(bookId, chapter, baseUrl + name, starts))
                 }
             }
         }

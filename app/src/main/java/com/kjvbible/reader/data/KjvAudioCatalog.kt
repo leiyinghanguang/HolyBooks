@@ -9,6 +9,7 @@ class KjvAudioCatalog(context: Context) {
         JSONObject(it.readText())
     }
     private val baseUrl = root.getString("baseUrl")
+    private val timings = VerseTimings(context.assets)
     private val musicRoot = context.assets.open("kjv_music_audio_manifest.json").bufferedReader().use {
         JSONObject(it.readText())
     }
@@ -51,7 +52,8 @@ class KjvAudioCatalog(context: Context) {
                 val firstChapter = if (bookId == startBookId) startChapter else 1
                 for (chapter in firstChapter..book.getInt("chapters")) {
                     val path = "audio/b${bookId.toString().padStart(2, '0')}c${chapter.toString().padStart(3, '0')}.mp3"
-                    add(OnlineChapter(bookId, chapter, base + Uri.encode(path, "/")))
+                    val starts = timings.starts("kjv_music", bookId, chapter)
+                    add(OnlineChapter(bookId, chapter, base + Uri.encode(path, "/"), starts))
                 }
             }
         }

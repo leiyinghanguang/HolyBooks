@@ -6,6 +6,20 @@ import org.junit.Test
 
 class OnlineChapterSpeakerTest {
     @Test
+    fun introAndOmittedVersesDoNotShiftHighlighting() {
+        val starts = listOf(1_600, null, 5_300)
+        assertNull(spokenVerseAt(starts, 0))
+        assertNull(spokenVerseAt(starts, 1_599))
+        assertEquals(1, spokenVerseAt(starts, 1_600))
+        assertEquals(1, spokenVerseAt(starts, 5_299))
+        assertEquals(3, spokenVerseAt(starts, 5_300))
+        val sparse = listOf(null, 900, null)
+        assertNull(spokenVerseAt(sparse, 899))
+        assertEquals(2, spokenVerseAt(sparse, 900))
+        assertEquals(2, spokenVerseAt(sparse, 10_000))
+    }
+
+    @Test
     fun verseProgressUsesExactTimestampBoundaries() {
         val starts = listOf(0, 2_500, 7_000)
         assertEquals(1, spokenVerseAt(starts, 0))
