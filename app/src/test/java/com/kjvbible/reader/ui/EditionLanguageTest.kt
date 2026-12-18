@@ -15,8 +15,9 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToIndex
@@ -42,6 +43,7 @@ class EditionLanguageTest {
     @get:Rule
     val compose = createComposeRule()
     private lateinit var vm: BibleViewModel
+    private lateinit var activity: ComponentActivity
 
     @Before
     fun setUp() {
@@ -56,8 +58,8 @@ class EditionLanguageTest {
         }
         check(vm.error == null) { vm.error.orEmpty() }
         check(vm.ready) { "Library initialization timed out" }
-        Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
-            .setContent { BibleApp(vm) }
+        activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        activity.setContent { BibleApp(vm) }
     }
 
     @Test
@@ -102,7 +104,63 @@ class EditionLanguageTest {
     }
 
     @Test
+    @Config(qualifiers = "zh-rCN-w390dp-h960dp-420dpi")
+    fun allCardsStayAlignedWhileEditingVisibility() {
+        val codes = compose.runOnIdle { vm.visibleEditions.map { it.code } }
+        val before = codes.associateWith(::editionBounds)
+        compose.onNodeWithTag("manageEditions").performClick()
+        assertEquals(before, codes.associateWith(::editionBounds))
+        val asv = compose.onNodeWithTag("editionVisibility-asv")
+        asv.assertIsOn().performClick()
+        asv.assertIsOff()
+        assertEquals(before, codes.associateWith(::editionBounds))
+        asv.performClick()
+        asv.assertIsOn()
+        compose.onNodeWithTag("finishManagingEditions").performClick()
+        assertEquals(before, codes.associateWith(::editionBounds))
+    }
+
+    @Test
+    fun managingFromHomeKeepsCurrentCardInPlaceAndBackReturnsToPicker() {
+        selectEdition("kjv")
+        compose.runOnIdle { vm.openPicker() }
+        val before = editionBounds("kjv")
+        compose.onNodeWithTag("manageEditions").performClick()
+        assertEquals(before, editionBounds("kjv"))
+        compose.runOnIdle { activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithTag("manageEditions").assertExists()
+        assertEquals(before, editionBounds("kjv"))
+        compose.runOnIdle { assertEquals(Screen.Picker, vm.screen) }
+    }
+
+    @Test
+    fun previouslyHiddenEditionDoesNotDisplaceNextVisibleCardWhenManaging() {
+        compose.runOnIdle { vm.setEditionVisible(vm.editions.first { it.code == "kjv" }, false) }
+        val before = editionBounds("asv")
+        compose.onNodeWithTag("manageEditions").performClick()
+        assertEquals(before, editionBounds("asv"))
+        compose.onNodeWithTag("finishManagingEditions").performClick()
+        assertEquals(before, editionBounds("asv"))
+    }
+
+    @Test
+    fun managementRoundTripPreservesScrolledQuranCardPosition() {
+        compose.onNodeWithTag("editionList")
+            .performScrollToNode(hasText("Quran · DS V4 Pro English"))
+        val before = editionBounds("quran_ds_en")
+        compose.onNodeWithTag("manageEditions").performClick()
+        assertEquals(before, editionBounds("quran_ds_en"))
+        compose.onNodeWithTag("editionManagerSearch").performTextInput("zzz-no-edition")
+        compose.onNodeWithText("Nothing found.").assertExists()
+        compose.onNodeWithContentDescription("Clear search").performClick()
+        assertEquals(before, editionBounds("quran_ds_en"))
+        compose.onNodeWithTag("finishManagingEditions").performClick()
+        assertEquals(before, editionBounds("quran_ds_en"))
+    }
+
+    @Test
     fun editionManagerSearchesRemoteCatalogWithoutRegroupingInstalledEditions() {
+        val before = editionBounds("kjv")
         compose.onNodeWithTag("manageEditions").performClick()
         compose.onNodeWithText("Shown editions").assertDoesNotExist()
         compose.onNodeWithText("Hidden editions").assertDoesNotExist()
@@ -111,6 +169,9 @@ class EditionLanguageTest {
             .performScrollToNode(hasTestTag("remoteEdition-fr_apee"))
         compose.onNodeWithTag("remoteEdition-fr_apee").assertExists()
         compose.onNodeWithText("Le Bible de I'Épée").assertExists()
+        compose.onNodeWithTag("finishManagingEditions").performClick()
+        assertEquals(before, editionBounds("kjv"))
+        compose.onNodeWithTag("remoteEdition-fr_apee").assertDoesNotExist()
     }
 
     @Test
@@ -540,6 +601,11 @@ class EditionLanguageTest {
                 "known=${vm.searchTotalKnown}, failed=${vm.searchFailed}, results=${vm.results.size})"
         }
     }
+
+    private fun editionBounds(code: String) =
+        listOf("editionCard", "editionTitle", "editionBadge").associateWith { part ->
+            compose.onNodeWithTag("$part-$code", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        }
 
     private fun selectEdition(code: String) {
         compose.runOnIdle { vm.selectEdition(vm.editions.first { it.code == code }) }

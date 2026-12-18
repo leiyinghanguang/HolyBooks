@@ -48,7 +48,8 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
         LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr,
     ) {
         KjvTheme(darkTheme = isSystemInDarkTheme()) {
-            EdgeNavigationHost(vm) { screen ->
+            val picker = remember(vm) { EditionPickerState() }
+            EdgeNavigationHost(vm, allowForward = !picker.managing) { screen ->
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     when {
                     vm.error != null -> Box(
@@ -63,7 +64,7 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
                     }
 
                     else -> when (screen) {
-                        Screen.Picker -> EditionPickerScreen(vm)
+                        Screen.Picker -> EditionPickerScreen(vm, picker)
                         Screen.Home -> HomeScreen(vm)
                         is Screen.Chapters -> ChaptersScreen(vm, screen.bookId)
                         is Screen.Reader -> ReaderScreen(vm, screen)
@@ -74,6 +75,10 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
             // Swipe/back gestures are navigation only. At the picker root they
             // are consumed instead of unexpectedly finishing the activity.
             BackHandler {
+                if (picker.managing) {
+                    picker.finish()
+                    return@BackHandler
+                }
                 when (appBackAction(vm.canGoBack, vm.screen, vm.tab)) {
                     AppBackAction.BACK -> vm.back()
                     AppBackAction.READ_TAB -> {

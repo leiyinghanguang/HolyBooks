@@ -107,7 +107,11 @@
     <string name="last_visible_edition_locked">至少保留一个显示版本</string>
     <string name="done">完成</string>
     <string name="show_all_editions">全部显示</string>
-    <string name="search_editions">搜索已安装及 141 个可下载版本</string>
+    <string name="search_editions">搜索版本或语言</string>
+    <string name="clear_edition_search">清空搜索</string>
+    <string name="hide_edition">隐藏版本</string>
+    <string name="show_edition">显示版本</string>
+    <string name="previously_hidden_editions">之前隐藏的版本</string>
     <string name="shown_editions">已显示版本</string>
     <string name="hidden_editions">已隐藏版本</string>
     <string name="downloadable_editions">可下载版本（%1$d）</string>

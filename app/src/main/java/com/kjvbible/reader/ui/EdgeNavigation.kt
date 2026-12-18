@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 private const val PAGE_ANIMATION_MS = 280
 
 @Composable
-fun EdgeNavigationHost(vm: BibleViewModel, content: @Composable (Screen) -> Unit) {
+fun EdgeNavigationHost(vm: BibleViewModel, allowForward: Boolean, content: @Composable (Screen) -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -39,7 +39,7 @@ fun EdgeNavigationHost(vm: BibleViewModel, content: @Composable (Screen) -> Unit
             content(target)
         }
 
-        if (vm.canGoForward) {
+        if (allowForward && vm.canGoForward) {
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)

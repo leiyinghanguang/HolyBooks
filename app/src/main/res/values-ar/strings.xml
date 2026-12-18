@@ -106,7 +106,11 @@
     <string name="last_visible_edition_locked">يجب إبقاء نسخة واحدة ظاهرة على الأقل</string>
     <string name="done">تم</string>
     <string name="show_all_editions">إظهار الكل</string>
-    <string name="search_editions">ابحث في النسخ المثبتة و141 نسخة قابلة للتنزيل</string>
+    <string name="search_editions">ابحث عن نسخة أو لغة</string>
+    <string name="clear_edition_search">مسح البحث</string>
+    <string name="hide_edition">إخفاء النسخة</string>
+    <string name="show_edition">إظهار النسخة</string>
+    <string name="previously_hidden_editions">النسخ المخفية سابقًا</string>
     <string name="shown_editions">النسخ الظاهرة</string>
     <string name="hidden_editions">النسخ المخفية</string>
     <string name="downloadable_editions">نسخ قابلة للتنزيل (%1$d)</string>

@@ -36,9 +36,9 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 - Pause, resume and stop controls
 - Bookmarks, notes, persistent text-size and font-family settings, light and dark themes
 - Bundled Noto Serif SC, Noto Sans SC and a renamed LXGW WenKai reading subset for visibly distinct Chinese typography
-- Edition visibility management with a subtle selected-edition orbiting glow and a soft fade/blur for hidden names
-- Edition management transforms the current picker instead of opening a dialog; hidden editions retain their original positions
-- Search installed and 141 downloadable editions together; newly downloaded cards stay in place for the current session and highlight once
+- Choose and manage editions in the same list. Names, badges and the current edition's glow stay in place as visibility and lock icons appear.
+- Tap a card to change its visibility without moving it. Done and Back collapse hidden cards. Reopen management to restore them below the visible editions.
+- Search installed and 141 downloadable editions from the toolbar. Downloads highlight in place. Leaving search or the download list returns you to your previous position in the picker.
 - User-selected downloads show transfer/import progress and become fully offline editions with search, bookmarks and TTS
 - New Testament-only, Old Testament-only and incomplete sources are labelled before download; text rights remain with their publishers
 - Verse numbers scale with the body text; Quran lists show surah numbers and numbered reader titles
@@ -63,7 +63,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Current version: `0.6.8` (`versionCode = 23`); minimum Android 8.0 (API 26). Release builds enable R8 minification/obfuscation and resource shrinking.
+Version `0.6.9` (`versionCode = 24`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 

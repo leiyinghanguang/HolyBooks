@@ -108,7 +108,11 @@
     <string name="last_visible_edition_locked">Keep at least one edition visible</string>
     <string name="done">Done</string>
     <string name="show_all_editions">Show all</string>
-    <string name="search_editions">Search installed and 141 downloadable editions</string>
+    <string name="search_editions">Search editions or languages</string>
+    <string name="clear_edition_search">Clear search</string>
+    <string name="hide_edition">Hide edition</string>
+    <string name="show_edition">Show edition</string>
+    <string name="previously_hidden_editions">Previously hidden</string>
     <string name="shown_editions">Shown editions</string>
     <string name="hidden_editions">Hidden editions</string>
     <string name="downloadable_editions">Downloadable editions (%1$d)</string>
