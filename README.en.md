@@ -31,7 +31,7 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 - Bilingual section headings and native edition names, without copyright/source subtitles or footer text in the picker
 - Full-text search, including Chinese character search and Arabic normalization
 - Offline chapter and verse reading using installed Android text-to-speech voices
-- Optional online chapter audio: KJV Kokoro AI `kjv3b` with verse timing, experimental KJV soft-music narration, David Williams' WEB narration, and three Chinese Union sources
+- Optional online chapter audio: verse highlighting for both KJV recordings, David Williams' WEB narration and three Chinese Union recordings
 - Clear fallback to offline TTS when online audio fails
 - Pause, resume and stop controls
 - Bookmarks, notes, persistent text-size and font-family settings, light and dark themes
@@ -50,7 +50,7 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 
 KJV, WEB and Chinese Union chapter playback streams directly from GitHub by default. The bottom audio-source menu selects a source or device TTS. Failed online playback shows a notice and falls back to an installed offline voice; selected-verse playback always uses device TTS. Audio is not bundled in the APK and playback makes no runtime GitHub API calls.
 
-Sources are [upverse-audio](https://github.com/leiyinghanguang/upverse-audio) (`current.json` → `kjv3b`, including verse timestamps), [bibletext-audio](https://github.com/leiyinghanguang/bibletext-audio) (David Williams' public-domain WEB narration, 1,189 chapters), and [bible-mp3-cn](https://github.com/leiyinghanguang/bible-mp3-cn) (Rock, Shepherd and Music). Online playback connects to `raw.githubusercontent.com`; WEB also uses `github.com` and `release-assets.githubusercontent.com`. GitHub may log requests under its own policies. WEB currently has chapter-level playback without online verse highlighting.
+Sources are [upverse-audio](https://github.com/leiyinghanguang/upverse-audio) (`current.json` → `kjv3b`, including verse timestamps), [kjv-music-audio](https://github.com/leiyinghanguang/kjv-music-audio) (experimental KJV soft-music narration), [bibletext-audio](https://github.com/leiyinghanguang/bibletext-audio) (David Williams' public-domain WEB narration, 1,189 chapters), and [bible-mp3-cn](https://github.com/leiyinghanguang/bible-mp3-cn) (Rock, Shepherd and Music). Online playback connects to `raw.githubusercontent.com`; WEB also uses `github.com` and `release-assets.githubusercontent.com`. GitHub may log requests under its own policies. Each recording has its own [verse timings](docs/verse-timings.md) in the app. The highlight starts after the introduction. It skips verses with missing or unreliable timings. Music, proper names and differences between the text and narration can affect precision. See the [WEB data attribution](app/src/main/assets/WEB_TIMINGS_NOTICE.txt).
 
 For offline speech, the app selects an installed **offline** voice matching the edition's language. A suitable English, Chinese or Arabic voice must already be available on the device. If no such voice is available, the app shows a clear message. Install or enable voices in the device's text-to-speech settings; menu names vary by manufacturer.
 

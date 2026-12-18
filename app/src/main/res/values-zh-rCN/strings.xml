@@ -81,7 +81,7 @@
     <string name="speech_language_missing">设备未安装此语言的离线语音。请先在 Android 文字转语音设置中安装离线语音，再重试。</string>
     <string name="speech_engine_missing">设备朗读引擎不可用。请安装或启用支持离线的文字转语音引擎，再重试。</string>
 
-    <string name="about_text">圣经版本：钦定本 KJV（1769）、美国标准本 ASV（1901）、世界英语圣经 WEB、杨氏直译本 YLT、和合本（1919）。均为公有领域（KJV 在英国受永久皇家版权限制）。\n\n古兰经：阿拉伯原文逐字取自 Tanzil Project（Uthmani，v1.1，CC BY 3.0，https://tanzil.net）。原文没有括号注释，应用也不添加。DeepSeek Flash 2 中文及 DS V4 Pro English 为项目所有者提供的独立译本，按提供的文本原样导入。译本表达经义，并非阿拉伯语原文。\n\nKJV、WEB 与和合本可从项目的 GitHub 音频仓库按章在线播放。KJV 使用带逐节时间的 Kokoro AI 音频；WEB 使用 David Williams 公有领域真人朗读，暂无逐节时间；和合本可选磐石版、好牧人版和音乐版。在线播放失败会回退到设备已安装的离线 TTS，其他版本始终使用离线朗读。本应用无广告、无统计；网络权限仅用于可选音频及用户主动下载的经文版本。书签与笔记只保存在你的设备上。</string>
+    <string name="about_text">圣经版本：钦定本 KJV（1769）、美国标准本 ASV（1901）、世界英语圣经 WEB、杨氏直译本 YLT、和合本（1919）。均为公有领域（KJV 在英国受永久皇家版权限制）。\n\n古兰经：阿拉伯原文逐字取自 Tanzil Project（Uthmani，v1.1，CC BY 3.0，https://tanzil.net）。原文没有括号注释，应用也不添加。DeepSeek Flash 2 中文及 DS V4 Pro English 为项目所有者提供的独立译本，按提供的文本原样导入。译本表达经义，并非阿拉伯语原文。\n\nKJV、WEB 与和合本可从项目的 GitHub 音频仓库按章在线播放。KJV 可选 Kokoro AI 或轻音乐版，WEB 使用 David Williams 真人朗读，和合本可选磐石版、好牧人版和音乐版。播放时按各自的时间表逐节高亮，缺少时间的经节会跳过。在线播放失败会回退到设备已安装的离线 TTS，其他版本始终使用离线朗读。本应用无广告、无统计；网络权限仅用于可选音频及用户主动下载的经文版本。书签与笔记只保存在你的设备上。</string>
     <string name="choose_audio">选择音频来源</string>
     <string name="audio_auto">自动（优先在线播放）</string>
     <string name="audio_rock">和合本 · 磐石版</string>

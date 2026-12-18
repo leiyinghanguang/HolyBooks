@@ -31,7 +31,7 @@
 - 首次启动选择版本，阅读时可随时切换
 - 英文、中文逐字及阿拉伯语全文检索；阿拉伯语检索忽略变音符号与 alef 变体
 - **设备离线朗读**：整章连续朗读、单节朗读、暂停／继续、停止
-- **在线章节音频**：KJV 使用 Kokoro AI `kjv3b` 并支持逐节高亮；WEB 使用 David Williams 真人朗读；和合本可选磐石版、好牧人版、音乐版，播放失败自动回退到离线 TTS
+- **在线章节音频**：KJV、WEB 和和合本的六种在线音源均支持按经文节号跟随高亮，播放失败自动回退到离线 TTS
 - 书签、纯文本笔记、字号及正文字体调节、日间／夜间主题；首页「阅读设置」可持久保存选择
 - 内置思源宋体、思源黑体、霞鹜文楷阅读裁剪版，中文不再依赖不同手机对系统字体族的实现
 - 点击「管理版本」可在原列表编辑。版本名称、语言标记和当前版本的微光保持原位，右侧图标显示可见、隐藏或锁定状态
@@ -53,9 +53,11 @@ KJV、WEB 与和合本默认优先从 GitHub 按章流式播放，不把音频�
 
 在线音源：
 
-- KJV：[upverse-audio](https://github.com/leiyinghanguang/upverse-audio)，使用 `current.json` 所指的 `kjv3b`，清单一并保存逐节起始时间；另有[轻音乐朗读版](https://github.com/leiyinghanguang/kjv-music-audio)，完整 1,189 章，不含逐节时间。
-- WEB：[bibletext-audio](https://github.com/leiyinghanguang/bibletext-audio)，David Williams 公有领域真人朗读，按 `web-williams-ot-v1` / `web-williams-nt-v1` 两个 Release 提供 1,189 章；当前仅按章播放，不含逐节时间。
+- KJV：[upverse-audio](https://github.com/leiyinghanguang/upverse-audio)，使用 `current.json` 所指的 `kjv3b`，清单一并保存逐节起始时间；另有[轻音乐朗读版](https://github.com/leiyinghanguang/kjv-music-audio)，共 1,189 章，单独对齐轻音乐版录音。
+- WEB：[bibletext-audio](https://github.com/leiyinghanguang/bibletext-audio)，David Williams 公有领域真人朗读，按 `web-williams-ot-v1` / `web-williams-nt-v1` 两个 Release 提供 1,189 章；逐节时间取自同一批录音的 [BibleText 数据](app/src/main/assets/WEB_TIMINGS_NOTICE.txt)，按应用经文核对。
 - 和合本：[bible-mp3-cn](https://github.com/leiyinghanguang/bible-mp3-cn)，提供磐石版、好牧人版和音乐版。
+
+逐节高亮使用随应用打包的[时间表](app/src/main/assets/verse_timings/)。章节仍然连续播放，片头报幕和前奏结束后再开始高亮。新时间表随新版应用生效。生成和校验步骤见[音频时间表说明](docs/verse-timings.md)。
 
 应用只申请可选在线播放所需的 `INTERNET` 权限。在线播放会直接连接 `raw.githubusercontent.com`，WEB 还会连接 `github.com` 和 `release-assets.githubusercontent.com`，不需要账号；GitHub 可能按其政策记录网络请求。其他版本始终由 Android 本机 `TextToSpeech` 引擎和设备上**已安装的离线语音**完成。
 
@@ -100,11 +102,13 @@ app/src/main/
   assets/cuv_audio_manifest.json     固定提交的和合本章节 URL 清单
   assets/kjv_audio_manifest.json     固定提交的 KJV 章节 URL 与逐节时间清单
   assets/web_audio_manifest.json     已完整核验的 WEB Release 章节 URL 清单
+  assets/verse_timings/              五种后续音源（WEB、和合本三种、KJV 轻音乐）的逐节时间表
   java/com/kjvbible/reader/
     MainActivity.kt
     data/BibleRepository.kt          只读经文库 + 书签／笔记数据库
     data/Models.kt
     tts/OfflineSpeaker.kt            本机离线 TTS、连续朗读、暂停／继续
+    data/VerseTimings.kt            按音源加载本地逐节时间表
     tts/OnlineChapterSpeaker.kt      在线章节流式播放、逐节进度与失败回调
     ui/BibleViewModel.kt             版本、导航、阅读、搜索、朗读状态
     ui/EditionPickerScreen.kt        八个版本的选择
@@ -123,7 +127,11 @@ tools/build_kjv_audio_manifest.py    生成并逐章核对 KJV URL 和逐节时�
 tools/prepare_kjv_music_audio.py     下载并逐章核验 KJV 轻音乐 ZIP
 tools/build_kjv_music_audio_manifest.py 生成固定提交的 KJV 音乐版清单
 tools/build_web_audio_manifest.py    核对 WEB 1,189 个 Release 资产并生成清单
-docs/                               隐私政策、商店素材和上架清单
+tools/import_web_timings.py          转换并校验 WEB 的 BibleText 逐节时间
+tools/cache_chapter_audio.py         下载／校验用于本地对齐的固定版本章节 MP3
+tools/transcribe_audio.py            用 SenseVoice 在本地生成带时间戳的章节转写
+tools/align_verse_timings.py         将章节转写对齐为逐节起始时间并输出时间表
+docs/                               隐私政策、商店素材、上架清单与音频时间表说明
 .sources/                           本地原始输入，不上传 GitHub
 signing/                            本地签名配置，不进入主仓库；私有备份位置见出包说明
 ```
@@ -185,7 +193,7 @@ KJV 轻音乐版重新整理自 [UniqueBible_MP3_KJV_soft_music](https://github.
 - 数据库完整性、经文逐字一致性和搜索可在构建机上验证。
 - 离线朗读需要在实际设备上安装目标语言语音后验证；无语音的设备会显示提示，不承诺任意设备都能朗读阿拉伯语。
 - 在线音频为按章流式播放，首次缓冲和章节衔接速度取决于设备及到 GitHub 的网络；当前不做整章预下载或持久音频缓存。
-- WEB 音源暂未加入逐节时间，因此支持章节跟随和跨卷连续播放，但不在线逐节高亮；KJV 的逐节高亮不受影响。
+- 高亮单位是经文的一节。音乐、特殊人名、跨章朗读和原文差异可能影响精度。没有可靠时间的节会跳过。
 - 笔记为纯文本，没有同步或导出。
 - 首次启动需一次性解压约 67.5 MB 数据库。
 - 和合本采用 eBible 的 1919 文本，个别书卷节号与 KJV 不同（源文本如此）。
