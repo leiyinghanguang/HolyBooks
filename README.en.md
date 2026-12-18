@@ -31,7 +31,7 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 - Bilingual section headings and native edition names, without copyright/source subtitles or footer text in the picker
 - Full-text search, including Chinese character search and Arabic normalization
 - Offline chapter and verse reading using installed Android text-to-speech voices
-- Optional online chapter audio: KJV Kokoro AI `kjv3b` with verse timing, David Williams' WEB narration, and three Chinese Union sources
+- Optional online chapter audio: KJV Kokoro AI `kjv3b` with verse timing, experimental KJV soft-music narration, David Williams' WEB narration, and three Chinese Union sources
 - Clear fallback to offline TTS when online audio fails
 - Pause, resume and stop controls
 - Bookmarks, notes, persistent text-size and font-family settings, light and dark themes
@@ -63,7 +63,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Current version: `0.6.7` (`versionCode = 22`); minimum Android 8.0 (API 26). Release builds enable R8 minification/obfuscation and resource shrinking.
+Current version: `0.6.8` (`versionCode = 23`); minimum Android 8.0 (API 26). Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 
@@ -97,7 +97,7 @@ When regenerating content, update `ASSET_CONTENT_VERSION` on Android and `bundle
 
 Bible and Arabic Quran source notices are listed in [texts/README.md](texts/README.md). The supplied Chinese and English translation files do not state their origin or redistribution licence. Verify those rights before commercial or public distribution.
 
-Online audio is not redistributed in this repository or APK. KJV uses the UpVerse repository's Kokoro-82M AI speech (not a human recording); WEB uses David Williams' public-domain narration; Chinese Union uses `bible-mp3-cn`. Forking does not change audio rights, so upstream recording permissions must still be confirmed before commercial redistribution.
+Online audio is not redistributed in this repository or APK. KJV uses the UpVerse repository's Kokoro-82M AI speech (not a human recording); WEB uses David Williams' public-domain narration; Chinese Union uses `bible-mp3-cn`. The experimental KJV soft-music source is derived from `otseng/UniqueBible_MP3_KJV_soft_music`; its upstream recording/music license is unspecified and redistribution permission remains unconfirmed. Forking does not change audio rights, so upstream recording permissions must still be confirmed before commercial redistribution.
 
 The bundled reading fonts are subsets of Noto Serif SC, Noto Sans SC and LXGW WenKai v1.530 under SIL OFL 1.1. The WenKai subset is internally renamed `HolyBooks Reading Kai` to respect its Reserved Font Name condition. See `tools/build_reading_fonts.py` and `docs/font-licenses/`.
 

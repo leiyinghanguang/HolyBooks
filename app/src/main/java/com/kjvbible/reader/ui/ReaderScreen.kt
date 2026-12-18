@@ -435,6 +435,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                     "shepherd" -> R.string.audio_shepherd
                                     "music" -> R.string.audio_music
                                     "kjv" -> R.string.audio_kjv
+                                    "kjv_music" -> R.string.audio_kjv_music
                                     "web" -> R.string.audio_web
                                     else -> R.string.audio_rock
                                 },
@@ -958,7 +959,12 @@ private fun AudioModeDialog(
             AudioPlaybackMode.MUSIC,
             AudioPlaybackMode.DEVICE,
         )
-        "kjv" -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.KJV, AudioPlaybackMode.DEVICE)
+        "kjv" -> listOf(
+            AudioPlaybackMode.AUTO,
+            AudioPlaybackMode.KJV,
+            AudioPlaybackMode.KJV_MUSIC,
+            AudioPlaybackMode.DEVICE,
+        )
         "web" -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.WEB, AudioPlaybackMode.DEVICE)
         else -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.DEVICE)
     }
@@ -985,6 +991,7 @@ private fun AudioModeDialog(
                                     AudioPlaybackMode.SHEPHERD -> R.string.audio_shepherd
                                     AudioPlaybackMode.MUSIC -> R.string.audio_music
                                     AudioPlaybackMode.KJV -> R.string.audio_kjv
+                                    AudioPlaybackMode.KJV_MUSIC -> R.string.audio_kjv_music
                                     AudioPlaybackMode.WEB -> R.string.audio_web
                                     AudioPlaybackMode.DEVICE -> R.string.audio_device
                                 },

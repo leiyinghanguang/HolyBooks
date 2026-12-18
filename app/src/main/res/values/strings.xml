@@ -89,6 +89,7 @@
     <string name="audio_shepherd">Chinese Union · Shepherd</string>
     <string name="audio_music">Chinese Union · Music</string>
     <string name="audio_kjv">KJV · Kokoro AI (kjv3b)</string>
+    <string name="audio_kjv_music">KJV · Soft music narration</string>
     <string name="audio_web">WEB · David Williams</string>
     <string name="audio_device">Device offline TTS</string>
     <string name="online_audio_fallback">Online audio is unavailable. Switched to device offline speech.</string>

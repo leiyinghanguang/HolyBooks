@@ -53,7 +53,7 @@ KJV、WEB 与和合本默认优先从 GitHub 按章流式播放，不把音频�
 
 在线音源：
 
-- KJV：[upverse-audio](https://github.com/leiyinghanguang/upverse-audio)，使用 `current.json` 所指的 `kjv3b`，清单一并保存逐节起始时间。
+- KJV：[upverse-audio](https://github.com/leiyinghanguang/upverse-audio)，使用 `current.json` 所指的 `kjv3b`，清单一并保存逐节起始时间；另有[轻音乐朗读版](https://github.com/leiyinghanguang/kjv-music-audio)，完整 1,189 章，不含逐节时间。
 - WEB：[bibletext-audio](https://github.com/leiyinghanguang/bibletext-audio)，David Williams 公有领域真人朗读，按 `web-williams-ot-v1` / `web-williams-nt-v1` 两个 Release 提供 1,189 章；当前仅按章播放，不含逐节时间。
 - 和合本：[bible-mp3-cn](https://github.com/leiyinghanguang/bible-mp3-cn)，提供磐石版、好牧人版和音乐版。
 
@@ -76,7 +76,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-版本：`versionCode = 22`、`versionName = 0.6.7`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+版本：`versionCode = 23`、`versionName = 0.6.8`；`compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ### Release 出包签名
 
@@ -120,6 +120,8 @@ tools/build_library_db.py           从原始文本重建离线数据库
 tools/validate_library.py           逐节校验阿拉伯语及两份中文／英文译本
 tools/build_cuv_audio_manifest.py    生成并完整核对和合本三个音源清单
 tools/build_kjv_audio_manifest.py    生成并逐章核对 KJV URL 和逐节时间
+tools/prepare_kjv_music_audio.py     下载并逐章核验 KJV 轻音乐 ZIP
+tools/build_kjv_music_audio_manifest.py 生成固定提交的 KJV 音乐版清单
 tools/build_web_audio_manifest.py    核对 WEB 1,189 个 Release 资产并生成清单
 docs/                               隐私政策、商店素材和上架清单
 .sources/                           本地原始输入，不上传 GitHub
@@ -161,6 +163,8 @@ python tools/validate_library.py .
 经文内容的许可与应用代码相互独立。请在上架或公开传播这两份译本前确认其来源及授权。
 
 音频不随主仓库或 APK 分发。KJV 在线音频来自上述 UpVerse 仓库的 Kokoro-82M AI 语音（Kokoro 模型代码为 Apache-2.0，并非真人录音）；WEB 为 David Williams 的公有领域朗读；和合本音源来自上述 `bible-mp3-cn` 仓库。Fork 不会自动改变录音权利或许可，公开商业分发前仍需确认上游音频授权。
+
+KJV 轻音乐版重新整理自 [UniqueBible_MP3_KJV_soft_music](https://github.com/otseng/UniqueBible_MP3_KJV_soft_music)。上游没有 LICENSE，也没有标明录音和配乐的原始权利人，因此再分发授权仍未确认；应用只链接该实验性音源，不将音频打入安装包。
 
 阅读字体采用 Noto Serif SC、Noto Sans SC（Google Fonts）及霞鹜文楷 v1.530，均为 SIL OFL 1.1。应用内字体只保留当前经文与界面所需字符；霞鹜文楷裁剪版按其保留字体名称条款改名为 `HolyBooks Reading Kai`。原始来源、固定版本及重建方式见 `tools/build_reading_fonts.py`，完整许可证见 `docs/font-licenses/`。
 

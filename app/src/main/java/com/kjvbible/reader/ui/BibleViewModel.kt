@@ -78,6 +78,7 @@ enum class AudioPlaybackMode(val id: String) {
     SHEPHERD("shepherd"),
     MUSIC("music"),
     KJV("kjv"),
+    KJV_MUSIC("kjv_music"),
     WEB("web"),
     DEVICE("device"),
     ;
@@ -863,7 +864,10 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun startOnlineChapter(ui: ReaderUi) {
         val (source, chapters) = when (ui.edition.code) {
-            "kjv" -> "kjv" to kjvAudioCatalog.chapters(ui.book.id, ui.chapter)
+            "kjv" -> {
+                val source = if (audioMode == AudioPlaybackMode.KJV_MUSIC) "kjv_music" else "kjv"
+                source to kjvAudioCatalog.chapters(audioMode.id, ui.book.id, ui.chapter)
+            }
             "web" -> "web" to webAudioCatalog.chapters(ui.book.id, ui.chapter)
             else -> {
                 val source = cuvAudioCatalog.sourceKey(audioMode.id)

@@ -87,6 +87,7 @@
     <string name="audio_shepherd">الصينية · Shepherd</string>
     <string name="audio_music">الصينية · Music</string>
     <string name="audio_kjv">KJV · Kokoro AI (kjv3b)</string>
+    <string name="audio_kjv_music">KJV · قراءة مع موسيقى هادئة</string>
     <string name="audio_web">WEB · David Williams</string>
     <string name="audio_device">تحويل النص إلى كلام على الجهاز</string>
     <string name="online_audio_fallback">تعذر تشغيل الصوت عبر الإنترنت؛ تم التبديل إلى القراءة على الجهاز.</string>

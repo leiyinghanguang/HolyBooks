@@ -62,6 +62,19 @@ class OnlineAudioCatalogTest {
     }
 
     @Test
+    fun kjvSoftMusicHasAllChaptersWithoutInventedVerseTimings() {
+        val chapters = KjvAudioCatalog(app).chapters("kjv_music", 1, 1)
+        assertEquals(1_189, chapters.size)
+        assertTrue(chapters.first().url.endsWith("/audio/b01c001.mp3"))
+        assertEquals(66 to 22, chapters.last().bookId to chapters.last().chapter)
+        assertTrue(chapters.last().url.endsWith("/audio/b66c022.mp3"))
+        assertTrue(chapters.all { it.verseStartMs.isEmpty() })
+        assertTrue(chapters.all { "/pending/" !in it.url })
+        val queue = KjvAudioCatalog(app).chapters("kjv_music", 32, 4)
+        assertEquals(33 to 1, queue[1].bookId to queue[1].chapter)
+    }
+
+    @Test
     fun webHasAllChaptersAndUsesTheVerifiedReleaseAssets() {
         val chapters = WebAudioCatalog(app).chapters(1, 1)
         assertEquals(1_189, chapters.size)

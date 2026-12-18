@@ -88,6 +88,7 @@
     <string name="audio_shepherd">和合本 · 好牧人版</string>
     <string name="audio_music">和合本 · 音乐版</string>
     <string name="audio_kjv">KJV · Kokoro AI（kjv3b）</string>
+    <string name="audio_kjv_music">KJV · 轻音乐朗读版</string>
     <string name="audio_web">WEB · David Williams 真人朗读</string>
     <string name="audio_device">设备离线 TTS</string>
     <string name="online_audio_fallback">在线音频不可用，已切换为设备离线朗读。</string>
