@@ -1,6 +1,8 @@
 package com.kjvbible.reader.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -30,9 +31,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,13 +42,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,18 +70,31 @@ import com.kjvbible.reader.data.RemoteBibleVersion
 fun EditionPickerScreen(vm: BibleViewModel) {
     val bible = vm.visibleEditions.filter { it.collectionId == 1 }
     val quran = vm.visibleEditions.filter { it.collectionId == 2 }
-    var showManager by remember { mutableStateOf(false) }
+    var manageMode by remember { mutableStateOf(false) }
+    var search by remember { mutableStateOf("") }
+    var sessionDownloads by remember { mutableStateOf(setOf<String>()) }
+    var handledInstallCode by remember { mutableStateOf<String?>(null) }
+    val managePulse = if (manageMode) rememberEditionBreathingPulse() else 0f
+
+    LaunchedEffect(vm.lastInstalledEditionCode, manageMode) {
+        val code = vm.lastInstalledEditionCode
+        if (code != null && code != handledInstallCode) {
+            handledInstallCode = code
+            if (manageMode) sessionDownloads = sessionDownloads + code
+        }
+    }
+    BackHandler(enabled = manageMode) { manageMode = false }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.choose_edition)) },
+                title = { Text(stringResource(if (manageMode) R.string.manage_editions else R.string.choose_edition)) },
                 navigationIcon = {
-                    if (vm.canGoBack) {
-                        IconButton(onClick = { vm.back() }) {
+                    if (manageMode || vm.canGoBack) {
+                        IconButton(onClick = { if (manageMode) manageMode = false else vm.back() }) {
                             Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
+                                if (manageMode) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.back),
                             )
                         }
@@ -92,130 +107,133 @@ fun EditionPickerScreen(vm: BibleViewModel) {
         },
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp) {
-                Button(
-                    onClick = { showManager = true },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                        .testTag("manageEditions"),
-                ) {
-                    Icon(Icons.Filled.Edit, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.manage_editions))
+                if (manageMode) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OutlinedButton(onClick = vm::showAllEditions, modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.show_all_editions))
+                        }
+                        Button(onClick = { manageMode = false }, modifier = Modifier.weight(1f).testTag("finishManagingEditions")) {
+                            Text(stringResource(R.string.done))
+                        }
+                    }
+                } else {
+                    Button(
+                        onClick = {
+                            search = ""
+                            sessionDownloads = emptySet()
+                            manageMode = true
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .testTag("manageEditions"),
+                    ) {
+                        Icon(Icons.Filled.Edit, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.manage_editions))
+                    }
                 }
             }
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).testTag("editionList"),
+            modifier = Modifier.fillMaxSize().padding(padding).testTag(if (manageMode) "editionVisibilityList" else "editionList"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (bible.isNotEmpty()) {
-                item(key = "bible-heading") { SectionLabel(stringResource(R.string.bible_section)) }
-                items(bible, key = { it.id }) { edition ->
-                    EditionRow(edition, edition.id == vm.activeEdition?.id) { vm.selectEdition(edition) }
+            if (!manageMode) {
+                if (bible.isNotEmpty()) {
+                    item(key = "bible-heading") { SectionLabel(stringResource(R.string.bible_section)) }
+                    items(bible, key = { it.id }) { edition ->
+                        EditionRow(edition, edition.id == vm.activeEdition?.id) { vm.selectEdition(edition) }
+                    }
+                }
+
+                if (quran.isNotEmpty()) {
+                    item(key = "quran-heading") {
+                        Spacer(Modifier.height(20.dp))
+                        SectionLabel(stringResource(R.string.quran_section))
+                    }
+                    items(quran, key = { it.id }) { edition ->
+                        EditionRow(edition, edition.id == vm.activeEdition?.id) { vm.selectEdition(edition) }
+                    }
+                }
+
+                item { Spacer(Modifier.height(12.dp)) }
+            } else {
+                val pendingCode = vm.lastInstalledEditionCode?.takeIf {
+                    manageMode && it != handledInstallCode
+                }
+                val pinnedRemote = pendingCode?.let { sessionDownloads + it } ?: sessionDownloads
+                val installedCodes = vm.editions.mapTo(mutableSetOf()) { it.code }
+                val installed = vm.editions.filter { it.code !in pinnedRemote && editionMatches(it, search) }
+                val remote = vm.remoteCatalog.versions.filter {
+                    (it.code !in installedCodes || it.code in pinnedRemote) && vm.remoteCatalog.matches(it, search)
+                }
+                item(key = "manager-search") {
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        modifier = Modifier.fillMaxWidth().testTag("editionManagerSearch"),
+                        label = { Text(stringResource(R.string.search_editions)) },
+                        singleLine = true,
+                    )
+                    Text(
+                        text = stringResource(R.string.manage_editions_hint),
+                        modifier = Modifier.padding(top = 6.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                val managedBible = installed.filter { it.collectionId == 1 }
+                val managedQuran = installed.filter { it.collectionId == 2 }
+                if (managedBible.isNotEmpty()) {
+                    item(key = "managed-bible-heading") { SectionLabel(stringResource(R.string.bible_section)) }
+                    items(managedBible, key = { "managed-${it.code}" }) { edition ->
+                        InstalledEditionManagerRow(vm, edition, edition.code !in vm.hiddenEditionCodes, managePulse)
+                    }
+                }
+                if (managedQuran.isNotEmpty()) {
+                    item(key = "managed-quran-heading") { SectionLabel(stringResource(R.string.quran_section)) }
+                    items(managedQuran, key = { "managed-${it.code}" }) { edition ->
+                        InstalledEditionManagerRow(vm, edition, edition.code !in vm.hiddenEditionCodes, managePulse)
+                    }
+                }
+                if (remote.isNotEmpty()) {
+                    item(key = "remote-heading") {
+                        ManagerLabel(stringResource(R.string.downloadable_editions, remote.size))
+                        Text(
+                            text = stringResource(R.string.remote_rights_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    items(remote, key = { "remote-${it.code}" }) { remoteEdition ->
+                        val installedEdition = vm.editions.firstOrNull { it.code == remoteEdition.code }
+                        if (installedEdition != null && remoteEdition.code in pinnedRemote) {
+                            InstalledEditionManagerRow(
+                                vm = vm,
+                                edition = installedEdition,
+                                visible = installedEdition.code !in vm.hiddenEditionCodes,
+                                pulse = managePulse,
+                                recentlyDownloaded = remoteEdition.code == vm.lastInstalledEditionCode,
+                            )
+                        } else {
+                            RemoteEditionRow(
+                                edition = remoteEdition,
+                                state = vm.remoteDownload,
+                                onDownload = { vm.downloadRemoteEdition(remoteEdition) },
+                            )
+                        }
+                    }
                 }
             }
-
-            if (quran.isNotEmpty()) {
-                item(key = "quran-heading") {
-                    Spacer(Modifier.height(20.dp))
-                    SectionLabel(stringResource(R.string.quran_section))
-                }
-                items(quran, key = { it.id }) { edition ->
-                    EditionRow(edition, edition.id == vm.activeEdition?.id) { vm.selectEdition(edition) }
-                }
-            }
-
-            item { Spacer(Modifier.height(12.dp)) }
         }
     }
-
-    if (showManager) {
-        EditionVisibilityDialog(vm = vm, onDismiss = { showManager = false })
-    }
-}
-
-@Composable
-private fun EditionVisibilityDialog(vm: BibleViewModel, onDismiss: () -> Unit) {
-    val breathing = rememberInfiniteTransition(label = "visibleEditionBreathing")
-    val pulse by breathing.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1_600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "visibleEditionBreathingPulse",
-    )
-    var search by remember { mutableStateOf("") }
-    val visible = vm.visibleEditions.filter { editionMatches(it, search) }
-    val hidden = vm.editions.filter { it.code in vm.hiddenEditionCodes && editionMatches(it, search) }
-    val installedCodes = vm.editions.mapTo(mutableSetOf()) { it.code }
-    val remote = vm.remoteCatalog.versions.filter {
-        it.code !in installedCodes && vm.remoteCatalog.matches(it, search)
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.manage_editions)) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it },
-                    modifier = Modifier.fillMaxWidth().testTag("editionManagerSearch"),
-                    label = { Text(stringResource(R.string.search_editions)) },
-                    singleLine = true,
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.manage_editions_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(8.dp))
-                LazyColumn(modifier = Modifier.heightIn(max = 460.dp).testTag("editionVisibilityList")) {
-                    if (visible.isNotEmpty()) {
-                        item(key = "shown-heading") { ManagerLabel(stringResource(R.string.shown_editions)) }
-                        items(visible, key = { "shown-${it.id}" }) { edition ->
-                            InstalledEditionManagerRow(vm, edition, true, pulse)
-                        }
-                    }
-                    if (hidden.isNotEmpty()) {
-                        item(key = "hidden-heading") { ManagerLabel(stringResource(R.string.hidden_editions)) }
-                        items(hidden, key = { "hidden-${it.id}" }) { edition ->
-                            InstalledEditionManagerRow(vm, edition, false, pulse)
-                        }
-                    }
-                    if (remote.isNotEmpty()) {
-                        item(key = "remote-heading") {
-                            ManagerLabel(stringResource(R.string.downloadable_editions, remote.size))
-                            Text(
-                                text = stringResource(R.string.remote_rights_hint),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        items(remote, key = { "remote-${it.code}" }) { edition ->
-                            RemoteEditionRow(
-                                edition = edition,
-                                state = vm.remoteDownload,
-                                onDownload = { vm.downloadRemoteEdition(edition) },
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) }
-        },
-        dismissButton = {
-            TextButton(onClick = vm::showAllEditions) { Text(stringResource(R.string.show_all_editions)) }
-        },
-    )
 }
 
 private fun editionMatches(edition: Edition, query: String): Boolean {
@@ -236,13 +254,20 @@ private fun ManagerLabel(text: String) {
 }
 
 @Composable
-private fun InstalledEditionManagerRow(vm: BibleViewModel, edition: Edition, visible: Boolean, pulse: Float) {
+private fun InstalledEditionManagerRow(
+    vm: BibleViewModel,
+    edition: Edition,
+    visible: Boolean,
+    pulse: Float,
+    recentlyDownloaded: Boolean = false,
+) {
     EditionVisibilityRow(
         edition = edition,
         visible = visible,
         hideEnabled = vm.canHideEdition(edition),
         current = edition.id == vm.activeEdition?.id,
         pulse = pulse,
+        recentlyDownloaded = recentlyDownloaded,
         onToggle = { vm.setEditionVisible(edition, it) },
     )
 }
@@ -334,8 +359,17 @@ private fun EditionVisibilityRow(
     hideEnabled: Boolean,
     current: Boolean,
     pulse: Float,
+    recentlyDownloaded: Boolean = false,
     onToggle: (Boolean) -> Unit,
 ) {
+    val highlight = remember(edition.code) { Animatable(0f) }
+    LaunchedEffect(recentlyDownloaded) {
+        if (recentlyDownloaded) {
+            highlight.snapTo(0f)
+            highlight.animateTo(1f, tween(250))
+            highlight.animateTo(0f, tween(1_800))
+        }
+    }
     val cardColor by animateColorAsState(
         targetValue = if (visible) {
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.24f)
@@ -349,11 +383,19 @@ private fun EditionVisibilityRow(
     } else {
         MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
     }
+    val displayColor = if (visible) cardColor.copy(alpha = 0.18f + pulse * 0.12f) else cardColor
     Surface(
         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
         shape = RoundedCornerShape(12.dp),
-        color = if (visible) cardColor.copy(alpha = 0.18f + pulse * 0.12f) else cardColor,
-        border = BorderStroke(if (visible) 1.2.dp else 0.6.dp, borderColor),
+        color = displayColor.copy(alpha = (displayColor.alpha + highlight.value * 0.45f).coerceAtMost(0.85f)),
+        border = BorderStroke(
+            width = ((if (visible) 1.2f else 0.6f) + highlight.value * 2f).dp,
+            color = if (highlight.value > 0f) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f + highlight.value * 0.5f)
+            } else {
+                borderColor
+            },
+        ),
     ) {
         Row(
             modifier = Modifier
@@ -392,6 +434,21 @@ private fun EditionVisibilityRow(
             }
         }
     }
+}
+
+@Composable
+private fun rememberEditionBreathingPulse(): Float {
+    val breathing = rememberInfiniteTransition(label = "visibleEditionBreathing")
+    val pulse by breathing.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1_600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "visibleEditionBreathingPulse",
+    )
+    return pulse
 }
 
 @Composable

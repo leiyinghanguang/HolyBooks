@@ -130,6 +130,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     val remoteCatalog = RemoteBibleCatalog(app)
     var remoteDownload by mutableStateOf<RemoteEditionDownload?>(null)
         private set
+    var lastInstalledEditionCode by mutableStateOf<String?>(null)
+        private set
     var audioMode by mutableStateOf(AudioPlaybackMode.fromId(repo.audioMode))
         private set
     var audioNoticeRes by mutableStateOf<Int?>(null)
@@ -311,6 +313,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 editions = repo.editions()
                 setEditionVisible(edition, true)
+                lastInstalledEditionCode = edition.code
                 remoteDownload = null
             } catch (c: CancellationException) {
                 remoteDownload = null

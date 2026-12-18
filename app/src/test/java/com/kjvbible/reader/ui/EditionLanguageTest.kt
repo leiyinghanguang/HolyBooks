@@ -102,9 +102,10 @@ class EditionLanguageTest {
     }
 
     @Test
-    fun editionManagerSearchesRemoteCatalogAndKeepsShownEditionsFirst() {
+    fun editionManagerSearchesRemoteCatalogWithoutRegroupingInstalledEditions() {
         compose.onNodeWithTag("manageEditions").performClick()
-        compose.onNodeWithText("Shown editions").assertExists()
+        compose.onNodeWithText("Shown editions").assertDoesNotExist()
+        compose.onNodeWithText("Hidden editions").assertDoesNotExist()
         compose.onNodeWithTag("editionManagerSearch").performTextInput("French")
         compose.onNodeWithTag("editionVisibilityList")
             .performScrollToNode(hasTestTag("remoteEdition-fr_apee"))
