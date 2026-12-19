@@ -9,6 +9,7 @@
     <string name="bible_section">Bible</string>
     <string name="quran_section">Quran</string>
     <string name="bible_story_gallery">Bible Story Pictures</string>
+    <string name="chapter_reference">Chapters %1$s</string>
     <string name="quran_collection">Quran</string>
     <string name="old_testament">Old Testament</string>
     <string name="new_testament">New Testament</string>

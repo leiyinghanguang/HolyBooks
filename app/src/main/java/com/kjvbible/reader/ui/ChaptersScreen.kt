@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,7 +60,7 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
     val book = vm.books.firstOrNull { it.id == bookId }
     val chapters = (1..(book?.chapters ?: 0)).toList()
     val edition = vm.activeEdition
-    val storyRows = if (edition?.isQuran == false) bibleStories.chunked(2) else emptyList()
+    val stories = if (edition?.isQuran == false) bibleStoriesForBook(bookId) else emptyList()
     val storyLanguage = edition?.language
 
     Scaffold(
@@ -130,7 +129,7 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
                     }
                 }
             }
-            if (storyRows.isNotEmpty()) {
+            if (stories.isNotEmpty()) {
                 item(key = "story-gallery-heading", span = { GridItemSpan(maxLineSpan) }) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 4.dp),
@@ -144,23 +143,15 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
                     }
                 }
                 items(
-                    items = storyRows,
-                    key = { row -> "story-row-${row.first().id}" },
+                    items = stories,
+                    key = { story -> "story-${story.id}" },
                     span = { GridItemSpan(maxLineSpan) },
-                ) { row ->
-                    Row(
+                ) { story ->
+                    BibleStoryCard(
+                        story = story,
+                        language = storyLanguage,
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        row.forEach { story ->
-                            BibleStoryCard(
-                                story = story,
-                                language = storyLanguage,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
-                    }
+                    )
                 }
             }
         }
@@ -188,15 +179,21 @@ private fun BibleStoryCard(
                 title = title,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(
-                text = title,
-                modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                minLines = 2,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.chapter_reference, story.chapters),
+                    modifier = Modifier.padding(top = 5.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -231,7 +228,7 @@ private fun StoryArtwork(
     }
     Box(
         modifier = modifier
-            .aspectRatio(0.79f)
+            .aspectRatio(story.aspectRatio)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         image?.let { bitmap ->

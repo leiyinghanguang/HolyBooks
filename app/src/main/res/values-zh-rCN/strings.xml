@@ -9,6 +9,7 @@
     <string name="bible_section">圣经</string>
     <string name="quran_section">古兰经</string>
     <string name="bible_story_gallery">圣经故事图片</string>
+    <string name="chapter_reference">第 %1$s 章</string>
     <string name="quran_collection">古兰经</string>
     <string name="old_testament">旧约</string>
     <string name="new_testament">新约</string>
