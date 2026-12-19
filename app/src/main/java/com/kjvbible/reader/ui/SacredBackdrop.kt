@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.kjvbible.reader.R
@@ -33,22 +32,14 @@ internal fun SacredBackdrop(content: @Composable () -> Unit) {
             ),
         )
         Image(
-            painter = painterResource(R.drawable.sacred_architecture_trim),
-            contentDescription = null,
-            contentScale = ContentScale.FillWidth,
-            modifier = Modifier.fillMaxWidth().height(106.dp).alpha(.12f),
-        )
-        Image(
             painter = painterResource(R.drawable.sacred_gilded_line),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxWidth().height(18.dp).alpha(.38f),
+            contentDescription = null,
         )
         Image(
             painter = painterResource(R.drawable.sacred_gilded_line),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxWidth().height(18.dp).align(androidx.compose.ui.Alignment.BottomCenter).alpha(.28f),
+            contentDescription = null,
         )
         Box(modifier = Modifier.fillMaxSize()) { content() }
     }

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,18 +48,6 @@ fun EditionLanguageButton(onClick: () -> Unit) {
         Text(
             text = stringResource(R.string.switch_edition),
             maxLines = 1,
-        )
-    }
-}
-
-/** Compact header action, with the same language-switching affordance. */
-@Composable
-fun EditionLanguageIconButton(onClick: () -> Unit) {
-    FilledTonalIconButton(onClick = onClick) {
-        Icon(
-            imageVector = Icons.Filled.Translate,
-            contentDescription = stringResource(R.string.switch_edition),
-            modifier = Modifier.size(24.dp),
         )
     }
 }

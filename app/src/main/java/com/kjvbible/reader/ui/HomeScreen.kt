@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Bookmark
@@ -64,7 +63,6 @@ import com.kjvbible.reader.ui.theme.family
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(vm: BibleViewModel) {
-    var showAbout by remember { mutableStateOf(false) }
     var showReadingSettings by remember { mutableStateOf(false) }
 
     val titleRes = when (vm.tab) {
@@ -87,10 +85,6 @@ fun HomeScreen(vm: BibleViewModel) {
                         IconButton(onClick = { showReadingSettings = true }) {
                             Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.reading_settings))
                         }
-                    }
-                    EditionLanguageIconButton(onClick = vm::openPicker)
-                    IconButton(onClick = { showAbout = true }) {
-                        Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.about))
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -140,19 +134,6 @@ fun HomeScreen(vm: BibleViewModel) {
                 else -> BookmarksTab(vm)
             }
         }
-    }
-
-    if (showAbout) {
-        AlertDialog(
-            onDismissRequest = { showAbout = false },
-            confirmButton = {
-                TextButton(onClick = { showAbout = false }) {
-                    Text(stringResource(R.string.close))
-                }
-            },
-            title = { Text(stringResource(R.string.about)) },
-            text = { Text(stringResource(R.string.about_text)) },
-        )
     }
 
     if (showReadingSettings) {
