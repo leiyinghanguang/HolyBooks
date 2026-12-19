@@ -1,6 +1,7 @@
 package com.kjvbible.reader.tts
 
 import android.app.Application
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import androidx.test.core.app.ApplicationProvider
@@ -81,5 +82,89 @@ class OfflineSpeakerTest {
         val shadow = Shadows.shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
         ShadowLooper.idleMainLooper()
         assertEquals(listOf("Jonah four two", "Micah one one"), shadow.spokenTextList.toList())
+    }
+
+    private val passage = listOf(
+        Verse(44, 3, 9, "One two three", false),
+        Verse(44, 3, 10, "Four five", false),
+    )
+
+    @Test
+    fun supplementSpeaksExactlyTheProvidedPassageAndCompletesOnceOnMain() {
+        val results = mutableListOf<Boolean>()
+        val shadow = Shadows.shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+        speaker.speakSupplement(passage, "en") {
+            assertEquals(Looper.getMainLooper(), Looper.myLooper())
+            results += it
+        }
+        assertEquals(9, speaker.state.value.verse)
+        ShadowLooper.idleMainLooper()
+        shadow.utteranceProgressListener.onDone("scripture-2")
+        ShadowLooper.idleMainLooper()
+        assertEquals(passage.map { it.text }, shadow.spokenTextList.toList())
+        assertEquals(listOf(true), results)
+        assertEquals(false, speaker.state.value.playing)
+    }
+
+    @Test
+    fun supplementFailsOnceOnEmptyPassageUnsupportedLanguageOrInitFailure() {
+        val results = mutableListOf<Boolean>()
+        speaker.speakSupplement(emptyList(), "en") { results += it }
+        ShadowLooper.idleMainLooper()
+        speaker.speakSupplement(passage, "ar") { results += it }
+        ShadowLooper.idleMainLooper()
+        assertEquals(SpeechError.LANGUAGE, speaker.state.value.error)
+        val shadow = Shadows.shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+        shadow.onInitListener.onInit(TextToSpeech.ERROR)
+        speaker.speakSupplement(passage, "en") { results += it }
+        ShadowLooper.idleMainLooper()
+        assertEquals(SpeechError.ENGINE, speaker.state.value.error)
+        assertEquals(listOf(false, false, false), results)
+        assertEquals(emptyList<String>(), shadow.spokenTextList.toList())
+    }
+
+    @Test
+    fun supplementIgnoresLateEventsAfterAnEngineError() {
+        val results = mutableListOf<Boolean>()
+        val shadow = Shadows.shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+        speaker.speakSupplement(passage, "en") { results += it }
+        shadow.utteranceProgressListener.onError("scripture-1", TextToSpeech.ERROR)
+        shadow.utteranceProgressListener.onDone("scripture-1")
+        ShadowLooper.idleMainLooper()
+        assertEquals(listOf(false), results)
+        assertEquals(listOf("One two three"), shadow.spokenTextList.toList())
+    }
+
+    @Test
+    fun stopAndReplacementCancelSupplementsIncludingPendingCompletion() {
+        val results = mutableListOf<Boolean>()
+        speaker.speakSupplement(passage, "en") { results += it }
+        speaker.stop()
+        speaker.speakSupplement(emptyList(), "en") { results += it }
+        speaker.speakSupplement(passage, "en") { results += it }
+        speaker.speakFromVerse(passage, "en", 44, 3, 10)
+        ShadowLooper.idleMainLooper()
+        assertEquals(emptyList<Boolean>(), results)
+    }
+
+    @Test
+    fun pauseResumesAtCurrentWordAndIgnoresCallbacksFromEarlierUtterances() {
+        val results = mutableListOf<Boolean>()
+        val shadow = Shadows.shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+        val listener = shadow.utteranceProgressListener
+        speaker.speakSupplement(passage.take(1), "en") { results += it }
+        listener.onRangeStart("scripture-1", 4, 7, 0)
+        speaker.pause()
+        ShadowLooper.idleMainLooper()
+        assertEquals(emptyList<Boolean>(), results)
+        speaker.resume()
+        listener.onStop("scripture-1", true)
+        listener.onDone("scripture-1")
+        listener.onRangeStart("scripture-2", 4, 9, 0)
+        speaker.pause()
+        speaker.resume()
+        ShadowLooper.idleMainLooper()
+        assertEquals(listOf("One two three", "two three", "three"), shadow.spokenTextList.toList())
+        assertEquals(listOf(true), results)
     }
 }

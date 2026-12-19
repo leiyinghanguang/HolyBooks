@@ -91,6 +91,14 @@
     <string name="audio_kjv_music">KJV · 轻音乐朗读版</string>
     <string name="audio_ghamdi">阿拉伯语 · Saad Al-Ghamdi（MP3Quran）</string>
     <string name="audio_web">WEB · David Williams 真人朗读</string>
+    <string name="audio_check_voices">查找在线朗读声音</string>
+    <string name="audio_checking">正在查找声音…</string>
+    <string name="audio_no_new_voices">暂未找到新声音，请稍后再试。</string>
+    <string name="audio_incomplete_voice_missing">原录音缺少部分经文。请安装英语离线语音来补读。</string>
+    <string name="audio_serena">Serena · AI 朗读</string>
+    <string name="audio_unclefu">Uncle Fu · AI 朗读</string>
+    <string name="audio_aiden">Aiden · AI 朗读</string>
+    <string name="audio_ryan">Ryan · AI 朗读</string>
     <string name="audio_device">设备离线 TTS</string>
     <string name="online_audio_fallback">在线音频不可用，已切换为设备离线朗读。</string>
     <string name="reading_settings">阅读设置</string>

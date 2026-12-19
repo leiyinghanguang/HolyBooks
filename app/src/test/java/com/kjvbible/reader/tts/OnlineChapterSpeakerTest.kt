@@ -1,10 +1,27 @@
 package com.kjvbible.reader.tts
 
+import com.kjvbible.reader.data.OnlineChapter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class OnlineChapterSpeakerTest {
+    @Test
+    fun segmentSeeksRespectTheFirstSelectedVerseAndSubsequentOffsets() {
+        val intro = OnlineChapter(47, 1, "chapter2", List(20) { null } + listOf(500, 5300, 10100, 15600),
+            firstVerse = 21, endMs = 23300)
+        val second = OnlineChapter(47, 2, "chapter2", listOf(23300, 28000), firstVerse = 1)
+        assertEquals(10_100, intro.seekPosition(0, 23))
+        assertEquals(500, intro.seekPosition(0, null))
+        assertEquals(500, intro.seekPosition(1, 23))
+        assertEquals(23_300, second.seekPosition(2, 23))
+        assertTrue(sharesRecordingBoundary(intro, second))
+        assertFalse(sharesRecordingBoundary(intro, second.copy(url = "different")))
+        assertFalse(sharesRecordingBoundary(intro, second.copy(firstVerse = 2)))
+    }
+
     @Test
     fun fallbackFollowsPlaybackAcrossChaptersAndRespectsInitialSeek() {
         val loading = SpeechState(initialized = true, loading = true)

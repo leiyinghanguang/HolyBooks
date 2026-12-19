@@ -1,0 +1,107 @@
+package com.kjvbible.reader.data
+
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.kjvbible.reader.tts.onlineSeekMs
+import com.kjvbible.reader.tts.spokenVerseAt
+import java.io.IOException
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [35])
+class QuranVoicePacksTest {
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val base = "https://github.com/leiyinghanguang/quran-audio/releases/download/quran-audio-v1/"
+    private val reference = QuranAudioCatalog(app).chapters(1001)
+
+    private fun manifest(voice: QuranVoice): JSONObject {
+        val files = JSONArray()
+        val timings = JSONArray()
+        reference.forEachIndexed { index, chapter ->
+            val number = (index + 1).toString().padStart(3, '0')
+            files.put("quran-${voice.key}-$number.mp3")
+            val starts = JSONArray()
+            chapter.verseStartMs.indices.forEach { starts.put(it * 1234) }
+            timings.put(starts)
+        }
+        val speaker = when (voice) {
+            QuranVoice.ZH_SERENA, QuranVoice.EN_SERENA -> "Serena"
+            QuranVoice.ZH_UNCLEFU -> "Uncle_Fu"
+            QuranVoice.EN_AIDEN -> "Aiden"
+            QuranVoice.EN_RYAN -> "Ryan"
+        }
+        return JSONObject()
+            .put("formatVersion", 1)
+            .put("pack", voice.key)
+            .put("edition", voice.edition)
+            .put("language", voice.key.substringBefore('_'))
+            .put("speaker", speaker)
+            .put("baseUrl", base)
+            .put("files", files)
+            .put("verseStartMs", timings)
+    }
+
+    @Test
+    fun allFiveVoicesUseTheirOwnUrlsAndSeekTimesAndSurviveRestart() = runBlocking {
+        val offline = QuranVoicePacks(app) { error("Unexpected network request") }
+        for (voice in QuranVoice.entries) {
+            assertTrue(offline.load(voice, allowNetwork = false).isEmpty())
+            val packs = QuranVoicePacks(app) { url ->
+                assertEquals("${base}manifest-${voice.key}.json", url)
+                manifest(voice).toString().encodeToByteArray()
+            }
+            val recordings = packs.load(voice, allowNetwork = true)
+            assertEquals(114, recordings.size)
+            assertEquals(6236, recordings.sumOf { it.verseStartMs.size })
+            assertEquals(1001, recordings.first().bookId)
+            assertEquals(1114, recordings.last().bookId)
+            assertEquals("${base}quran-${voice.key}-114.mp3", recordings.last().url)
+            assertEquals(1234, onlineSeekMs(recordings[1].verseStartMs, 2))
+            assertEquals(286, spokenVerseAt(recordings[1].verseStartMs, 285 * 1234))
+            assertEquals(recordings, offline.load(voice, allowNetwork = false))
+            assertEquals(recordings, offline.load(voice, allowNetwork = true))
+        }
+    }
+
+    @Test
+    fun unavailableOrInvalidManifestDoesNotPreventLaterRetry() = runBlocking {
+        val voice = QuranVoice.EN_RYAN
+        var response: ByteArray? = null
+        val packs = QuranVoicePacks(app) { response }
+        assertTrue(packs.load(voice, allowNetwork = true).isEmpty())
+        val broken = QuranVoicePacks(app) { throw IOException("Connection failed") }
+        assertTrue(broken.load(voice, allowNetwork = true).isEmpty())
+        for (data in listOf(ByteArray(150_000), "{".encodeToByteArray())) {
+            response = data
+            assertTrue(packs.load(voice, allowNetwork = true).isEmpty())
+        }
+        suspend fun reject(edit: JSONObject.() -> Unit) {
+            response = manifest(voice).apply(edit).toString().encodeToByteArray()
+            assertTrue(packs.load(voice, allowNetwork = true).isEmpty())
+            assertTrue(packs.load(voice, allowNetwork = false).isEmpty())
+        }
+        reject { put("formatVersion", 2) }
+        reject { put("edition", "quran_deepseek_zh") }
+        reject { put("pack", "en_aiden") }
+        reject { put("language", "zh") }
+        reject { put("speaker", "Aiden") }
+        reject { put("baseUrl", "https://example.org/") }
+        reject { getJSONArray("files").put(0, "../unexpected.mp3") }
+        reject { getJSONArray("files").remove(113) }
+        reject { getJSONArray("verseStartMs").remove(113) }
+        reject { getJSONArray("verseStartMs").getJSONArray(1).remove(285) }
+        for (bad in listOf(-1, 0, 1234.5, "1234", JSONObject.NULL)) {
+            reject { getJSONArray("verseStartMs").getJSONArray(0).put(1, bad) }
+        }
+        response = manifest(voice).toString().encodeToByteArray()
+        assertEquals(114, packs.load(voice, allowNetwork = true).size)
+    }
+}

@@ -38,23 +38,24 @@ class OfflineSpeaker(context: Context) {
     )
 
     private var tts: TextToSpeech? = null
+    private var engineReady = false
     private var items: List<Item> = emptyList()
     private var itemIndex = 0
     private var itemOffset = 0
-    private var pausedByUser = false
     private var utteranceNumber = 0L
-    private var activeUtterance = ""
-    private var lastRangeEnd = 0
+    private var activeUtterance: String? = null
+    private var utteranceOffset = 0
+    private var generation = 0L
+    private var supplementCompletion: ((Boolean) -> Unit)? = null
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val utteranceIndices = mutableMapOf<String, Int>()
-    private val utteranceOffsets = mutableMapOf<String, Int>()
 
     private val _state = MutableStateFlow(SpeechState())
     val state: StateFlow<SpeechState> = _state.asStateFlow()
 
     init {
         tts = TextToSpeech(context.applicationContext) { status ->
-            if (status != TextToSpeech.SUCCESS) {
+            engineReady = status == TextToSpeech.SUCCESS
+            if (!engineReady) {
                 _state.value = _state.value.copy(initialized = true, error = SpeechError.ENGINE)
                 return@TextToSpeech
             }
@@ -94,18 +95,33 @@ class OfflineSpeaker(context: Context) {
         start(remaining.map { Item(it.bookId, it.chapter, it.verse, it.text) }, languageTag, chapterMode = true)
     }
 
-    private fun start(rows: List<Item>, languageTag: String, chapterMode: Boolean) {
+    /** Speak only the supplied passage. A stop or replacement cancels its continuation. */
+    internal fun speakSupplement(verses: List<Verse>, languageTag: String, onComplete: (Boolean) -> Unit) {
+        val rows = verses.map { Item(it.bookId, it.chapter, it.verse, it.text) }
+        start(rows, languageTag, chapterMode = true, onComplete = onComplete)
+    }
+
+    private fun start(
+        rows: List<Item>,
+        languageTag: String,
+        chapterMode: Boolean,
+        onComplete: ((Boolean) -> Unit)? = null,
+    ) {
         stop()
-        if (rows.isEmpty()) return
+        supplementCompletion = onComplete
+        if (rows.isEmpty() || (onComplete != null && rows.any { it.text.isBlank() })) {
+            finishPlayback(success = false)
+            return
+        }
         val engine = tts
-        if (!_state.value.initialized || engine == null) {
-            _state.value = _state.value.copy(error = SpeechError.ENGINE)
+        if (!engineReady || engine == null) {
+            fail()
             return
         }
 
         val language = Locale.forLanguageTag(languageTag)
         if (engine.setLanguage(language) < TextToSpeech.LANG_AVAILABLE) {
-            _state.value = _state.value.copy(error = SpeechError.LANGUAGE)
+            fail(SpeechError.LANGUAGE)
             return
         }
         val offlineVoice = engine.voices?.firstOrNull {
@@ -114,7 +130,7 @@ class OfflineSpeaker(context: Context) {
                 it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
         }
         if (offlineVoice == null || engine.setVoice(offlineVoice) == TextToSpeech.ERROR) {
-            _state.value = _state.value.copy(error = SpeechError.LANGUAGE)
+            fail(SpeechError.LANGUAGE)
             return
         }
 
@@ -126,9 +142,7 @@ class OfflineSpeaker(context: Context) {
     }
 
     private fun enqueueItems(startIndex: Int, firstOffset: Int) {
-        val engine = tts ?: return
-        utteranceIndices.clear()
-        utteranceOffsets.clear()
+        val engine = tts ?: return fail()
         // Keep only one utterance in the engine queue. Some Android TTS engines
         // drop long queues at a chapter boundary; onDone explicitly starts the
         // next item so continuous book playback does not depend on engine limits.
@@ -139,12 +153,10 @@ class OfflineSpeaker(context: Context) {
             if (text.isEmpty()) continue
             val actualOffset = item.text.length - text.length
             val utteranceId = "scripture-${++utteranceNumber}"
-            utteranceIndices[utteranceId] = index
-            utteranceOffsets[utteranceId] = actualOffset
             activeUtterance = utteranceId
             itemIndex = index
             itemOffset = actualOffset
-            lastRangeEnd = 0
+            utteranceOffset = actualOffset
             _state.value = _state.value.copy(
                 playing = true, paused = false, bookId = item.bookId, chapter = item.chapter,
                 verse = item.verse, error = null,
@@ -161,76 +173,56 @@ class OfflineSpeaker(context: Context) {
     fun pause() {
         if (!_state.value.playing) return
         // Do not clear the current item or its latest spoken range: resume starts there.
-        pausedByUser = true
-        activeUtterance = ""
+        activeUtterance = null
         _state.value = _state.value.copy(playing = false, paused = true)
         tts?.stop()
     }
 
     fun resume() {
         if (!_state.value.paused) return
-        if (tts == null) {
-            fail()
-            return
-        }
-        pausedByUser = false
-        _state.value = _state.value.copy(playing = true, paused = false)
         enqueueItems(startIndex = itemIndex, firstOffset = itemOffset)
     }
 
     fun stop() {
-        activeUtterance = ""
-        items = emptyList()
-        itemIndex = 0
-        itemOffset = 0
-        pausedByUser = false
-        utteranceIndices.clear()
-        utteranceOffsets.clear()
+        generation++
+        supplementCompletion = null
+        finishPlayback(success = false)
         tts?.stop()
-        _state.value = SpeechState(initialized = tts != null && _state.value.initialized)
     }
 
-    private fun fail() {
-        stop()
-        _state.value = _state.value.copy(error = SpeechError.ENGINE)
+    private fun fail(error: SpeechError = SpeechError.ENGINE) {
+        finishPlayback(success = false, error = error)
+        tts?.stop()
     }
 
-    private fun finishPlayback() {
-        activeUtterance = ""
+    private fun finishPlayback(success: Boolean = true, error: SpeechError? = null) {
+        activeUtterance = null
         items = emptyList()
         itemIndex = 0
         itemOffset = 0
-        pausedByUser = false
-        utteranceIndices.clear()
-        utteranceOffsets.clear()
-        _state.value = SpeechState(initialized = true)
+        _state.value = SpeechState(initialized = tts != null && _state.value.initialized, error = error)
+        val complete = supplementCompletion ?: return
+        supplementCompletion = null
+        val token = generation
+        mainHandler.post { if (token == generation) complete(success) }
+    }
+
+    // Engine callbacks may arrive from binder threads after a pause, stop or new queue.
+    private fun withActiveUtterance(id: String?, action: () -> Unit) {
+        if (id == null) return
+        if (Looper.myLooper() == mainHandler.looper) {
+            if (id == activeUtterance) action()
+        } else {
+            mainHandler.post { if (id == activeUtterance) action() }
+        }
     }
 
     private val progressListener = object : UtteranceProgressListener() {
-        override fun onStart(id: String?) {
-            val utteranceId = id ?: return
-            val index = utteranceIndices[utteranceId] ?: return
-            if (pausedByUser || _state.value.paused) return
-            val offset = utteranceOffsets[utteranceId] ?: 0
-            activeUtterance = utteranceId
-            itemIndex = index
-            itemOffset = offset
-            lastRangeEnd = 0
-            _state.value = _state.value.copy(
-                playing = true, paused = false,
-                bookId = items.getOrNull(index)?.bookId,
-                chapter = items.getOrNull(index)?.chapter,
-                verse = items.getOrNull(index)?.verse,
-                error = null,
-            )
-        }
+        override fun onStart(id: String?) = Unit
 
         override fun onDone(id: String?) {
-            val finishedUtterance = id ?: return
-            mainHandler.post {
-                val finishedIndex = utteranceIndices[finishedUtterance] ?: return@post
-                if (pausedByUser || !_state.value.playing) return@post
-                val nextIndex = nextSpeechItemIndex(finishedIndex, items.size)
+            withActiveUtterance(id) {
+                val nextIndex = nextSpeechItemIndex(itemIndex, items.size)
                 if (nextIndex == null) {
                     finishPlayback()
                 } else {
@@ -240,15 +232,20 @@ class OfflineSpeaker(context: Context) {
         }
 
         override fun onRangeStart(id: String?, start: Int, end: Int, frame: Int) {
-            if (id == activeUtterance && !pausedByUser && end >= lastRangeEnd) {
-                itemOffset = (utteranceOffsets[id] ?: 0) + end
-                lastRangeEnd = end
+            withActiveUtterance(id) {
+                // This range has just started. Resume at its first character.
+                val offset = utteranceOffset + start
+                if (offset in itemOffset until items[itemIndex].text.length) itemOffset = offset
             }
         }
 
         @Deprecated("Deprecated Android API")
         override fun onError(id: String?) {
-            if (id == activeUtterance && _state.value.playing) fail()
+            withActiveUtterance(id) { fail() }
+        }
+
+        override fun onStop(id: String?, interrupted: Boolean) {
+            withActiveUtterance(id) { fail() }
         }
     }
 
