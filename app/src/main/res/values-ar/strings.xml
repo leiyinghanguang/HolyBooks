@@ -38,8 +38,8 @@
     <string name="search_this_book">البحث في هذا السفر</string>
     <string name="search_this_chapter">البحث في هذا الإصحاح أو السورة</string>
     <string name="no_results">لا توجد نتائج.</string>
-    <string name="search_progress">تم عرض %1$d من أصل %2$d نتيجة</string>
-    <string name="search_progress_counting">تم عرض %1$d نتيجة… جارٍ حساب العدد الإجمالي</string>
+    <string name="search_progress">%1$d نتيجة</string>
+    <string name="search_progress_counting">%1$d نتيجة، جارٍ البحث…</string>
     <string name="load_more">تحميل المزيد</string>
     <string name="search_failed">تعذر إكمال البحث. حاول مرة أخرى.</string>
     <string name="retry">إعادة المحاولة</string>

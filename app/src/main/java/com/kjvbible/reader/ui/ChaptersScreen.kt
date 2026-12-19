@@ -75,11 +75,15 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                GiltRule(Modifier.fillMaxWidth())
+            }
             items(chapters, key = { it }) { chapter ->
                 Surface(
                     onClick = { vm.openChapter(bookId, chapter) },
                     shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     Box(
                         modifier = Modifier.fillMaxWidth().aspectRatio(1f),
@@ -88,7 +92,7 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
                         Text(
                             text = chapter.toString(),
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }

@@ -1,5 +1,10 @@
 package com.kjvbible.reader.ui
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -62,12 +67,12 @@ fun EmptyState(message: String) {
         modifier = Modifier.fillMaxSize().padding(32.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = message,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Horizon(Modifier.padding(bottom = 12.dp))
+            Text(message, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            GiltRule(Modifier.width(130.dp).padding(top = 12.dp))
+        }
     }
 }
 
@@ -96,6 +101,54 @@ fun rememberHighlighted(text: String, query: String): AnnotatedString {
                     index = lower.indexOf(token, index + token.length)
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun GiltRule(modifier: Modifier) {
+    val gold = MaterialTheme.colorScheme.tertiary
+    Canvas(modifier.height(20.dp)) {
+        val gap = 14.dp.toPx()
+        if (size.width < gap * 2) return@Canvas
+        for (sign in listOf(-1, 1)) {
+            drawLine(gold.copy(alpha = .36f), center + Offset(sign * gap, 0f),
+                center + Offset(sign * center.x, 0f), 1.dp.toPx())
+            drawCircle(gold, 1.4.dp.toPx(), center + Offset(sign * 10.dp.toPx(), 0f))
+        }
+        val x = center.x
+        val y = center.y
+        val r = 7.dp.toPx()
+        drawPath(Path().apply {
+            moveTo(x, y - r)
+            quadraticTo(x, y, x + r * .8f, y)
+            quadraticTo(x, y, x, y + r)
+            quadraticTo(x, y, x - r * .8f, y)
+            quadraticTo(x, y, x, y - r)
+            close()
+        }, gold)
+    }
+}
+
+@Composable
+internal fun Horizon(modifier: Modifier) {
+    val ink = MaterialTheme.colorScheme.primary
+    val gold = MaterialTheme.colorScheme.tertiary
+    Canvas(modifier.width(88.dp).height(60.dp)) {
+        val w = size.width
+        val h = size.height
+        val sun = Offset(w * .58f, h * .38f)
+        drawCircle(gold.copy(alpha = .14f), .25f * h, sun)
+        drawCircle(gold.copy(alpha = .75f), .15f * h, sun)
+        for (i in 0..2) {
+            val y = h * (.54f + .12f * i)
+            val slope = if (i == 1) -.34f * h else .29f * h
+            drawPath(Path().apply {
+                moveTo(0f, y)
+                cubicTo(.35f * w, y - slope, .55f * w, y + slope, w, y - slope * .35f)
+                quadraticTo(.54f * w, h * 1.10f, 0f, y)
+                close()
+            }, ink.copy(alpha = .19f + .14f * i))
         }
     }
 }

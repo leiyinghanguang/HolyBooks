@@ -1,6 +1,7 @@
 package com.kjvbible.reader.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -44,7 +44,6 @@ import com.kjvbible.reader.R
 import com.kjvbible.reader.data.Edition
 import com.kjvbible.reader.data.SearchHit
 import com.kjvbible.reader.ui.theme.ScriptureFont
-import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun SearchTab(vm: BibleViewModel) {
@@ -91,15 +90,30 @@ fun SearchTab(vm: BibleViewModel) {
         ) {
             Text(stringResource(R.string.search_scope, scopeName))
         }
-        LaunchedEffect(listState, vm.query, vm.searchBookId, vm.searchChapter) {
-            snapshotFlow {
-                val info = listState.layoutInfo
-                (info.visibleItemsInfo.lastOrNull()?.index ?: 0) to info.totalItemsCount
-            }.collectLatest { (lastVisible, totalItems) ->
-                // Fetch only when the reader approaches the end. Each returned
-                // batch is appended immediately; there is no background full scan.
-                if (totalItems > 1 && lastVisible >= totalItems - 4) {
-                    vm.loadMoreSearchResults()
+        LaunchedEffect(vm, vm.screen, vm.tab) {
+            if (vm.screen == Screen.Home && vm.tab == 1) vm.resumeSearchIfNeeded()
+        }
+        LaunchedEffect(vm.query, vm.searchBookId, vm.searchChapter) {
+            listState.scrollToItem(0)
+        }
+        if (vm.results.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (vm.loadingMore) R.string.search_progress_counting else R.string.search_progress,
+                        vm.results.size,
+                    ),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                if (vm.loadingMore) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                if (vm.searchFailed) {
+                    Text(stringResource(R.string.search_failed), style = MaterialTheme.typography.labelSmall)
+                    TextButton(onClick = vm::retrySearch) { Text(stringResource(R.string.retry)) }
                 }
             }
         }
@@ -119,37 +133,10 @@ fun SearchTab(vm: BibleViewModel) {
                     state = listState,
                     modifier = Modifier.fillMaxSize().testTag("searchResults"),
                 ) {
-                    item(key = "search-count") {
-                        Text(
-                            text = if (vm.searchTotalKnown) {
-                                stringResource(R.string.search_progress, vm.results.size, vm.searchTotal)
-                            } else {
-                                stringResource(R.string.search_progress_counting, vm.results.size)
-                            },
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                     items(vm.results, key = { "${it.bookId}-${it.chapter}-${it.verse}" }) { hit ->
                         SearchRow(hit, vm.query, edition) {
                             focusManager.clearFocus()
                             vm.openChapter(hit.bookId, hit.chapter, hit.verse)
-                        }
-                    }
-                    if (!vm.loadingMore && (!vm.searchTotalKnown || vm.results.size < vm.searchTotal)) {
-                        item(key = "load-more") {
-                            Box(modifier = Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                                if (vm.searchFailed) {
-                                    TextButton(onClick = vm::retrySearch) {
-                                        Text(stringResource(R.string.retry))
-                                    }
-                                } else {
-                                    TextButton(onClick = vm::loadMoreSearchResults) {
-                                        Text(stringResource(R.string.load_more))
-                                    }
-                                }
-                            }
                         }
                     }
                     if (vm.loadingMore) {

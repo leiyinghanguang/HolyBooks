@@ -257,7 +257,7 @@ class BibleRepository(private val context: Context) {
             baseFilter
         } else {
             baseFilter.copy(
-                where = baseFilter.where + " AND v.id > ?",
+                where = baseFilter.where + " AND f.rowid > ?",
                 args = baseFilter.args + afterId.toString(),
             )
         }
@@ -299,7 +299,7 @@ class BibleRepository(private val context: Context) {
         return content.rawQuery(
             "SELECT v.id, v.book_id, b.name, b.name_zh, v.chapter, v.verse, v.text " +
                 "FROM verses_fts f JOIN verses v ON v.id = f.rowid " +
-                "JOIN books b ON b.id = v.book_id ${filter.where} ORDER BY v.id LIMIT ? OFFSET ?",
+                "JOIN books b ON b.id = v.book_id ${filter.where} ORDER BY f.rowid LIMIT ? OFFSET ?",
             (filter.args + listOf(safeLimit.toString(), safeOffset.toString())).toTypedArray(),
             signal,
         ).use { c ->

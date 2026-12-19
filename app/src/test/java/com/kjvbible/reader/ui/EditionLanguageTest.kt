@@ -555,7 +555,6 @@ class EditionLanguageTest {
             vm.pauseSearch()
             assertFalse(vm.searching)
             assertFalse(vm.loadingMore)
-            assertFalse(vm.countingSearch)
 
             vm.resumeSearchIfNeeded()
             assertTrue(vm.searching)
@@ -565,19 +564,17 @@ class EditionLanguageTest {
     }
 
     @Test
-    fun searchStaysPagedAndOpeningAResultLoadsTheRequestedVerse() {
+    fun searchContinuesWithoutScrollingAndOpeningAResultLoadsTheRequestedVerse() {
         selectEdition("kjv")
         compose.runOnIdle {
             vm.tab = 1
             vm.onQueryChange("God")
         }
-        waitUntil("The first search page did not finish") {
-            !vm.searching && vm.results.size == 50
+        waitUntil("Results did not grow past the old page limit without scrolling") {
+            !vm.searching && vm.results.size > 50
         }
         val target = compose.runOnIdle {
             assertFalse(vm.searchFailed)
-            assertEquals(50, vm.results.size)
-            assertTrue(!vm.searchTotalKnown || vm.searchTotal > vm.results.size)
             vm.results[24].also { hit -> vm.openChapter(hit.bookId, hit.chapter, hit.verse) }
         }
         waitUntil("Opening a search result left the reader loading") {
@@ -589,12 +586,15 @@ class EditionLanguageTest {
             assertEquals(Screen.Reader(target.bookId, target.chapter, target.verse), vm.screen)
             vm.back()
             assertEquals(Screen.Home, vm.screen)
-            assertEquals(50, vm.results.size)
+            assertEquals(target, vm.results[24])
         }
-        compose.onNodeWithTag("searchResults").performScrollToIndex(50)
-        waitUntil("The next search batch did not load") { !vm.loadingMore && vm.results.size == 70 }
+        waitUntil("Search did not finish after returning to the list") {
+            vm.searchTotalKnown && !vm.loadingMore
+        }
         compose.runOnIdle {
-            assertEquals(70, vm.results.map { Triple(it.bookId, it.chapter, it.verse) }.toSet().size)
+            assertFalse(vm.searchFailed)
+            assertTrue(vm.results.size > 150)
+            assertTrue(vm.results.zipWithNext().all { (a,b) -> a.rowId < b.rowId })
         }
     }
 
@@ -629,7 +629,7 @@ class EditionLanguageTest {
         }
         check(vm.error == null) { vm.error.orEmpty() }
         check(condition()) {
-            "$message (searching=${vm.searching}, counting=${vm.countingSearch}, " +
+            "$message (searching=${vm.searching}, loadingMore=${vm.loadingMore}, " +
                 "known=${vm.searchTotalKnown}, failed=${vm.searchFailed}, results=${vm.results.size})"
         }
     }

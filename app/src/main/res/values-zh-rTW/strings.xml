@@ -37,8 +37,8 @@
     <string name="search_this_book">搜尋本書</string>
     <string name="search_this_chapter">搜尋本章</string>
     <string name="no_results">沒有找到相關內容。</string>
-    <string name="search_progress">已顯示 %1$d 條，共 %2$d 條</string>
-    <string name="search_progress_counting">已顯示 %1$d 條，正在統計總數…</string>
+    <string name="search_progress">共 %1$d 條結果</string>
+    <string name="search_progress_counting">已找到 %1$d 條，繼續搜尋中…</string>
     <string name="load_more">載入更多</string>
     <string name="search_failed">搜尋未能完成，請重試。</string>
     <string name="retry">重試</string>

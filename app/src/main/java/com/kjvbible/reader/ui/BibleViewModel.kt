@@ -247,15 +247,11 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     var query by mutableStateOf("")
         private set
-    var results by mutableStateOf<List<SearchHit>>(emptyList())
-        private set
+    private val hits = androidx.compose.runtime.mutableStateListOf<SearchHit>()
+    val results: List<SearchHit> get() = hits
     var searching by mutableStateOf(false)
         private set
-    var searchTotal by mutableIntStateOf(0)
-        private set
     var searchTotalKnown by mutableStateOf(false)
-        private set
-    var countingSearch by mutableStateOf(false)
         private set
     var loadingMore by mutableStateOf(false)
         private set
@@ -269,9 +265,6 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     private var searchJob: Job? = null
-    private var countJob: Job? = null
-    private var searchCursor: Long? = null
-    private val searchMoreBatchSize = 20
     private var loadToken = 0
     private var searchGeneration = 0
     private var speechLoadGeneration = 0
@@ -327,6 +320,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openPicker() {
+        pauseSearch()
         stopSpeech()
         if (screen !is Screen.Picker) navigate(Screen.Picker)
     }
@@ -471,6 +465,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun back() {
         val previous = backStack.lastOrNull() ?: return
+        if (screen == Screen.Home && tab == 1) pauseSearch()
         stopSpeech()
         loadToken++
         reader = null
@@ -483,6 +478,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun forward() {
         val next = forwardStack.lastOrNull() ?: return
+        if (screen == Screen.Home && tab == 1) pauseSearch()
         stopSpeech()
         loadToken++
         reader = null
@@ -704,180 +700,86 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------------------------------------------------------- search
 
     fun onQueryChange(value: String) {
+        pauseSearch()
         query = value
-        searchJob?.cancel()
-        countJob?.cancel()
-        val generation = ++searchGeneration
-        val bookId = searchBookId
-        val chapter = searchChapter
-        searchCursor = null
-
-        val edition = activeEdition
-        if (edition == null || value.isBlank()) {
-            results = emptyList()
-            searchTotal = 0
-            searchTotalKnown = false
-            countingSearch = false
-            searching = false
-            loadingMore = false
-            searchFailed = false
-            return
-        }
-
-        results = emptyList()
-        searchTotal = 0
+        hits.clear()
         searchTotalKnown = false
-        countingSearch = false
-        loadingMore = false
         searchFailed = false
-        searching = true
-        searchJob = viewModelScope.launch {
-            try {
-                delay(250)
-                val hits = repo.searchHits(
-                    edition.primaryVersionId, value, offset = 0, limit = 50, bookId = bookId, chapter = chapter,
-                )
-                if (generation == searchGeneration && edition.id == activeEdition?.id && value == query &&
-                    bookId == searchBookId && chapter == searchChapter) {
-                    results = hits
-                    searchCursor = hits.lastOrNull()?.rowId?.takeIf { it > 0 }
-                    searching = false
-                    if (hits.size < 50) {
-                        searchTotal = hits.size
-                        searchTotalKnown = true
-                    } else {
-                        startSearchCount(generation, edition, value, bookId, chapter)
-                    }
-                }
-            } catch (c: CancellationException) {
-                throw c
-            } catch (t: Throwable) {
-                if (generation == searchGeneration && edition.id == activeEdition?.id && value == query &&
-                    bookId == searchBookId && chapter == searchChapter
-                ) {
-                    results = emptyList()
-                    searchTotal = 0
-                    searchTotalKnown = false
-                    searchFailed = true
-                }
-            } finally {
-                if (generation == searchGeneration) searching = false
-            }
-        }
+        startSearch(debounce = true)
     }
 
-    fun loadMoreSearchResults() {
-        if (searching || loadingMore || (searchTotalKnown && results.size >= searchTotal)) return
+    private fun startSearch(debounce: Boolean) {
         val edition = activeEdition ?: return
         val value = query
-        if (value.isBlank()) return
+        if (value.isBlank() || searchTotalKnown || searching || loadingMore) return
         val generation = searchGeneration
-        val offset = results.size
-        val cursor = searchCursor
-        val bookId = searchBookId
+        val book = searchBookId
         val chapter = searchChapter
-        loadingMore = true
         searchFailed = false
+        searching = hits.isEmpty()
+        loadingMore = !searching
         searchJob = viewModelScope.launch {
             try {
-                val hits = repo.searchHits(
-                    edition.primaryVersionId,
-                    value,
-                    offset = offset,
-                    limit = searchMoreBatchSize,
-                    bookId = bookId,
-                    chapter = chapter,
-                    afterId = cursor,
-                )
-                if (generation == searchGeneration && edition.id == activeEdition?.id && value == query &&
-                    bookId == searchBookId && chapter == searchChapter) {
-                    val known = results.mapTo(HashSet()) { key(it) }
-                    results = results + hits.filter { known.add(key(it)) }
-                    searchCursor = hits.lastOrNull()?.rowId?.takeIf { it > 0 } ?: cursor
-                    if (hits.size < searchMoreBatchSize) {
-                        countJob?.cancel()
-                        searchTotal = results.size
-                        searchTotalKnown = true
-                        countingSearch = false
+                if (debounce) delay(180)
+                // Both library stores sort on the same unique row ID used by afterId.
+                // Publish one bounded page at a time; never queue a competing COUNT(*).
+                while (generation == searchGeneration) {
+                    val cursor = hits.lastOrNull()?.rowId
+                    val limit = if (cursor == null) 16 else 150
+                    val page = repo.searchHits(
+                        edition.primaryVersionId, value, limit = limit, bookId = book,
+                        chapter = chapter, afterId = cursor,
+                    )
+                    if (generation != searchGeneration || edition.id != activeEdition?.id ||
+                        value != query || book != searchBookId || chapter != searchChapter
+                    ) return@launch
+                    if (page.isNotEmpty()) {
+                        check(cursor == null || page.first().rowId > cursor)
+                        hits.addAll(page)
                     }
+                    searching = false
+                    if (page.size < limit) {
+                        searchTotalKnown = true
+                        break
+                    }
+                    loadingMore = true
+                    kotlinx.coroutines.yield()
                 }
             } catch (c: CancellationException) {
                 throw c
-            } catch (t: Throwable) {
-                if (generation == searchGeneration && edition.id == activeEdition?.id && value == query &&
-                    bookId == searchBookId && chapter == searchChapter
-                ) {
-                    searchFailed = true
-                }
+            } catch (e: Exception) {
+                if (generation == searchGeneration) searchFailed = true
             } finally {
-                if (generation == searchGeneration) loadingMore = false
-            }
-        }
-    }
-
-    private fun startSearchCount(
-        generation: Int,
-        edition: Edition,
-        value: String,
-        bookId: Int?,
-        chapter: Int?,
-    ) {
-        countingSearch = true
-        countJob = viewModelScope.launch {
-            try {
-                val total = repo.searchCount(edition.primaryVersionId, value, bookId, chapter)
-                if (generation == searchGeneration && edition.id == activeEdition?.id && value == query &&
-                    bookId == searchBookId && chapter == searchChapter) {
-                    searchTotal = total
-                    searchTotalKnown = true
+                if (generation == searchGeneration) {
+                    searching = false
+                    loadingMore = false
                 }
-            } catch (c: CancellationException) {
-                throw c
-            } catch (t: Throwable) {
-                // The first page is still useful when only the optional total fails.
-                // Leave the total unknown so the user can continue with Load more.
-            } finally {
-                if (generation == searchGeneration) countingSearch = false
             }
         }
     }
 
     private fun resetSearch(clearQuery: Boolean) {
-        searchGeneration++
-        searchJob?.cancel()
-        countJob?.cancel()
+        pauseSearch()
         if (clearQuery) query = ""
-        results = emptyList()
-        searchTotal = 0
+        hits.clear()
         searchTotalKnown = false
-        countingSearch = false
-        searching = false
-        loadingMore = false
         searchFailed = false
-        searchCursor = null
         searchBookId = null
         searchChapter = null
     }
 
-    /** Stop database work when leaving search; partial results stay visible. */
     fun pauseSearch() {
         searchGeneration++
         searchJob?.cancel()
-        countJob?.cancel()
         searching = false
         loadingMore = false
-        countingSearch = false
     }
 
     fun resumeSearchIfNeeded() {
-        if (query.isNotBlank() && !searching && !loadingMore &&
-            (!searchTotalKnown || results.size < searchTotal)
-        ) {
-            if (results.isEmpty()) onQueryChange(query) else loadMoreSearchResults()
-        }
+        if (!searchFailed) startSearch(debounce = false)
     }
 
-    fun retrySearch() = onQueryChange(query)
+    fun retrySearch() = startSearch(debounce = false)
 
     fun setSearchScope(bookId: Int?, chapter: Int?) {
         val book = bookId?.let { id -> books.firstOrNull { it.id == id } }
@@ -1120,7 +1022,6 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         super.onCleared()
     }
 
-    private fun key(hit: SearchHit) = "${hit.bookId}-${hit.chapter}-${hit.verse}"
 }
 
 internal fun resolveContinueVerse(verses: List<Verse>, saved: LastRead): Int? {

@@ -174,6 +174,26 @@ class RepositoryRegressionTest {
     }
 
     @Test
+    fun cursorPagesMatchTheWholeSearchWithoutSkippingOrRepeatingRows() = runBlocking {
+        val repo = repository()
+        val version = repo.editions().first { it.code == "kjv" }.primaryVersionId
+        val expected = repo.searchCount(version, "love")
+        check(expected > 166)
+        val ids = mutableListOf<Long>()
+        do {
+            val batchSize = if (ids.isEmpty()) 16 else 150
+            val page = repo.searchHits(version, "love", limit = batchSize, afterId = ids.lastOrNull())
+            for (hit in page) {
+                check(hit.rowId > (ids.lastOrNull() ?: 0L))
+                ids.add(hit.rowId)
+            }
+            check(ids.size <= expected)
+        } while (page.size == batchSize)
+        check(ids.size == expected)
+        check(repo.searchHits(version, "love", afterId = ids.last()).isEmpty())
+    }
+
+    @Test
     fun pagedSearchReturnsRealTotalAndStableNonOverlappingPages() = runBlocking {
         val repo = repository()
         val version = repo.editions().first { it.code == "quran_deepseek_zh" }.primaryVersionId

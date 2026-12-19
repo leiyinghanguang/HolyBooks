@@ -257,7 +257,9 @@ private fun LazyListScope.editionSection(
     managing: Boolean,
 ) {
     if (editions.isEmpty()) return
-    item(key = title) { SectionLabel(stringResource(title)) }
+    item(key = title) {
+        SectionLabel(stringResource(title), title == R.string.bible_section)
+    }
     items(editions, key = { it.code }) { edition ->
         EditionRow(vm, edition, managing)
     }
@@ -361,13 +363,12 @@ private fun RemoteEditionRow(edition: RemoteBibleVersion, state: RemoteEditionDo
 }
 
 @Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-    )
+private fun SectionLabel(text: String, bible: Boolean) {
+    Row(Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        val rule = Modifier.weight(1f).padding(start = 12.dp)
+        if (bible) WovenEdge(rule) else GiltRule(rule)
+    }
 }
 
 @Composable

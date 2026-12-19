@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -314,27 +315,35 @@ private fun ReadTab(vm: BibleViewModel) {
 
 @Composable
 private fun EditionCard(edition: Edition, onClick: () -> Unit) {
+    val bible = !edition.isQuran
+    val scheme = MaterialTheme.colorScheme
+    val fabric = if (bible) listOf(Color(0xFF163955), Color(0xFF482954))
+        else listOf(scheme.primaryContainer, scheme.surface)
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            containerColor = fabric.first(),
+            contentColor = if (bible) Color(0xFFFFF2D5) else scheme.onPrimaryContainer,
         ),
     ) {
+        if (bible) WovenEdge(Modifier.fillMaxWidth())
         Column(
-            modifier = Modifier.fillMaxWidth().background(
-                Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.surface)),
-            ).padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(fabric))
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                text = edition.displayName,
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = edition.displayName,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (bible) Lampstand(Modifier.padding(start = 8.dp)) else Horizon(Modifier.padding(start = 12.dp))
+            }
             EditionLanguageButton(onClick = onClick)
         }
     }
@@ -342,12 +351,10 @@ private fun EditionCard(edition: Edition, onClick: () -> Unit) {
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(
-        text = text.uppercase(),
-        modifier = Modifier.padding(top = 18.dp, bottom = 6.dp),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary,
-    )
+    Row(Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        GiltRule(Modifier.weight(1f).padding(start = 12.dp))
+    }
 }
 
 @Composable

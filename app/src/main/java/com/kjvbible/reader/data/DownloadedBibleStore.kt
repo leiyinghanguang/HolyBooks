@@ -137,7 +137,7 @@ class DownloadedBibleStore(context: Context) {
         var where = filter.where
         val args = filter.args.toMutableList()
         if (afterId != null) {
-            where += " AND v.id>?"
+            where += " AND f.rowid > ?"
             args += afterId.toString()
         }
         args += limit.coerceIn(1, 200).toString()
@@ -146,7 +146,7 @@ class DownloadedBibleStore(context: Context) {
             "SELECT v.id,v.book_id,b.name,v.chapter,v.verse,v.text " +
                 "FROM downloaded_fts f JOIN downloaded_verses v ON v.id=f.rowid " +
                 "JOIN downloaded_books b ON b.version_id=v.version_id AND b.book_id=v.book_id " +
-                "$where ORDER BY v.id LIMIT ? OFFSET ?",
+                "$where ORDER BY f.rowid LIMIT ? OFFSET ?",
             args.toTypedArray(),
             signal,
         ).use { c ->
