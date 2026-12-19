@@ -2,22 +2,28 @@ package com.kjvbible.reader.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -31,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.kjvbible.reader.R
@@ -38,17 +45,61 @@ import com.kjvbible.reader.R
 /** A single, labelled affordance for choosing both the edition and interface language. */
 @Composable
 fun EditionLanguageButton(onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick) {
-        Icon(
-            imageVector = Icons.Filled.Translate,
-            contentDescription = null,
-            modifier = Modifier.size(22.dp),
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = stringResource(R.string.switch_edition),
-            maxLines = 1,
-        )
+    OrnateButton(
+        onClick = onClick,
+        text = stringResource(R.string.switch_edition),
+        backgroundRes = R.drawable.button_violet,
+        modifier = Modifier.height(52.dp).widthIn(min = 224.dp),
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Filled.Translate,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        },
+    )
+}
+
+@Composable
+internal fun OrnateButton(
+    onClick: () -> Unit,
+    text: String,
+    backgroundRes: Int,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentColor: Color = Color(0xFFFFF1D5),
+    leadingIcon: (@Composable () -> Unit)? = null,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.Transparent,
+        contentColor = contentColor,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Image(
+                painter = painterResource(backgroundRes),
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier.matchParentSize().alpha(if (enabled) 1f else .45f),
+            )
+            Row(
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                leadingIcon?.invoke()
+                if (leadingIcon != null) Spacer(Modifier.width(8.dp))
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = contentColor,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 
@@ -98,26 +149,18 @@ fun rememberHighlighted(text: String, query: String): AnnotatedString {
 
 @Composable
 internal fun GiltRule(modifier: Modifier) {
-    val gold = MaterialTheme.colorScheme.tertiary
-    Canvas(modifier.height(20.dp)) {
-        val gap = 14.dp.toPx()
-        if (size.width < gap * 2) return@Canvas
-        for (sign in listOf(-1, 1)) {
-            drawLine(gold.copy(alpha = .36f), center + Offset(sign * gap, 0f),
-                center + Offset(sign * center.x, 0f), 1.dp.toPx())
-            drawCircle(gold, 1.4.dp.toPx(), center + Offset(sign * 10.dp.toPx(), 0f))
-        }
-        val x = center.x
-        val y = center.y
-        val r = 7.dp.toPx()
-        drawPath(Path().apply {
-            moveTo(x, y - r)
-            quadraticTo(x, y, x + r * .8f, y)
-            quadraticTo(x, y, x, y + r)
-            quadraticTo(x, y, x - r * .8f, y)
-            quadraticTo(x, y, x, y - r)
-            close()
-        }, gold)
+    Box(modifier.height(22.dp), contentAlignment = Alignment.Center) {
+        Image(
+            painter = painterResource(R.drawable.ornate_line),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.fillMaxWidth().height(12.dp).alpha(.68f),
+        )
+        Image(
+            painter = painterResource(R.drawable.ornate_diamond),
+            contentDescription = null,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 

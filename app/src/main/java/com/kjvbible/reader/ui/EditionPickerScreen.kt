@@ -191,17 +191,16 @@ internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState) 
                             Text(stringResource(R.string.show_all_editions))
                         }
                     }
-                    Button(
+                    OrnateButton(
                         onClick = { if (managing) state.finish() else state.start(vm) },
-                        modifier = Modifier.weight(1f).focusRequester(state.modeButton)
+                        text = stringResource(if (managing) R.string.done else R.string.manage_editions),
+                        backgroundRes = R.drawable.button_plum,
+                        modifier = Modifier.weight(1f).height(54.dp).focusRequester(state.modeButton)
                             .testTag(if (managing) "finishManagingEditions" else "manageEditions"),
-                    ) {
-                        if (!managing) {
-                            Icon(Icons.Filled.Edit, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        Text(stringResource(if (managing) R.string.done else R.string.manage_editions))
-                    }
+                        leadingIcon = if (!managing) {
+                            { Icon(Icons.Filled.Edit, contentDescription = null) }
+                        } else null,
+                    )
                 }
             }
         },

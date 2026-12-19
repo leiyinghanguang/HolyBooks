@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -165,7 +167,12 @@ private fun SearchErrorState(onRetry: () -> Unit) {
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+            OrnateButton(
+                onClick = onRetry,
+                text = stringResource(R.string.retry),
+                backgroundRes = R.drawable.button_plaque,
+                modifier = Modifier.padding(top = 12.dp).height(48.dp).widthIn(min = 150.dp),
+            )
         }
     }
 }
