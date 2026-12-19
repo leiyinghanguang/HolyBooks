@@ -154,12 +154,12 @@ internal fun GiltRule(modifier: Modifier) {
             painter = painterResource(R.drawable.ornate_line),
             contentDescription = null,
             contentScale = ContentScale.FillBounds,
-            modifier = Modifier.fillMaxWidth().height(12.dp).alpha(.68f),
+            modifier = Modifier.fillMaxWidth().height(8.dp).alpha(.52f),
         )
         Image(
             painter = painterResource(R.drawable.ornate_diamond),
             contentDescription = null,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(20.dp),
         )
     }
 }

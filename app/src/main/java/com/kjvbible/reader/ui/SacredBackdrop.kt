@@ -38,13 +38,13 @@ internal fun SacredBackdrop(content: @Composable () -> Unit) {
             painter = painterResource(R.drawable.ornate_frame_bg),
             contentDescription = null,
             contentScale = ContentScale.FillBounds,
-            modifier = Modifier.fillMaxSize().alpha(.12f),
+            modifier = Modifier.fillMaxSize().alpha(.10f),
         )
         Image(
             painter = painterResource(R.drawable.ornate_dragon_medallion),
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(220.dp).align(Alignment.Center).alpha(.055f),
+            modifier = Modifier.size(220.dp).align(Alignment.Center).alpha(.032f),
         )
         Image(
             painter = painterResource(R.drawable.sacred_gilded_line),
