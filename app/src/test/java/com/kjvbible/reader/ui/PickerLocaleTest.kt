@@ -23,4 +23,12 @@ class PickerLocaleTest {
         assertEquals(Locale.ENGLISH, pickerLocale(Locale.FRENCH))
         assertEquals(Locale.ENGLISH, pickerLocale(null))
     }
+
+    @Test
+    fun appLocaleUsesPhoneBeforeSelectionThenEditionLanguage() {
+        assertEquals(Locale.TRADITIONAL_CHINESE, appLocale(null, Locale.TRADITIONAL_CHINESE))
+        assertEquals(Locale.ENGLISH, appLocale("en", Locale.TRADITIONAL_CHINESE))
+        assertEquals(Locale.forLanguageTag("ar"), appLocale("ar", Locale.TRADITIONAL_CHINESE))
+        assertEquals(Locale.SIMPLIFIED_CHINESE, appLocale("zh", Locale.ENGLISH))
+    }
 }

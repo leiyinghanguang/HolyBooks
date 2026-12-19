@@ -149,19 +149,6 @@ private fun ReaderTopBar(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                 }
             }
-            if (speechActive) {
-                IconToggleButton(
-                    checked = followEnabled,
-                    onCheckedChange = { onToggleFollow() },
-                    modifier = Modifier.width(iconSize).height(iconSize).testTag("followSpeech"),
-                ) {
-                    Icon(
-                        Icons.Filled.Subtitles,
-                        contentDescription = stringResource(R.string.follow_speech),
-                        tint = if (followEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
             Text(
                 text = title,
                 modifier = Modifier.weight(1f),
@@ -188,6 +175,19 @@ private fun ReaderTopBar(
                     IconButton(onClick = onIncreaseFont) {
                         Text("A+", style = MaterialTheme.typography.labelLarge)
                     }
+                }
+            }
+            if (speechActive) {
+                IconToggleButton(
+                    checked = followEnabled,
+                    onCheckedChange = { onToggleFollow() },
+                    modifier = Modifier.width(iconSize).height(iconSize).testTag("followSpeech"),
+                ) {
+                    Icon(
+                        Icons.Filled.Subtitles,
+                        contentDescription = stringResource(R.string.follow_speech),
+                        tint = if (followEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }

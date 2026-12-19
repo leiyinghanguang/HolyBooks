@@ -82,16 +82,22 @@ class EditionLanguageTest {
 
     @Test
     @Config(qualifiers = "zh-rTW")
-    fun traditionalChinesePickerKeepsPhoneLanguageAfterAnEnglishSelection() {
+    fun pickerStartsInPhoneLanguageThenFollowsTheSelectedEditionLanguage() {
         compose.onNodeWithText("選擇版本").assertExists()
         compose.onNodeWithText("聖經").assertExists()
         selectEdition("kjv")
         compose.onNodeWithText("Read").assertExists()
         compose.runOnIdle { vm.openPicker() }
-        compose.onNodeWithText("選擇版本").assertExists()
-        compose.onNodeWithTag("editionList").performScrollToNode(hasText("古蘭經"))
-        compose.onNodeWithText("管理版本").performClick()
-        compose.onNodeWithText("搜尋版本或語言").assertExists()
+        compose.onNodeWithText("Choose edition").assertExists()
+        compose.onNodeWithText("Bible").assertExists()
+        compose.onNodeWithText("Manage editions").performClick()
+        compose.onNodeWithText("Search editions or languages").assertExists()
+        compose.onNodeWithTag("finishManagingEditions").performClick()
+        selectEdition("quran_ar")
+        compose.onNodeWithText("قراءة").assertExists()
+        compose.runOnIdle { vm.openPicker() }
+        compose.onNodeWithText("اختيار النسخة").assertExists()
+        compose.onNodeWithText("الكتاب المقدس").assertExists()
     }
 
     @Test
@@ -298,7 +304,7 @@ class EditionLanguageTest {
         compose.onNodeWithText("ابحث في النص…").assertExists()
 
         compose.runOnIdle { vm.openPicker() }
-        compose.onNodeWithText("Choose edition").assertExists()
+        compose.onNodeWithText("اختيار النسخة").assertExists()
         compose.onNodeWithText("King James Version").performClick()
         compose.onAllNodesWithText("Read").assertCountEquals(1)
         compose.onAllNodesWithText("King James Version").assertCountEquals(2)

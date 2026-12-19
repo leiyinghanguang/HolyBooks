@@ -51,13 +51,9 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
     KjvTheme(darkTheme = isSystemInDarkTheme()) {
         val picker = remember(vm) { EditionPickerState() }
         EdgeNavigationHost(vm, allowForward = !picker.managing) { screen ->
-            // Both pages can be visible during a transition. Localize each page independently.
-            val editionLanguage = vm.activeEdition?.language
-            val locale = when {
-                screen == Screen.Picker || editionLanguage == null -> phoneLocale
-                editionLanguage == "zh" -> Locale.SIMPLIFIED_CHINESE
-                else -> Locale.forLanguageTag(editionLanguage)
-            }
+            // Before an edition is chosen the picker follows the phone language.
+            // Once an edition is active, its language drives both the picker and reader.
+            val locale = appLocale(vm.activeEdition?.language, phoneLocale)
             ScreenLocale(locale) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     when {

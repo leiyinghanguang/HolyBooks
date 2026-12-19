@@ -13,3 +13,10 @@ internal fun pickerLocale(phone: Locale?): Locale = when (phone?.language) {
     "ar", "en" -> phone
     else -> Locale.ENGLISH
 }
+
+/** Picker and reader follow the active edition's language once one has been chosen. */
+internal fun appLocale(editionLanguage: String?, phoneLocale: Locale): Locale = when (editionLanguage) {
+    null -> phoneLocale
+    "zh" -> Locale.SIMPLIFIED_CHINESE
+    else -> Locale.forLanguageTag(editionLanguage)
+}

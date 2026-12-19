@@ -28,13 +28,13 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 
 - Edition-specific English, Simplified Chinese, Traditional Chinese and Arabic interfaces
 - A clearly marked translate icon and edition/language switcher on the reading home screen
-- The edition picker follows the phone's default language (English, Simplified Chinese, Traditional Chinese or Arabic; other languages fall back to English). Section headings use only that language instead of bilingual labels, while edition names keep their native names. No copyright/source subtitles or footer text in the picker.
+- The edition picker starts in the phone's default language (English, Simplified Chinese, Traditional Chinese or Arabic; other languages fall back to English). After an edition is selected, both the picker and reader follow that edition's language. Section headings use only the active language instead of bilingual labels, with no globe icon before them, while edition names keep their native names. No copyright/source subtitles or footer text in the picker.
 - Full-text search, including Chinese character search and Arabic normalization
 - Offline chapter and verse reading using installed Android text-to-speech voices
 - Optional online chapter audio: verse highlighting for both KJV recordings, David Williams' WEB narration and three Chinese Union recordings
 - Quran audio: the Arabic edition defaults to Saad Al-Ghamdi's MP3Quran recitation with ayah highlighting; the Chinese and English translations default to device TTS and can optionally play the same Arabic recitation
 - Clear fallback to offline TTS when online audio fails, resuming at the verse that was playing rather than the verse originally selected
-- Pause, resume and stop controls; while playing, a follow toggle at the top-left highlights and reveals the current verse, and the separate stop icon is no longer shown (pause, Back or the back gesture stops playback)
+- Pause, resume and stop controls; while playing, a follow toggle at the far right (end side in RTL) highlights and reveals the current verse, and the separate stop icon is no longer shown (pause, Back or the back gesture stops playback)
 - Bookmarks, notes, persistent text-size and font-family settings, light and dark themes
 - Bundled Noto Serif SC, Noto Sans SC and a renamed LXGW WenKai reading subset for visibly distinct Chinese typography
 - Choose and manage editions in the same list. Names, badges and the current edition's glow stay in place as visibility and lock icons appear.
@@ -64,7 +64,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Version `0.7.1` (`versionCode = 26`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
+Version `0.7.2` (`versionCode = 27`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 
