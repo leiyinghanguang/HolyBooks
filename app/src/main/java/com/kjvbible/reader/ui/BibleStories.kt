@@ -38,7 +38,6 @@ private val storiesByBook: Map<Int, List<BibleStory>> = listOf(
     BibleStory(18, 1, "bible_stories/0018.webp", "28-29", 0.79180f, "雅各露宿荒野，夜梦天使和上帝", "Jacob slept in the wilderness, dreaming of angels and God.", "ونام يعقوب في البرية يحلم بالملائكة والله."),
     BibleStory(19, 1, "bible_stories/0019.webp", "28-29", 0.78785f, "雅各看见拉结来到井边", "Jacob saw Rachel coming to the well", "ورأى يعقوب راحيل قادمة إلى البئر"),
     BibleStory(20, 1, "bible_stories/0020.webp", "31-33", 0.79402f, "雅各惧怕哥哥报复自己，准备舍财脱身并祈求上帝的帮助", "Jacob was afraid of his brother's revenge, so he prepared to give up his wealth and escape and prayed for God's help.", "خاف يعقوب من انتقام أخيه، فاستعد للتنازل عن ثروته والهرب وطلب المعونة من الله."),
-    BibleStory(21, 1, "bible_stories/0021.webp", "31-33", 0.78414f, "雅各与神摔跤", "Jacob wrestles with God", "يعقوب يصارع مع الله"),
     BibleStory(22, 1, "bible_stories/0022.webp", "31-33", 0.80914f, "兄弟二人相拥而泣", "Two brothers hugged each other and cried", "احتضن شقيقان بعضهما البعض وبكيا"),
     BibleStory(23, 1, "bible_stories/0023.webp", "37", 0.80220f, "约瑟被兄长们卖给了过路商人", "Joseph was sold by his brothers to a passing merchant", "باع إخوته يوسف إلى تاجر عابر"),
     BibleStory(24, 1, "bible_stories/0024.webp", "41", 0.78097f, "约瑟为法老解梦", "Joseph interprets Pharaoh’s dream", "يوسف يفسر حلم فرعون"),
