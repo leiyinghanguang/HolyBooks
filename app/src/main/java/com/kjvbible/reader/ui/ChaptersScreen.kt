@@ -43,6 +43,7 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 title = { Text(book?.let(vm::bookName).orEmpty()) },
@@ -59,7 +60,11 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
             )
         },
         bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = .94f), tonalElevation = 3.dp) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = .94f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                tonalElevation = 3.dp,
+            ) {
                 Button(
                     onClick = { vm.searchInBook(bookId) },
                     enabled = book != null,

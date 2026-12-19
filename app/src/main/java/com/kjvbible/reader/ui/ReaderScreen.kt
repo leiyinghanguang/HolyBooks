@@ -134,7 +134,10 @@ private fun ReaderTopBar(
         animationSpec = tween(220),
         label = "readerTopBarTitle",
     )
-    Surface(color = Color.Transparent) {
+    Surface(
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+    ) {
         Row(
             modifier = Modifier
                 .statusBarsPadding()
@@ -391,6 +394,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
                 val title = book?.let { currentBook ->
                     if (edition?.isQuran == true) {

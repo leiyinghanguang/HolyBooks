@@ -73,6 +73,7 @@ fun HomeScreen(vm: BibleViewModel) {
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -93,7 +94,10 @@ fun HomeScreen(vm: BibleViewModel) {
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = .94f)) {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = .94f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ) {
                 NavigationBarItem(
                     selected = vm.tab == 0,
                     onClick = {
@@ -369,6 +373,7 @@ private fun BookRow(
             Text(
                 text = bookName,
                 style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
         Text(

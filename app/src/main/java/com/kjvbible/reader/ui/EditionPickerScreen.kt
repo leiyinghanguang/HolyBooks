@@ -135,6 +135,7 @@ internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState) 
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 title = {
@@ -172,7 +173,11 @@ internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState) 
             )
         },
         bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = .94f), tonalElevation = 3.dp) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = .94f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                tonalElevation = 3.dp,
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -295,6 +300,7 @@ private fun RemoteEditionRow(edition: RemoteBibleVersion, state: RemoteEditionDo
             .clickable(enabled = !busy, onClick = onDownload),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
     ) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
@@ -418,6 +424,11 @@ private fun EditionRow(
             modifier = Modifier.fillMaxWidth().padding(2.dp),
             shape = RoundedCornerShape(14.dp),
             color = background,
+            contentColor = when {
+                selected -> colors.onPrimaryContainer
+                !visible -> colors.onSurfaceVariant
+                else -> colors.onSurface
+            },
             tonalElevation = if (selected) 0.dp else 1.dp,
             border = when {
                 highlight.value > 0f -> BorderStroke(2.dp, colors.primary.copy(alpha = highlight.value))

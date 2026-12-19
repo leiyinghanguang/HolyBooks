@@ -56,7 +56,11 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
             // Once an edition is active, its language drives both the picker and reader.
             val locale = appLocale(vm.activeEdition?.language, phoneLocale)
             ScreenLocale(locale) {
-                Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onBackground,
+                ) {
                     SacredBackdrop {
                         when {
                         vm.error != null -> Box(
