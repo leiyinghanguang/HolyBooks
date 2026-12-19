@@ -1,6 +1,7 @@
 package com.kjvbible.reader.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.geometry.Offset
@@ -29,6 +30,9 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.kjvbible.reader.R
 
@@ -128,6 +132,16 @@ internal fun GiltRule(modifier: Modifier) {
             close()
         }, gold)
     }
+}
+
+@Composable
+internal fun SacredRule(modifier: Modifier) {
+    Image(
+        painter = painterResource(R.drawable.sacred_gilded_line),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier.height(16.dp).alpha(.72f),
+    )
 }
 
 @Composable

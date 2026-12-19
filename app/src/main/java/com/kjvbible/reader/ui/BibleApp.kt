@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -55,8 +56,9 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
             // Once an edition is active, its language drives both the picker and reader.
             val locale = appLocale(vm.activeEdition?.language, phoneLocale)
             ScreenLocale(locale) {
-                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    when {
+                Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+                    SacredBackdrop {
+                        when {
                         vm.error != null -> Box(
                             modifier = Modifier.fillMaxSize().padding(32.dp),
                             contentAlignment = Alignment.Center,

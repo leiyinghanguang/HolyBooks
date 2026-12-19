@@ -29,6 +29,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kjvbible.reader.R
@@ -40,7 +41,7 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
     val chapters = (1..(book?.chapters ?: 0)).toList()
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text(book?.let(vm::bookName).orEmpty()) },
@@ -50,12 +51,12 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = Color.Transparent,
                 ),
             )
         },
         bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp) {
+            Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = .94f), tonalElevation = 3.dp) {
                 Button(
                     onClick = { vm.searchInBook(bookId) },
                     enabled = book != null,

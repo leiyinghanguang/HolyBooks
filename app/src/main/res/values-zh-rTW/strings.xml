@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">聖經與古蘭經</string>
+    <string name="app_name">聖經閱讀</string>
 
     <string name="tab_read">閱讀</string>
     <string name="tab_search">搜尋</string>

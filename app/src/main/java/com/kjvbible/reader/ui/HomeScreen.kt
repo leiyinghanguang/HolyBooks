@@ -74,7 +74,7 @@ fun HomeScreen(vm: BibleViewModel) {
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -94,12 +94,12 @@ fun HomeScreen(vm: BibleViewModel) {
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = Color.Transparent,
                 ),
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = .94f)) {
                 NavigationBarItem(
                     selected = vm.tab == 0,
                     onClick = {
@@ -317,7 +317,7 @@ private fun ReadTab(vm: BibleViewModel) {
 private fun EditionCard(edition: Edition, onClick: () -> Unit) {
     val bible = !edition.isQuran
     val scheme = MaterialTheme.colorScheme
-    val fabric = if (bible) listOf(Color(0xFF163955), Color(0xFF482954))
+    val fabric = if (bible) listOf(Color(0xFF4A1826), Color(0xFF772D3C), Color(0xFF9B5A38))
         else listOf(scheme.primaryContainer, scheme.surface)
     Card(
         onClick = onClick,
@@ -328,7 +328,7 @@ private fun EditionCard(edition: Edition, onClick: () -> Unit) {
             contentColor = if (bible) Color(0xFFFFF2D5) else scheme.onPrimaryContainer,
         ),
     ) {
-        if (bible) WovenEdge(Modifier.fillMaxWidth())
+        if (bible) SacredRule(Modifier.fillMaxWidth())
         Column(
             modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(fabric))
                 .padding(horizontal = 18.dp, vertical = 12.dp),
