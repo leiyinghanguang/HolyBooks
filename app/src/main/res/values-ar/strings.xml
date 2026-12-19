@@ -90,6 +90,14 @@
     <string name="audio_kjv_music">KJV · قراءة مع موسيقى هادئة</string>
     <string name="audio_ghamdi">تلاوة عربية · سعد الغامدي (MP3Quran)</string>
     <string name="audio_web">WEB · David Williams</string>
+    <string name="audio_check_voices">البحث عن أصوات عبر الإنترنت</string>
+    <string name="audio_checking">جارٍ البحث عن أصوات…</string>
+    <string name="audio_no_new_voices">لا توجد أصوات جديدة متاحة. حاول لاحقًا.</string>
+    <string name="audio_incomplete_voice_missing">جزء من هذا التسجيل مفقود. ثبّت صوتًا إنجليزيًا يعمل دون اتصال لسماع الآيات الناقصة.</string>
+    <string name="audio_serena">Serena · صوت اصطناعي</string>
+    <string name="audio_unclefu">Uncle Fu · صوت اصطناعي</string>
+    <string name="audio_aiden">Aiden · صوت اصطناعي</string>
+    <string name="audio_ryan">Ryan · صوت اصطناعي</string>
     <string name="audio_device">تحويل النص إلى كلام على الجهاز</string>
     <string name="online_audio_fallback">تعذر تشغيل الصوت عبر الإنترنت؛ تم التبديل إلى القراءة على الجهاز.</string>
     <string name="reading_settings">إعدادات القراءة</string>

@@ -9,6 +9,10 @@ data class OnlineChapter(
     val chapter: Int,
     val url: String,
     val verseStartMs: List<Int?> = emptyList(),
+    val sourceOverride: String? = null,
+    val firstVerse: Int? = null,
+    val endMs: Int? = null,
+    val deviceVerses: IntRange? = null,
 )
 
 /** A build-time verified catalog; playback never calls the GitHub API. */

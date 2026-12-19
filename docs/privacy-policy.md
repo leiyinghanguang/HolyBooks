@@ -9,7 +9,7 @@ Bible & Quran ("the app") is a scripture reader with offline text and optional o
 None.
 
 - The app requests Internet access only for optional online audio and Bible editions explicitly downloaded by the user.
-- These features connect to `raw.githubusercontent.com`; WEB audio also connects to `github.com` and `release-assets.githubusercontent.com`; optional Arabic Quran audio connects to `server7.mp3quran.net`. No request contains your bookmarks, notes, reading position, or other app data.
+- These features connect to `raw.githubusercontent.com`; WEB audio and optional Quran translation audio, including voice availability checks, also connect to `github.com` and `release-assets.githubusercontent.com`; optional Arabic Quran audio connects to `server7.mp3quran.net`. No request contains your bookmarks, notes, reading position, or other app data.
 - The app contains no advertising SDK, analytics SDK, crash-reporting SDK, or tracking code.
 - We do not collect device identifiers, location, contacts, or usage statistics.
 
@@ -21,7 +21,7 @@ Bookmarks, notes and reading preferences (font size, last read chapter) are stor
 
 KJV, WEB and Chinese Union chapter playback streams audio files directly from GitHub. A selected remote Bible edition is downloaded and imported into local storage for offline use. Optional Arabic Quran recitation by Saad Al-Ghamdi streams directly from MP3Quran (`server7.mp3quran.net`); the app does not call the MP3Quran API at runtime. GitHub and MP3Quran may process technical request data such as IP address and user agent under their own policies. The app uses no GitHub or MP3Quran account, analytics, tracking identifier, or runtime GitHub API request.
 
-If online audio is unavailable or device TTS is selected, reading aloud is provided by Android text-to-speech using an offline voice already installed on your device. Quran translations use device speech by default and can optionally play the Arabic recitation instead. Other editions always use offline speech. The app sends the selected scripture text to the device's chosen speech engine for local synthesis. It does not upload text, record the microphone, save audio, or download a voice. Voice installation and speech-engine privacy are governed by the device manufacturer or speech-engine provider.
+If online audio is unavailable or device TTS is selected, reading aloud is provided by Android text-to-speech using an offline voice already installed on your device. Quran translations use device speech by default and can optionally play the Arabic recitation instead. Checking for translated narration downloads small timing files for the selected language from GitHub. The app stores valid timing files on the device. Selecting an available voice streams a chapter from GitHub. The check sends no scripture text or reading position. A few incomplete WEB passages use an installed English voice. Other editions always use offline speech. The app sends the selected scripture text to the device's chosen speech engine for local synthesis. It does not upload text, record the microphone, save audio, or download a voice. Voice installation and speech-engine privacy are governed by the device manufacturer or speech-engine provider.
 
 Android's system backup feature may include this app's private data if you have enabled device backup in your Google account settings. That backup is controlled by you and by Google's terms, not by us.
 

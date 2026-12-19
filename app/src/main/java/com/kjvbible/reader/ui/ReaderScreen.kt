@@ -37,7 +37,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -93,6 +95,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.kjvbible.reader.R
 import com.kjvbible.reader.data.ChapterRef
 import com.kjvbible.reader.data.Edition
+import com.kjvbible.reader.data.QuranVoice
 import com.kjvbible.reader.data.Verse
 import com.kjvbible.reader.tts.SpeechError
 import com.kjvbible.reader.tts.SpeechState
@@ -205,6 +208,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val speech by vm.speechState.collectAsState()
+    val readyToPlay = speech.initialized || (ui != null && vm.canUseOnlineAudio(ui))
 
     var selected by remember(target.bookId, target.chapter) { mutableStateOf<Verse?>(null) }
     var noteTarget by remember(target.bookId, target.chapter) { mutableStateOf<Verse?>(null) }
@@ -416,7 +420,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
             },
             bottomBar = {
                 AnimatedVisibility(
-                    visible = chromeVisible,
+                    visible = chromeVisible || speech.playing || speech.paused || speech.loading,
                     enter = slideInVertically { it } + fadeIn(),
                     exit = slideOutVertically { it } + fadeOut(),
                 ) {
@@ -425,20 +429,10 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                         next = ui?.next,
                         chapterMode = speech.chapterMode && (speech.playing || speech.paused || speech.loading),
                         speechPlaying = speech.playing,
-                        speechReady = speech.initialized && !speech.loading,
+                        speechReady = readyToPlay && !speech.loading,
                         speechLoading = speech.loading,
                         audioStatus = if (speech.remote && (speech.playing || speech.paused || speech.loading)) {
-                            stringResource(
-                                when (speech.remoteSource) {
-                                    "shepherd" -> R.string.audio_shepherd
-                                    "music" -> R.string.audio_music
-                                    "kjv" -> R.string.audio_kjv
-                                    "kjv_music" -> R.string.audio_kjv_music
-                                    "web" -> R.string.audio_web
-                                    "ghamdi" -> R.string.audio_ghamdi
-                                    else -> R.string.audio_rock
-                                },
-                            )
+                            stringResource(AudioPlaybackMode.fromId(speech.remoteSource).label())
                         } else {
                             null
                         },
@@ -610,9 +604,10 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            TextButton(onClick = { vm.speakVerse(current) }, enabled = speech.initialized) {
+                            val playingHere = isSpeechVerse(speech, current.bookId, current.chapter, current.verse)
+                            TextButton(onClick = { vm.speakVerse(current) }, enabled = readyToPlay) {
                                 Icon(
-                                    if (speech.playing && speech.verse == current.verse) {
+                                    if (speech.playing && playingHere) {
                                         Icons.Filled.Pause
                                     } else {
                                         Icons.Filled.PlayArrow
@@ -620,8 +615,8 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                     contentDescription = null,
                                 )
                                 Text(stringResource(when {
-                                    speech.playing && speech.verse == current.verse -> R.string.pause_speech
-                                    speech.paused && speech.verse == current.verse -> R.string.resume_speech
+                                    speech.playing && playingHere -> R.string.pause_speech
+                                    speech.paused && playingHere -> R.string.resume_speech
                                     else -> R.string.listen_verse
                                 }))
                             }
@@ -742,6 +737,9 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
         AudioModeDialog(
             editionCode = ui?.edition?.code,
             selected = vm.audioMode,
+            voices = vm.availableVoices,
+            checking = vm.checkingVoices(ui?.edition?.code),
+            onCheck = { ui?.edition?.let { vm.loadVoices(it.code, online = true) } },
             onSelect = {
                 vm.selectAudioMode(it)
                 showAudioMode = false
@@ -943,13 +941,33 @@ internal fun verseNumberFontSize(fontSize: Int): Float = (fontSize * 0.68f).coer
 
 internal fun verseNumberColumnWidth(fontSize: Int): Float = (fontSize * 1.8f).coerceAtLeast(32f)
 
+private fun AudioPlaybackMode.label() = when (this) {
+    AudioPlaybackMode.AUTO -> R.string.audio_auto
+    AudioPlaybackMode.ROCK -> R.string.audio_rock
+    AudioPlaybackMode.SHEPHERD -> R.string.audio_shepherd
+    AudioPlaybackMode.MUSIC -> R.string.audio_music
+    AudioPlaybackMode.KJV -> R.string.audio_kjv
+    AudioPlaybackMode.KJV_MUSIC -> R.string.audio_kjv_music
+    AudioPlaybackMode.WEB -> R.string.audio_web
+    AudioPlaybackMode.GHAMDI -> R.string.audio_ghamdi
+    AudioPlaybackMode.ZH_SERENA, AudioPlaybackMode.EN_SERENA -> R.string.audio_serena
+    AudioPlaybackMode.ZH_UNCLEFU -> R.string.audio_unclefu
+    AudioPlaybackMode.EN_AIDEN -> R.string.audio_aiden
+    AudioPlaybackMode.EN_RYAN -> R.string.audio_ryan
+    AudioPlaybackMode.DEVICE -> R.string.audio_device
+}
+
 @Composable
 private fun AudioModeDialog(
     editionCode: String?,
     selected: AudioPlaybackMode,
+    voices: Set<QuranVoice>,
+    checking: Boolean,
+    onCheck: () -> Unit,
     onSelect: (AudioPlaybackMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val translatedVoices = QuranVoice.entries.filter { it.edition == editionCode }
     val modes = when (editionCode) {
         "cuv" -> listOf(
             AudioPlaybackMode.AUTO,
@@ -966,7 +984,8 @@ private fun AudioModeDialog(
         )
         "web" -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.WEB, AudioPlaybackMode.DEVICE)
         "quran_ar", "quran_deepseek_zh", "quran_ds_en" ->
-            listOf(AudioPlaybackMode.GHAMDI, AudioPlaybackMode.DEVICE)
+            translatedVoices.filter { it in voices }.map { AudioPlaybackMode.fromId(it.key) } +
+                listOf(AudioPlaybackMode.GHAMDI, AudioPlaybackMode.DEVICE)
         else -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.DEVICE)
     }
     val displayedSelection = selected.takeIf { it in modes } ?: AudioPlaybackMode.AUTO
@@ -974,7 +993,7 @@ private fun AudioModeDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.choose_audio)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 modes.forEach { mode ->
                     Row(
                         modifier = Modifier
@@ -984,21 +1003,12 @@ private fun AudioModeDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = displayedSelection == mode, onClick = { onSelect(mode) })
-                        Text(
-                            text = stringResource(
-                                when (mode) {
-                                    AudioPlaybackMode.AUTO -> R.string.audio_auto
-                                    AudioPlaybackMode.ROCK -> R.string.audio_rock
-                                    AudioPlaybackMode.SHEPHERD -> R.string.audio_shepherd
-                                    AudioPlaybackMode.MUSIC -> R.string.audio_music
-                                    AudioPlaybackMode.KJV -> R.string.audio_kjv
-                                    AudioPlaybackMode.KJV_MUSIC -> R.string.audio_kjv_music
-                                    AudioPlaybackMode.WEB -> R.string.audio_web
-                                    AudioPlaybackMode.GHAMDI -> R.string.audio_ghamdi
-                                    AudioPlaybackMode.DEVICE -> R.string.audio_device
-                                },
-                            ),
-                        )
+                        Text(stringResource(mode.label()))
+                    }
+                }
+                if (translatedVoices.any { it !in voices }) {
+                    TextButton(onClick = onCheck, enabled = !checking) {
+                        Text(stringResource(if (checking) R.string.audio_checking else R.string.audio_check_voices))
                     }
                 }
             }

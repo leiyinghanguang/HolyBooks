@@ -10,24 +10,23 @@ source in `app/src/main/assets/verse_timings/`.
 
 | Source | Recording | Timed verses | Indexed slots | Null slots | File |
 | --- | --- | ---: | ---: | ---: | --- |
-| `rock` | 和合本 · 磐石版 | 30,928 / 31,021 | 31,101 | 173 | `rock.json` |
+| `rock` | 和合本 · 磐石版 | 31,019 / 31,021 | 31,101 | 82 | `rock.json` |
 | `shepherd` | 和合本 · 好牧人版 | 31,018 / 31,021 | 31,101 | 83 | `shepherd.json` |
-| `music` | 和合本 · 音乐版 | 30,867 / 31,021 | 31,101 | 234 | `music.json` |
-| `kjv_music` | KJV soft-music narration | 31,061 / 31,102 | 31,102 | 41 | `kjv_music.json` |
-| `web` | David Williams WEB narration | 31,086 | 31,103 | 17 | `web.json` |
+| `music` | 和合本 · 音乐版 | 31,020 / 31,021 | 31,101 | 81 | `music.json` |
+| `kjv_music` | KJV soft-music narration | 31,072 / 31,102 | 31,102 | 30 | `kjv_music.json` |
+| `web` | David Williams WEB narration | 31,086 / 31,098 | 31,103 | 17 | `web.json` |
 
 Every file has 1,189 chapters. The three Chinese Union sources contain 31,021 actual
 verses; 80 verse numbers are absent from the source text in 61 chapters. Those numbers
 still occupy a `null` slot so later verses keep their real numbers (for example Psalm 23
 starts at index 0 and a gap never renumbers the following verse). `kjv_music` uses the
 31,102 KJV verse slots. WEB has 31,103 slots after matching the app's verse numbering;
-the 17 nulls are the checked omissions listed in `import_web_timings.py`.
+the 17 nulls include five blank text entries and 12 gaps in the corresponding chapter files.
 
 `/ 31,02x` in the table counts actual verses; "Indexed slots" additionally includes
 absent verse numbers. A null slot also marks a verse whose alignment confidence was too
-low (omitted words, a truncated source recording, or heavy music/ASR mismatch). The app
-keeps the previous highlight, or no highlight during an introduction, and resumes at the
-next reliable verse. It never shifts later verse numbers.
+low (omitted words, a truncated source recording, or heavy music/ASR mismatch). The playback plan handles known missing passages separately. An unknown gap keeps the
+previous highlight until the next reliable start. Verse numbers never shift.
 
 ## JSON format
 
@@ -46,13 +45,13 @@ next reliable verse. It never shifts later verse numbers.
 
 - The chapter play button starts an online source at the beginning of the chapter. The
   heading/music intro has no highlight; the first timed verse starts the highlight, and
-  later verses follow their timestamps. Untimed verses are skipped without renumbering.
+  later verses follow their timestamps. The queue uses the repairs described below.
 - Choosing “read from this verse” on a supported edition and online source starts the
   chapter online at that verse's timestamp. `OnlineChapterSpeaker` seeks with
   `SEEK_PREVIOUS_SYNC` before playback, so the first highlight is the chosen verse; later
   chapters continue from their beginnings. A verse whose slot is `null` has no reliable
-  seek target.
-- If the selected verse has no timing, the online request fails/times out, or the user
+  seek target in that chapter file. The queue resolves known gaps before seeking.
+- If no recording contains a known timing for the selected verse, the online request fails/times out, or the user
   selected “Device TTS”, playback falls back to the installed offline TTS voice starting
   from that verse. An online failure during chapter playback resumes offline speech at the
   verse that was playing; only a failure before the first successful seek uses the
@@ -60,7 +59,13 @@ next reliable verse. It never shifts later verse numbers.
 - The Arabic Quran edition defaults to the Saad Al-Ghamdi recitation from MP3Quran, with
   ayah highlighting. Chinese and English Quran translations default to device TTS and can
   optionally play the same Arabic recitation instead; the translation text stays visible
-  while the Arabic ayah is highlighted.
+  while the Arabic ayah is highlighted. The audio menu can also check for translated
+  narration from [quran-audio](https://github.com/leiyinghanguang/quran-audio). The app
+  fetches a timing manifest only when asked. It validates its edition, voice, file names
+  and all 114 surahs against the bundled ayah counts, then caches the manifest locally.
+  The v1 release uses `manifest-{pack}.json` and `quran-{pack}-{surah:03d}.mp3`.
+  Chinese supports `zh_serena` and `zh_unclefu`. English supports `en_aiden`,
+  `en_ryan` and `en_serena`. A voice appears only after its own manifest passes validation.
 
 ## How the timings were produced
 
@@ -127,7 +132,7 @@ increasing in-duration starts everywhere.
 ### 4. Recovered timings
 
 The first chapter-level pass left 303 text-bearing verses untimed across the six Bible
-sources: 290 CUV verses (`rock` 93, `shepherd` 3, `music` 154; the larger raw null counts
+sources: 250 CUV verses (`rock` 93, `shepherd` 3, `music` 154; the larger raw null counts
 also include CUV verse numbers that have no text), 12 WEB verses and 41 KJV soft-music
 verses. After auditing the recordings, `tools/apply_recovered_timings.py` applies
 `tools/recovered_timings.json` to `rock.json`, `shepherd.json`, `music.json` and
@@ -166,8 +171,31 @@ gaps are directly attributable to the source recordings:
 - WEB: the 12 entries in `CORRECTIONS` in `tools/import_web_timings.py` are omitted from,
   or read in another chapter of, the David Williams recording.
 
-These verses stay `null` rather than being guessed; starting playback from one of them
-uses device TTS.
+### Resolving the 48 gaps during playback
+
+The tables above describe the original files. [PlaybackPlan](../app/src/main/java/com/kjvbible/reader/data/PlaybackPlan.kt)
+builds the same ordered queue for direct verse selection and continuous playback.
+
+- **33 gaps** use complete chapters from another recording of the same translation.
+  KJV soft music switches to Kokoro for 2 Kings 12, Proverbs 23, Isaiah 49 and Ezekiel
+  27–28. Rock and Shepherd use Music for Exodus 16. Shepherd uses Rock for Joshua 7.
+  The status bar shows the actual source. The next unaffected chapter returns to the
+  chosen voice.
+- **12 gaps** use the same narrator in a different file. In all three CUV sources,
+  1 Chronicles 22:1 ends chapter 21. WEB Mark 9:1 and John 8:1 end the preceding
+  files. Romans 14:24–26 is recorded at the end of chapter 16. In 2 Corinthians,
+  1:21–24 starts the chapter 2 file. Segment boundaries keep the printed order and
+  prevent duplicate playback. The offsets come from the corresponding audio and
+  pauses and must be checked again if a recording changes.
+- **3 gaps** use installed English speech for WEB Exodus 18:27, Ezekiel 22:22
+  and Acts 3:9. Exodus 18:26 also uses speech because its recording cuts off mid-verse.
+  If speech is unavailable, the player warns the listener, retains the available audio
+  and continues from the next recorded passage. A stop or a new selection cancels
+  pending playback.
+
+The queue tests check ordered coverage of all 186,365 text-bearing entries across six
+sources. This counts the playback plan including device speech. It does not measure
+the accuracy of every spoken onset.
 
 ### WEB
 
@@ -238,11 +266,7 @@ python tools/cache_chapter_audio.py --cache ../audio-cache --verify-only
 - Music, unusual proper names, and differences between the recorded narration and the
   printed text can lower match confidence. Skipped verses are intentional; forcing them
   would risk highlighting the wrong verse.
-- Some source recordings are themselves incomplete. `kjv_music` Ezekiel 27 (`26_027.mp3`)
-  is only 84 seconds long and ends at the start of verse 13, so verses 13–36 are untimed
-  and skipped. The other 6 `kjv_music` gaps (Ezekiel 28:14–15, 2 Kings 12:14 and 18,
-  Proverbs 23:9, Isaiah 49:22) are truly omitted from the narration, as are the 12 WEB
-  gaps and 6 CUV gaps. After the recovery pass, coverage is 99.974% overall (186,317 of
-  186,365 text-bearing verses).
+- Raw in-file coverage is 99.974% (186,317 of 186,365 text-bearing entries). Complete
+  playback of the three missing WEB passages requires an installed English voice.
 - The app ships only these small timing tables. Audio remains streamed from its original
   GitHub repositories or MP3Quran and is not redistributed here.
