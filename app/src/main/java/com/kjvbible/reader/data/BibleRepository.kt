@@ -556,6 +556,12 @@ class BibleRepository(private val context: Context) {
         get() = prefs.getString(KEY_AUDIO_MODE, "auto") ?: "auto"
         set(value) = prefs.edit { putString(KEY_AUDIO_MODE, value) }
 
+    fun quranAudioMode(code: String): String? = prefs.getString("audio_mode_$code", null)
+
+    fun saveQuranAudioMode(code: String, mode: String) {
+        prefs.edit { putString("audio_mode_$code", mode) }
+    }
+
     var hiddenEditionCodes: Set<String>
         get() = prefs.getStringSet(KEY_HIDDEN_EDITIONS, emptySet())?.toSet().orEmpty()
         set(value) = prefs.edit { putStringSet(KEY_HIDDEN_EDITIONS, value.toSet()) }

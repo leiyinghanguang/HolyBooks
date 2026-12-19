@@ -2,7 +2,7 @@
 
 [简体中文说明](README.md) · [Readable scripture texts](texts/) · [Download Android APK](https://github.com/leiyinghanguang/HolyBooks/releases/latest)
 
-An Android scripture reader built with Kotlin and Jetpack Compose. Five Bible editions and three standalone Quran editions. Text, search, bookmarks and offline TTS work entirely offline; optional online chapter audio is available for KJV, WEB and Chinese Union. No ads, analytics or accounts.
+An Android scripture reader built with Kotlin and Jetpack Compose. Five Bible editions and three standalone Quran editions. Text, search, bookmarks and offline TTS work entirely offline; optional online chapter audio is available for KJV, WEB and Chinese Union, and Arabic Quran recitation by Saad Al-Ghamdi streams from MP3Quran. No ads, analytics or accounts.
 
 ## Editions
 
@@ -26,14 +26,15 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 
 ## Features
 
-- Edition-specific English, Simplified Chinese and Arabic interfaces
+- Edition-specific English, Simplified Chinese, Traditional Chinese and Arabic interfaces
 - A clearly marked translate icon and edition/language switcher on the reading home screen
-- Bilingual section headings and native edition names, without copyright/source subtitles or footer text in the picker
+- The edition picker follows the phone's default language (English, Simplified Chinese, Traditional Chinese or Arabic; other languages fall back to English). Section headings use only that language instead of bilingual labels, while edition names keep their native names. No copyright/source subtitles or footer text in the picker.
 - Full-text search, including Chinese character search and Arabic normalization
 - Offline chapter and verse reading using installed Android text-to-speech voices
 - Optional online chapter audio: verse highlighting for both KJV recordings, David Williams' WEB narration and three Chinese Union recordings
-- Clear fallback to offline TTS when online audio fails
-- Pause, resume and stop controls
+- Quran audio: the Arabic edition defaults to Saad Al-Ghamdi's MP3Quran recitation with ayah highlighting; the Chinese and English translations default to device TTS and can optionally play the same Arabic recitation
+- Clear fallback to offline TTS when online audio fails, resuming at the verse that was playing rather than the verse originally selected
+- Pause, resume and stop controls; while playing, a follow toggle at the top-left highlights and reveals the current verse, and the separate stop icon is no longer shown (pause, Back or the back gesture stops playback)
 - Bookmarks, notes, persistent text-size and font-family settings, light and dark themes
 - Bundled Noto Serif SC, Noto Sans SC and a renamed LXGW WenKai reading subset for visibly distinct Chinese typography
 - Choose and manage editions in the same list. Names, badges and the current edition's glow stay in place as visibility and lock icons appear.
@@ -48,9 +49,9 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 
 ## Audio and offline speech
 
-KJV, WEB and Chinese Union chapter playback streams directly from GitHub by default. The bottom audio-source menu selects a source or device TTS. Starting from a selected verse seeks the online recording to that verse's timestamp and continues with highlighting. If the verse has no reliable timing, online playback fails, or device TTS is selected, the app falls back to an installed offline voice. Audio is not bundled in the APK and playback makes no runtime GitHub API calls.
+KJV, WEB and Chinese Union chapter playback streams directly from GitHub by default, and the Arabic Quran edition streams Saad Al-Ghamdi's recitation from MP3Quran. The bottom audio-source menu selects a source or device TTS. Starting from a selected verse seeks the online recording to that verse's timestamp and continues with highlighting. If the verse has no reliable timing, online playback fails, or device TTS is selected, the app falls back to an installed offline voice; a failure during chapter playback resumes at the verse that was playing, not at the originally selected verse. Audio is not bundled in the APK and playback makes no runtime GitHub or MP3Quran API calls.
 
-Sources are [upverse-audio](https://github.com/leiyinghanguang/upverse-audio) (`current.json` → `kjv3b`, including verse timestamps), [kjv-music-audio](https://github.com/leiyinghanguang/kjv-music-audio) (experimental KJV soft-music narration), [bibletext-audio](https://github.com/leiyinghanguang/bibletext-audio) (David Williams' public-domain WEB narration, 1,189 chapters), and [bible-mp3-cn](https://github.com/leiyinghanguang/bible-mp3-cn) (Rock, Shepherd and Music). Online playback connects to `raw.githubusercontent.com`; WEB also uses `github.com` and `release-assets.githubusercontent.com`. GitHub may log requests under its own policies. Each recording has its own [verse timings](docs/verse-timings.md) in the app. The highlight starts after the introduction. It skips verses with missing or unreliable timings. Music, proper names and differences between the text and narration can affect precision. See the [WEB data attribution](app/src/main/assets/WEB_TIMINGS_NOTICE.txt).
+Sources are [upverse-audio](https://github.com/leiyinghanguang/upverse-audio) (`current.json` → `kjv3b`, including verse timestamps), [kjv-music-audio](https://github.com/leiyinghanguang/kjv-music-audio) (experimental KJV soft-music narration), [bibletext-audio](https://github.com/leiyinghanguang/bibletext-audio) (David Williams' public-domain WEB narration, 1,189 chapters), [bible-mp3-cn](https://github.com/leiyinghanguang/bible-mp3-cn) (Rock, Shepherd and Music), and [MP3Quran](https://mp3quran.net) (Saad Al-Ghamdi Arabic Quran recitation, `server7.mp3quran.net/s_gmd/`, 114 surahs and 6,236 ayah starts). Online playback connects to `raw.githubusercontent.com`; WEB also uses `github.com` and `release-assets.githubusercontent.com`; Quran recitation uses `server7.mp3quran.net`. GitHub and MP3Quran may log requests under their own policies. Each recording has its own [verse timings](docs/verse-timings.md) in the app. The highlight starts after the introduction. It skips verses with missing or unreliable timings. Music, proper names and differences between the text and narration can affect precision. On 2026-12-19, a recovery pass filled 255 missing starts and corrected 62 neighbouring starts across the Chinese Union sources and KJV soft music; 48 text-bearing Bible verses remain untimed (WEB 12, KJV soft music 30, Chinese Union 6) because the source recordings omit or truncate them. See the [WEB data attribution](app/src/main/assets/WEB_TIMINGS_NOTICE.txt).
 
 For offline speech, the app selects an installed **offline** voice matching the edition's language. A suitable English, Chinese or Arabic voice must already be available on the device. If no such voice is available, the app shows a clear message. Install or enable voices in the device's text-to-speech settings; menu names vary by manufacturer.
 
@@ -63,7 +64,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Version `0.7.0` (`versionCode = 25`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
+Version `0.7.1` (`versionCode = 26`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 
@@ -97,7 +98,7 @@ When regenerating content, update `ASSET_CONTENT_VERSION` on Android and `bundle
 
 Bible and Arabic Quran source notices are listed in [texts/README.md](texts/README.md). The supplied Chinese and English translation files do not state their origin or redistribution licence. Verify those rights before commercial or public distribution.
 
-Online audio is not redistributed in this repository or APK. KJV uses the UpVerse repository's Kokoro-82M AI speech (not a human recording); WEB uses David Williams' public-domain narration; Chinese Union uses `bible-mp3-cn`. The experimental KJV soft-music source is derived from `otseng/UniqueBible_MP3_KJV_soft_music`; its upstream recording/music license is unspecified and redistribution permission remains unconfirmed. Forking does not change audio rights, so upstream recording permissions must still be confirmed before commercial redistribution.
+Online audio is not redistributed in this repository or APK. KJV uses the UpVerse repository's Kokoro-82M AI speech (not a human recording); WEB uses David Williams' public-domain narration; Chinese Union uses `bible-mp3-cn`; Arabic Quran recitation uses MP3Quran's Saad Al-Ghamdi recording, subject to MP3Quran's terms and the reciter's rights. The experimental KJV soft-music source is derived from `otseng/UniqueBible_MP3_KJV_soft_music`; its upstream recording/music license is unspecified and redistribution permission remains unconfirmed. Forking does not change audio rights, so upstream recording permissions must still be confirmed before commercial redistribution.
 
 The bundled reading fonts are subsets of Noto Serif SC, Noto Sans SC and LXGW WenKai v1.530 under SIL OFL 1.1. The WenKai subset is internally renamed `HolyBooks Reading Kai` to respect its Reserved Font Name condition. See `tools/build_reading_fonts.py` and `docs/font-licenses/`.
 

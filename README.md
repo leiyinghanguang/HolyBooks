@@ -2,7 +2,7 @@
 
 **[English README](README.en.md)** · [经典经文文本](texts/) · [Android APK 下载](https://github.com/leiyinghanguang/HolyBooks/releases/latest)
 
-纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 3 个古兰经独立版本**。经文、搜索、书签和离线 TTS 完全离线；KJV、WEB 与和合本可选 GitHub 在线章节音频。无广告、无统计、无账号。
+纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 3 个古兰经独立版本**。经文、搜索、书签和离线 TTS 完全离线；KJV、WEB 与和合本可选 GitHub 在线章节音频，古兰经可选 MP3Quran 的 Saad Al-Ghamdi 阿拉伯语诵读。无广告、无统计、无账号。
 
 ## 版本与资源
 
@@ -31,7 +31,8 @@
 - 首次启动选择版本，阅读时可随时切换
 - 英文、中文逐字及阿拉伯语全文检索；阿拉伯语检索忽略变音符号与 alef 变体
 - **设备离线朗读**：整章连续朗读、单节朗读、暂停／继续、停止
-- **在线章节音频**：KJV、WEB 和和合本的六种在线音源均支持按经文节号跟随高亮，播放失败自动回退到离线 TTS
+- **在线章节音频**：KJV、WEB 和和合本的六种在线音源均支持按经文节号跟随高亮，播放失败自动从当前经节回退到离线 TTS
+- **古兰经音频**：阿拉伯语原文默认播放 MP3Quran 的 Saad Al-Ghamdi 逐章诵读并按节高亮；中英文译本默认用设备 TTS 朗读译文，也可在音源菜单改听阿拉伯语诵读
 - 书签、纯文本笔记、字号及正文字体调节、日间／夜间主题；首页「阅读设置」可持久保存选择
 - 内置思源宋体、思源黑体、霞鹜文楷阅读裁剪版，中文不再依赖不同手机对系统字体族的实现
 - 点击「管理版本」可在原列表编辑。版本名称、语言标记和当前版本的微光保持原位，右侧图标显示可见、隐藏或锁定状态
@@ -42,24 +43,26 @@
 - 节号随正文字号同步放大；Quran 首页显示 1–114 章序号，阅读标题明确显示「第 N 章 · 章名」
 - Quran 中文人名有明确圣经对应时采用和合本用名，如约拿、约瑟、亚伯拉罕、马利亚、挪亚
 - 点击经文可朗读、收藏、记笔记、复制、分享
-- 上一章／下一章；英文、简体中文和阿拉伯语界面随版本切换，阿拉伯语为 RTL 布局
+- 上一章／下一章；阅读界面随版本语言切换（英文、简体中文、繁体中文、阿拉伯语），阿拉伯语为 RTL 布局
 - 主页使用「翻译」图标和明确的文字按钮切换版本／界面语言
-- 版本选择页的中英双语分组，阿拉伯语原版使用阿拉伯语标题，不显示版权／来源副标题或底部说明
+- 版本选择页跟随手机系统默认语言（英文、简体中文、繁体中文、阿拉伯语；其他系统语言回退英文），分组标题只显示当前界面语言，不再中英并排；各版本名称保留原文，不显示版权／来源副标题或底部说明
+- 播放时顶栏左侧提供「跟随朗读」开关（高亮并定位当前播放节）；不再显示独立的停止按钮，可用暂停、返回或返回手势停止播放
 - 英文古兰经使用英文含义章名，中文版本不显示阿拉伯语副标题
 
 ### 音频与离线朗读说明
 
-KJV、WEB 与和合本默认优先从 GitHub 按章流式播放，不把音频包进 APK，也不在运行时调用 GitHub API。底部播放栏的音源菜单可选择具体音源或「设备离线 TTS」。从某节点「从本节开始朗读」时，在线音源会跳到该节的起始时间后继续播放并高亮；若所选节没有可靠时间、在线播放失败，或手动选择「设备离线 TTS」，则回退到设备离线 TTS。
+KJV、WEB 与和合本默认优先从 GitHub 按章流式播放，古兰经阿拉伯语原文默认从 MP3Quran 流式播放 Saad Al-Ghamdi 的诵读；不把音频包进 APK。运行时只读取随应用打包的清单和时间表，不调用 GitHub 或 MP3Quran API。底部播放栏的音源菜单可选择具体音源或「设备离线 TTS」。从某节点「从本节开始朗读」时，在线音源会跳到该节的起始时间后继续播放并高亮；若所选节没有可靠时间、在线播放失败，或手动选择「设备离线 TTS」，则回退到设备离线 TTS。在线播放中途失败时，会从当前播放到的经节接续离线朗读，而不是回到起播时选择的节号。停止在线播放时先释放播放器并清除加载超时，再启动离线 TTS。
 
 在线音源：
 
 - KJV：[upverse-audio](https://github.com/leiyinghanguang/upverse-audio)，使用 `current.json` 所指的 `kjv3b`，清单一并保存逐节起始时间；另有[轻音乐朗读版](https://github.com/leiyinghanguang/kjv-music-audio)，共 1,189 章，单独对齐轻音乐版录音。
 - WEB：[bibletext-audio](https://github.com/leiyinghanguang/bibletext-audio)，David Williams 公有领域真人朗读，按 `web-williams-ot-v1` / `web-williams-nt-v1` 两个 Release 提供 1,189 章；逐节时间取自同一批录音的 [BibleText 数据](app/src/main/assets/WEB_TIMINGS_NOTICE.txt)，按应用经文核对。
 - 和合本：[bible-mp3-cn](https://github.com/leiyinghanguang/bible-mp3-cn)，提供磐石版、好牧人版和音乐版。
+- 古兰经：[MP3Quran](https://mp3quran.net)，Saad Al-Ghamdi 阿拉伯语逐章诵读（`server7.mp3quran.net/s_gmd/`），114 章 6,236 节起始时间随应用打包；录音不随 APK 分发。
 
-逐节高亮使用随应用打包的[时间表](app/src/main/assets/verse_timings/)。章节仍然连续播放，片头报幕和前奏结束后再开始高亮。新时间表随新版应用生效。生成和校验步骤见[音频时间表说明](docs/verse-timings.md)。
+逐节高亮使用随应用打包的[时间表](app/src/main/assets/verse_timings/)，古兰经使用 `quran_audio_manifest.json`。章节仍然连续播放，片头报幕和前奏结束后再开始高亮。2026-12-19 补回了 255 个缺失起始时间并修正 62 个邻近时间（和合本三个音源及 KJV 轻音乐版）；六套圣经音源仍有 48 节因源录音省略或截断而留空（WEB 12、KJV 轻音乐 30、和合本 6），在应用内从这些节起播会回退到离线 TTS。生成和校验步骤见[音频时间表说明](docs/verse-timings.md)。
 
-应用只申请可选在线播放所需的 `INTERNET` 权限。在线播放会直接连接 `raw.githubusercontent.com`，WEB 还会连接 `github.com` 和 `release-assets.githubusercontent.com`，不需要账号；GitHub 可能按其政策记录网络请求。其他版本始终由 Android 本机 `TextToSpeech` 引擎和设备上**已安装的离线语音**完成。
+应用只申请可选在线播放所需的 `INTERNET` 权限。在线播放会直接连接 `raw.githubusercontent.com`，WEB 还会连接 `github.com` 和 `release-assets.githubusercontent.com`，古兰经诵读连接 `server7.mp3quran.net`，不需要账号；GitHub 与 MP3Quran 可能按其各自政策记录网络请求。圣经其他版本及古兰经中英文译本的默认朗读由 Android 本机 `TextToSpeech` 引擎和设备上**已安装的离线语音**完成。
 
 - 英文、中文能否朗读，取决于设备是否安装对应离线语音。
 - 阿拉伯语需要设备已安装阿拉伯语离线语音；普通手机可能只有英文或中文。
@@ -78,7 +81,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-当前版本为 `0.7.0`（`versionCode = 25`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+当前版本为 `0.7.1`（`versionCode = 26`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ### Release 出包签名
 
@@ -102,6 +105,7 @@ app/src/main/
   assets/cuv_audio_manifest.json     固定提交的和合本章节 URL 清单
   assets/kjv_audio_manifest.json     固定提交的 KJV 章节 URL 与逐节时间清单
   assets/web_audio_manifest.json     已完整核验的 WEB Release 章节 URL 清单
+  assets/quran_audio_manifest.json   MP3Quran Saad Al-Ghamdi 古兰经章节 URL 基准与逐节起始时间
   assets/verse_timings/              五种后续音源（WEB、和合本三种、KJV 轻音乐）的逐节时间表
   java/com/kjvbible/reader/
     MainActivity.kt
@@ -109,7 +113,9 @@ app/src/main/
     data/Models.kt
     tts/OfflineSpeaker.kt            本机离线 TTS、连续朗读、暂停／继续
     data/VerseTimings.kt            按音源加载本地逐节时间表
+    data/QuranAudioCatalog.kt       读取古兰经 114 章音频与逐节时间清单
     tts/OnlineChapterSpeaker.kt      在线章节流式播放、逐节进度与失败回调
+    ui/PickerLocale.kt               版本选择页的手机系统语言匹配
     ui/BibleViewModel.kt             版本、导航、阅读、搜索、朗读状态
     ui/EditionPickerScreen.kt        八个版本的选择
     ui/HomeScreen.kt                 阅读／搜索／书签
@@ -131,6 +137,9 @@ tools/import_web_timings.py          转换并校验 WEB 的 BibleText 逐节时
 tools/cache_chapter_audio.py         下载／校验用于本地对齐的固定版本章节 MP3
 tools/transcribe_audio.py            用 SenseVoice 在本地生成带时间戳的章节转写
 tools/align_verse_timings.py         将章节转写对齐为逐节起始时间并输出时间表
+tools/apply_recovered_timings.py     补回并校验复查得到的和合本及 KJV 轻音乐版逐节时间
+tools/recovered_timings.json         复查时间覆盖表
+tools/build_quran_audio_manifest.py  从 MP3Quran 核对并生成古兰经诵读时间清单
 docs/                               隐私政策、商店素材、上架清单与音频时间表说明
 .sources/                           本地原始输入，不上传 GitHub
 signing/                            本地签名配置，不进入主仓库；私有备份位置见出包说明
@@ -170,7 +179,7 @@ python tools/validate_library.py .
 
 经文内容的许可与应用代码相互独立。请在上架或公开传播这两份译本前确认其来源及授权。
 
-音频不随主仓库或 APK 分发。KJV 在线音频来自上述 UpVerse 仓库的 Kokoro-82M AI 语音（Kokoro 模型代码为 Apache-2.0，并非真人录音）；WEB 为 David Williams 的公有领域朗读；和合本音源来自上述 `bible-mp3-cn` 仓库。Fork 不会自动改变录音权利或许可，公开商业分发前仍需确认上游音频授权。
+音频不随主仓库或 APK 分发。KJV 在线音频来自上述 UpVerse 仓库的 Kokoro-82M AI 语音（Kokoro 模型代码为 Apache-2.0，并非真人录音）；WEB 为 David Williams 的公有领域朗读；和合本音源来自上述 `bible-mp3-cn` 仓库；古兰经阿拉伯语诵读来自 MP3Quran 的 Saad Al-Ghamdi 录音，权利归诵读者及 MP3Quran 相关权利人所有，使用时须遵守 MP3Quran 的条款。Fork 不会自动改变录音权利或许可，公开商业分发前仍需确认上游音频授权。
 
 KJV 轻音乐版重新整理自 [UniqueBible_MP3_KJV_soft_music](https://github.com/otseng/UniqueBible_MP3_KJV_soft_music)。上游没有 LICENSE，也没有标明录音和配乐的原始权利人，因此再分发授权仍未确认；应用只链接该实验性音源，不将音频打入安装包。
 
@@ -192,8 +201,8 @@ KJV 轻音乐版重新整理自 [UniqueBible_MP3_KJV_soft_music](https://github.
 
 - 数据库完整性、经文逐字一致性和搜索可在构建机上验证。
 - 离线朗读需要在实际设备上安装目标语言语音后验证；无语音的设备会显示提示，不承诺任意设备都能朗读阿拉伯语。
-- 在线音频为按章流式播放，首次缓冲和章节衔接速度取决于设备及到 GitHub 的网络；当前不做整章预下载或持久音频缓存。
-- 高亮单位是经文的一节。音乐、特殊人名、跨章朗读和原文差异可能影响精度。没有可靠时间的节会跳过。
+- 在线音频为按章流式播放，首次缓冲和章节衔接速度取决于设备及到 GitHub 或 MP3Quran 的网络；当前不做整章预下载或持久音频缓存。
+- 高亮单位是经文的一节。音乐、特殊人名、跨章朗读和原文差异可能影响精度。没有可靠时间的节会跳过，从该节起播会改用设备 TTS。古兰经音频使用 MP3Quran 逐章时间表，仍需真机抽查同步精度。
 - 笔记为纯文本，没有同步或导出。
 - 首次启动需一次性解压约 67.5 MB 数据库。
 - 和合本采用 eBible 的 1919 文本，个别书卷节号与 KJV 不同（源文本如此）。

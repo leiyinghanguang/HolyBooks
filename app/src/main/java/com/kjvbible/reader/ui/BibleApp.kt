@@ -26,17 +26,12 @@ import com.kjvbible.reader.ui.theme.KjvTheme
 import java.util.Locale
 
 @Composable
-fun BibleApp(vm: BibleViewModel = viewModel()) {
+private fun ScreenLocale(locale: Locale, content: @Composable () -> Unit) {
     val base = LocalContext.current
     val baseConfiguration = LocalConfiguration.current
-    val systemLocale = baseConfiguration.locales[0]
-    val language = vm.activeEdition?.language ?: systemLocale?.language ?: "en"
-    val locale = Locale.forLanguageTag(language)
-    val configuration = remember(baseConfiguration, language) {
+    val configuration = remember(baseConfiguration, locale) {
         android.content.res.Configuration(baseConfiguration).apply {
             setLocale(locale)
-            setLocales(android.os.LocaleList(locale))
-            setLayoutDirection(locale)
         }
     }
     val localized = remember(base, configuration) { base.createConfigurationContext(configuration) }
@@ -45,49 +40,63 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
         LocalContext provides localized,
         LocalResources provides localizedResources,
         LocalConfiguration provides configuration,
-        LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr,
-    ) {
-        KjvTheme(darkTheme = isSystemInDarkTheme()) {
-            val picker = remember(vm) { EditionPickerState() }
-            EdgeNavigationHost(vm, allowForward = !picker.managing) { screen ->
+        LocalLayoutDirection provides if (locale.language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr,
+        content = content,
+    )
+}
+
+@Composable
+fun BibleApp(vm: BibleViewModel = viewModel()) {
+    val phoneLocale = pickerLocale(LocalConfiguration.current.locales[0])
+    KjvTheme(darkTheme = isSystemInDarkTheme()) {
+        val picker = remember(vm) { EditionPickerState() }
+        EdgeNavigationHost(vm, allowForward = !picker.managing) { screen ->
+            // Both pages can be visible during a transition. Localize each page independently.
+            val editionLanguage = vm.activeEdition?.language
+            val locale = when {
+                screen == Screen.Picker || editionLanguage == null -> phoneLocale
+                editionLanguage == "zh" -> Locale.SIMPLIFIED_CHINESE
+                else -> Locale.forLanguageTag(editionLanguage)
+            }
+            ScreenLocale(locale) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     when {
-                    vm.error != null -> Box(
-                        modifier = Modifier.fillMaxSize().padding(32.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(vm.error.orEmpty(), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-                    }
+                        vm.error != null -> Box(
+                            modifier = Modifier.fillMaxSize().padding(32.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(vm.error.orEmpty(), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                        }
 
-                    !vm.ready -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                        !vm.ready -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
 
-                    else -> when (screen) {
-                        Screen.Picker -> EditionPickerScreen(vm, picker)
-                        Screen.Home -> HomeScreen(vm)
-                        is Screen.Chapters -> ChaptersScreen(vm, screen.bookId)
-                        is Screen.Reader -> ReaderScreen(vm, screen)
-                    }
+                        else -> when (screen) {
+                            Screen.Picker -> EditionPickerScreen(vm, picker)
+                            Screen.Home -> HomeScreen(vm)
+                            is Screen.Chapters -> ChaptersScreen(vm, screen.bookId)
+                            is Screen.Reader -> ReaderScreen(vm, screen)
+                        }
                     }
                 }
             }
-            // Swipe/back gestures are navigation only. At the picker root they
-            // are consumed instead of unexpectedly finishing the activity.
-            BackHandler {
-                if (picker.managing) {
-                    picker.finish()
-                    return@BackHandler
+        }
+        // Swipe/back gestures are navigation only. At the picker root they
+        // are consumed instead of unexpectedly finishing the activity.
+        BackHandler {
+            if (picker.managing) {
+                picker.finish()
+                return@BackHandler
+            }
+            when (appBackAction(vm.canGoBack, vm.screen, vm.tab)) {
+                AppBackAction.BACK -> vm.back()
+                AppBackAction.READ_TAB -> {
+                    vm.pauseSearch()
+                    vm.tab = 0
                 }
-                when (appBackAction(vm.canGoBack, vm.screen, vm.tab)) {
-                    AppBackAction.BACK -> vm.back()
-                    AppBackAction.READ_TAB -> {
-                        vm.pauseSearch()
-                        vm.tab = 0
-                    }
-                    AppBackAction.OPEN_PICKER -> vm.openPicker()
-                    AppBackAction.STAY -> Unit
-                }
+                AppBackAction.OPEN_PICKER -> vm.openPicker()
+                AppBackAction.STAY -> Unit
             }
         }
     }

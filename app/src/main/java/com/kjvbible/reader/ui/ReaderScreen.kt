@@ -56,6 +56,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -113,7 +114,6 @@ private fun ReaderTopBar(
     onSearch: () -> Unit,
     onDecreaseFont: () -> Unit,
     onIncreaseFont: () -> Unit,
-    onStopSpeech: () -> Unit,
     onToggleFollow: () -> Unit,
 ) {
     val barHeight by animateDpAsState(
@@ -140,15 +140,6 @@ private fun ReaderTopBar(
                 .testTag("readerTopBar"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (speechActive) {
-                IconButton(onClick = onToggleFollow, modifier = Modifier.width(iconSize).height(iconSize)) {
-                    Icon(
-                        Icons.Filled.Subtitles,
-                        contentDescription = stringResource(R.string.follow_speech),
-                        tint = if (followEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
             AnimatedVisibility(
                 visible = chromeVisible,
                 enter = expandHorizontally() + fadeIn(),
@@ -156,6 +147,19 @@ private fun ReaderTopBar(
             ) {
                 IconButton(onClick = onBack, modifier = Modifier.width(iconSize).height(iconSize)) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                }
+            }
+            if (speechActive) {
+                IconToggleButton(
+                    checked = followEnabled,
+                    onCheckedChange = { onToggleFollow() },
+                    modifier = Modifier.width(iconSize).height(iconSize).testTag("followSpeech"),
+                ) {
+                    Icon(
+                        Icons.Filled.Subtitles,
+                        contentDescription = stringResource(R.string.follow_speech),
+                        tint = if (followEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             Text(
@@ -184,11 +188,6 @@ private fun ReaderTopBar(
                     IconButton(onClick = onIncreaseFont) {
                         Text("A+", style = MaterialTheme.typography.labelLarge)
                     }
-                }
-            }
-            if (speechActive) {
-                IconButton(onClick = onStopSpeech, modifier = Modifier.width(iconSize).height(iconSize)) {
-                    Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.stop_speech))
                 }
             }
         }
@@ -412,7 +411,6 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                     },
                     onDecreaseFont = vm::decreaseFont,
                     onIncreaseFont = vm::increaseFont,
-                    onStopSpeech = vm::stopSpeech,
                     onToggleFollow = vm::toggleSpeechFollow,
                 )
             },
@@ -437,6 +435,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                     "kjv" -> R.string.audio_kjv
                                     "kjv_music" -> R.string.audio_kjv_music
                                     "web" -> R.string.audio_web
+                                    "ghamdi" -> R.string.audio_ghamdi
                                     else -> R.string.audio_rock
                                 },
                             )
@@ -444,11 +443,11 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                             null
                         },
                         readingVerse = speech.verse,
-                        readingChapter = if (ui?.edition?.isQuran == true) ui.book.sort else speech.chapter,
+                        readingChapter = if (ui?.edition?.isQuran == true) speech.bookId?.minus(1000) else speech.chapter,
                         onListen = vm::speakChapter,
                         onPrev = { ui?.prev?.let { vm.replaceChapter(it.bookId, it.chapter, NavigationMotion.BACK) } },
                         onNext = { ui?.next?.let { vm.replaceChapter(it.bookId, it.chapter) } },
-                        onChooseAudio = if (ui?.edition?.code in setOf("cuv", "kjv", "web")) {
+                        onChooseAudio = if (ui?.edition?.isQuran == true || ui?.edition?.code in setOf("cuv", "kjv", "web")) {
                             { showAudioMode = true }
                         } else {
                             null
@@ -966,6 +965,8 @@ private fun AudioModeDialog(
             AudioPlaybackMode.DEVICE,
         )
         "web" -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.WEB, AudioPlaybackMode.DEVICE)
+        "quran_ar", "quran_deepseek_zh", "quran_ds_en" ->
+            listOf(AudioPlaybackMode.GHAMDI, AudioPlaybackMode.DEVICE)
         else -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.DEVICE)
     }
     val displayedSelection = selected.takeIf { it in modes } ?: AudioPlaybackMode.AUTO
@@ -993,6 +994,7 @@ private fun AudioModeDialog(
                                     AudioPlaybackMode.KJV -> R.string.audio_kjv
                                     AudioPlaybackMode.KJV_MUSIC -> R.string.audio_kjv_music
                                     AudioPlaybackMode.WEB -> R.string.audio_web
+                                    AudioPlaybackMode.GHAMDI -> R.string.audio_ghamdi
                                     AudioPlaybackMode.DEVICE -> R.string.audio_device
                                 },
                             ),

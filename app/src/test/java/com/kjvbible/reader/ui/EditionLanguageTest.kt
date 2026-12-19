@@ -63,11 +63,12 @@ class EditionLanguageTest {
     }
 
     @Test
-    fun pickerUsesBilingualHeadingsAndNativeNamesOnly() {
-        compose.onNodeWithText("Bible / 圣经").assertExists()
+    fun englishPickerUsesSingleLanguageHeadingsAndNativeEditionNames() {
+        compose.onNodeWithText("Choose edition").assertExists()
+        compose.onNodeWithText("Bible").assertExists()
         compose.onNodeWithTag("editionList")
-            .performScrollToNode(hasText("Quran / 古兰经"))
-        compose.onNodeWithText("Quran / 古兰经").assertExists()
+            .performScrollToNode(hasText("Quran"))
+        compose.onNodeWithText("Quran").assertExists()
         compose.onNodeWithText("القرآن الكريم").assertExists()
         compose.onNodeWithText("古兰经 · DeepSeek Flash 2").assertExists()
         compose.onNodeWithTag("editionList")
@@ -77,6 +78,28 @@ class EditionLanguageTest {
         compose.onNodeWithText("公有领域", substring = true).assertDoesNotExist()
         compose.onNodeWithText("用户提供", substring = true).assertDoesNotExist()
         compose.onNodeWithText("The Opening").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW")
+    fun traditionalChinesePickerKeepsPhoneLanguageAfterAnEnglishSelection() {
+        compose.onNodeWithText("選擇版本").assertExists()
+        compose.onNodeWithText("聖經").assertExists()
+        selectEdition("kjv")
+        compose.onNodeWithText("Read").assertExists()
+        compose.runOnIdle { vm.openPicker() }
+        compose.onNodeWithText("選擇版本").assertExists()
+        compose.onNodeWithTag("editionList").performScrollToNode(hasText("古蘭經"))
+        compose.onNodeWithText("管理版本").performClick()
+        compose.onNodeWithText("搜尋版本或語言").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "ar")
+    fun arabicPhoneUsesArabicPicker() {
+        compose.onNodeWithText("اختيار النسخة").assertExists()
+        compose.onNodeWithText("الكتاب المقدس").assertExists()
+        compose.onNodeWithText("إدارة النسخ").assertExists()
     }
 
     @Test
@@ -106,6 +129,9 @@ class EditionLanguageTest {
     @Test
     @Config(qualifiers = "zh-rCN-w390dp-h960dp-420dpi")
     fun allCardsStayAlignedWhileEditingVisibility() {
+        compose.onNodeWithText("选择版本").assertExists()
+        compose.onNodeWithText("圣经").assertExists()
+        compose.onNodeWithText("古兰经").assertExists()
         val codes = compose.runOnIdle { vm.visibleEditions.map { it.code } }
         val before = codes.associateWith(::editionBounds)
         compose.onNodeWithTag("manageEditions").performClick()
@@ -272,7 +298,7 @@ class EditionLanguageTest {
         compose.onNodeWithText("ابحث في النص…").assertExists()
 
         compose.runOnIdle { vm.openPicker() }
-        compose.onNodeWithText("اختيار النسخة").assertExists()
+        compose.onNodeWithText("Choose edition").assertExists()
         compose.onNodeWithText("King James Version").performClick()
         compose.onAllNodesWithText("Read").assertCountEquals(1)
         compose.onAllNodesWithText("King James Version").assertCountEquals(2)

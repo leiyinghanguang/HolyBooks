@@ -111,6 +111,10 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
         }
     }
 
+    /** Read before stop() resets the queue. Only the initial seek owns the requested verse. */
+    internal fun fallbackVerse(): Int? =
+        onlineFallbackVerse(itemIndex, _state.value, startVerse)
+
     fun pause() {
         if (!_state.value.playing) return
         progressHandler.removeCallbacks(progress)
@@ -166,3 +170,6 @@ internal fun spokenVerseAt(verseStartMs: List<Int?>, positionMs: Int): Int? {
     }
     return verse
 }
+
+internal fun onlineFallbackVerse(itemIndex: Int, state: SpeechState, requested: Int?): Int? =
+    if (itemIndex == 0 && state.loading) requested else state.verse

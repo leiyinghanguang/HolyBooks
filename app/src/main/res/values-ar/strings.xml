@@ -4,8 +4,8 @@
     <string name="tab_read">قراءة</string>
     <string name="tab_search">بحث</string>
     <string name="tab_bookmarks">العلامات</string>
-    <string name="bible_section" translatable="false">الكتاب المقدس / Bible</string>
-    <string name="quran_section" translatable="false">القرآن الكريم / Quran</string>
+    <string name="bible_section">الكتاب المقدس</string>
+    <string name="quran_section">القرآن الكريم</string>
     <string name="quran_collection">القرآن الكريم</string>
     <string name="old_testament">العهد القديم</string>
     <string name="new_testament">العهد الجديد</string>
@@ -80,7 +80,7 @@
     <string name="follow_speech">متابعة القراءة</string>
     <string name="speech_language_missing">لا يوجد صوت غير متصل مثبت لهذه اللغة. ثبّت صوتًا غير متصل في إعدادات تحويل النص إلى كلام، ثم حاول مرة أخرى.</string>
     <string name="speech_engine_missing">محرك تحويل النص إلى كلام غير متاح. فعّل محركًا يدعم العمل دون اتصال، ثم حاول مرة أخرى.</string>
-    <string name="about_text">النص العربي للقرآن الكريم من مشروع Tanzil، مصحف عثماني، الإصدار 1.1، ترخيص CC BY 3.0، https://tanzil.net. النص محفوظ كما هو دون إضافة حواشٍ بين قوسين.\n\nيتوفر الكتاب المقدس بخمس نسخ، ويتوفر القرآن بالنص العربي وترجمتي DeepSeek Flash 2 الصينية وDS V4 Pro الإنجليزية.\n\nيمكن تشغيل صوت فصول KJV وWEB والترجمة الصينية من مستودعات GitHub التابعة للمشروع. يستخدم WEB تسجيل David Williams المتاح للعموم. لكل تسجيل توقيت خاص لإبراز الآيات أثناء التشغيل، ويُتخطى إبراز الآيات التي لا يتوفر لها توقيت. عند تعذر الاتصال يتحول التطبيق إلى أصوات تحويل النص إلى كلام المثبتة على الجهاز، وتستخدم النسخ الأخرى هذه الأصوات دائماً. لا إعلانات أو تحليلات؛ يستخدم إذن الإنترنت للصوت الاختياري وتنزيل نسخ الكتاب المقدس التي يختارها المستخدم فقط. تبقى العلامات والملاحظات على جهازك.</string>
+    <string name="about_text">النص العربي للقرآن الكريم من مشروع Tanzil، مصحف عثماني، الإصدار 1.1، ترخيص CC BY 3.0، https://tanzil.net. النص محفوظ كما هو دون إضافة حواشٍ بين قوسين.\n\nيتوفر الكتاب المقدس بخمس نسخ، ويتوفر القرآن بالنص العربي وترجمتي DeepSeek Flash 2 الصينية وDS V4 Pro الإنجليزية.\n\nيمكن تشغيل صوت فصول KJV وWEB والترجمة الصينية من مستودعات GitHub التابعة للمشروع. يستخدم WEB تسجيل David Williams المتاح للعموم. لكل تسجيل توقيت خاص لإبراز الآيات أثناء التشغيل، ويُتخطى إبراز الآيات التي لا يتوفر لها توقيت. عند تعذر الاتصال يتحول التطبيق إلى أصوات تحويل النص إلى كلام المثبتة على الجهاز. تتوفر تلاوة سعد الغامدي بالعربية عبر MP3Quran. ويمكن الاستماع إليها أثناء قراءة الترجمتين أو اختيار القراءة الصوتية المحلية للترجمة. لا إعلانات أو تحليلات؛ يستخدم إذن الإنترنت للصوت الاختياري وتنزيل نسخ الكتاب المقدس التي يختارها المستخدم فقط. تبقى العلامات والملاحظات على جهازك.</string>
     <string name="choose_audio">اختر مصدر الصوت</string>
     <string name="audio_auto">تلقائي (الصوت عبر الإنترنت أولاً)</string>
     <string name="audio_rock">الصينية · Rock</string>
@@ -88,6 +88,7 @@
     <string name="audio_music">الصينية · Music</string>
     <string name="audio_kjv">KJV · Kokoro AI (kjv3b)</string>
     <string name="audio_kjv_music">KJV · قراءة مع موسيقى هادئة</string>
+    <string name="audio_ghamdi">تلاوة عربية · سعد الغامدي (MP3Quran)</string>
     <string name="audio_web">WEB · David Williams</string>
     <string name="audio_device">تحويل النص إلى كلام على الجهاز</string>
     <string name="online_audio_fallback">تعذر تشغيل الصوت عبر الإنترنت؛ تم التبديل إلى القراءة على الجهاز.</string>

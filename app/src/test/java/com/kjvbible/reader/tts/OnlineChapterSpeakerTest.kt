@@ -6,6 +6,18 @@ import org.junit.Test
 
 class OnlineChapterSpeakerTest {
     @Test
+    fun fallbackFollowsPlaybackAcrossChaptersAndRespectsInitialSeek() {
+        val loading = SpeechState(initialized = true, loading = true)
+        assertEquals(31, onlineFallbackVerse(0, loading, 31))
+        assertNull(onlineFallbackVerse(1, loading, 31))
+        val active = SpeechState(initialized = true, playing = true, verse = 5)
+        assertEquals(5, onlineFallbackVerse(0, active, 2))
+        assertEquals(5, onlineFallbackVerse(1, active, 31))
+        assertEquals(5, onlineFallbackVerse(1, active, null))
+        assertNull(onlineFallbackVerse(1, active.copy(verse = null), 31))
+    }
+
+    @Test
     fun introAndOmittedVersesDoNotShiftHighlighting() {
         val starts = listOf(1_600, null, 5_300)
         assertNull(spokenVerseAt(starts, 0))

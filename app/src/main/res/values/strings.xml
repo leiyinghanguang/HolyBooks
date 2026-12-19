@@ -6,8 +6,8 @@
     <string name="tab_search">Search</string>
     <string name="tab_bookmarks">Bookmarks</string>
 
-    <string name="bible_section" translatable="false">Bible / 圣经</string>
-    <string name="quran_section" translatable="false">Quran / 古兰经</string>
+    <string name="bible_section">Bible</string>
+    <string name="quran_section">Quran</string>
     <string name="quran_collection">Quran</string>
     <string name="old_testament">Old Testament</string>
     <string name="new_testament">New Testament</string>
@@ -82,7 +82,7 @@
     <string name="speech_language_missing">No installed offline voice is available for this language. Install an offline voice in Android text-to-speech settings, then try again.</string>
     <string name="speech_engine_missing">The device speech engine is unavailable. Install or enable an offline text-to-speech engine, then try again.</string>
 
-    <string name="about_text">Bible editions: King James Version (1769), American Standard Version (1901), World English Bible, Young\'s Literal Translation and the Chinese Union Version (1919). All are public domain outside the United Kingdom; the KJV is under perpetual Crown rights in the UK.\n\nQuran: the Arabic text is reproduced verbatim from the Tanzil Project (Uthmani, v1.1, CC BY 3.0, https://tanzil.net). The original contains no bracketed annotations, and the app adds none. DeepSeek Flash 2 Chinese and DS V4 Pro English are imported unchanged. Translations convey meaning and are not the Arabic original.\n\nKJV, WEB and Chinese Union chapter audio can stream directly from the project\'s GitHub audio repositories. KJV offers Kokoro AI and soft-music recordings. WEB uses David Williams\' public-domain narration. Chinese Union offers Rock, Shepherd and Music. Each recording has its own verse timings. Highlighting skips untimed verses. Online failure falls back to installed offline Android text-to-speech. Other editions always use offline speech. The app has no ads or analytics; Internet permission is used for optional audio streaming and user-selected Bible downloads. Bookmarks and notes stay on your device.</string>
+    <string name="about_text">Bible editions: King James Version (1769), American Standard Version (1901), World English Bible, Young\'s Literal Translation and the Chinese Union Version (1919). All are public domain outside the United Kingdom; the KJV is under perpetual Crown rights in the UK.\n\nQuran: the Arabic text is reproduced verbatim from the Tanzil Project (Uthmani, v1.1, CC BY 3.0, https://tanzil.net). The original contains no bracketed annotations, and the app adds none. DeepSeek Flash 2 Chinese and DS V4 Pro English are imported unchanged. Translations convey meaning and are not the Arabic original.\n\nKJV, WEB and Chinese Union chapter audio can stream directly from the project\'s GitHub audio repositories. KJV offers Kokoro AI and soft-music recordings. WEB uses David Williams\' public-domain narration. Chinese Union offers Rock, Shepherd and Music. Each recording has its own verse timings. Highlighting skips untimed verses. Online failure falls back to installed offline Android text-to-speech. Arabic Quran recitation by Saad Al-Ghamdi streams from MP3Quran. Both translations offer the same Arabic audio alongside local text-to-speech. The app has no ads or analytics; Internet permission is used for optional audio streaming and user-selected Bible downloads. Bookmarks and notes stay on your device.</string>
     <string name="choose_audio">Choose audio source</string>
     <string name="audio_auto">Automatic (online first)</string>
     <string name="audio_rock">Chinese Union · Rock</string>
@@ -90,6 +90,7 @@
     <string name="audio_music">Chinese Union · Music</string>
     <string name="audio_kjv">KJV · Kokoro AI (kjv3b)</string>
     <string name="audio_kjv_music">KJV · Soft music narration</string>
+    <string name="audio_ghamdi">Arabic · Saad Al-Ghamdi (MP3Quran)</string>
     <string name="audio_web">WEB · David Williams</string>
     <string name="audio_device">Device offline TTS</string>
     <string name="online_audio_fallback">Online audio is unavailable. Switched to device offline speech.</string>
