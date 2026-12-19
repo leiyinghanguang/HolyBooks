@@ -1,5 +1,6 @@
 package com.kjvbible.reader.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -48,8 +49,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,7 +78,7 @@ fun HomeScreen(vm: BibleViewModel) {
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -94,7 +98,7 @@ fun HomeScreen(vm: BibleViewModel) {
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = Color.Transparent,
                 ),
             )
         },
@@ -134,6 +138,7 @@ fun HomeScreen(vm: BibleViewModel) {
         },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            HolyBackdrop()
             when (vm.tab) {
                 0 -> ReadTab(vm)
                 1 -> SearchTab(vm)
@@ -157,6 +162,41 @@ fun HomeScreen(vm: BibleViewModel) {
 
     if (showReadingSettings) {
         ReadingSettingsDialog(vm = vm, onDismiss = { showReadingSettings = false })
+    }
+}
+
+@Composable
+internal fun HolyBackdrop() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.holy_frame_texture),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.fillMaxSize().alpha(0.10f),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.background.copy(alpha = 0.78f),
+                            Color.Transparent,
+                            MaterialTheme.colorScheme.background.copy(alpha = 0.72f),
+                        ),
+                    ),
+                ),
+        )
+        Image(
+            painter = painterResource(R.drawable.holy_gilded_line),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().height(16.dp).alpha(0.42f),
+        )
     }
 }
 
@@ -260,6 +300,9 @@ private fun ReadTab(vm: BibleViewModel) {
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        item(key = "masthead") {
+            ScriptureMasthead(edition)
+        }
         item(key = "edition") {
             EditionCard(edition) { vm.openPicker() }
         }
@@ -314,37 +357,74 @@ private fun ReadTab(vm: BibleViewModel) {
 }
 
 @Composable
+private fun ScriptureMasthead(edition: Edition) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.app_name).uppercase(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.tertiary,
+            letterSpacing = 3.sp,
+        )
+        Text(
+            text = stringResource(if (edition.isQuran) R.string.quran_section else R.string.bible_section),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Image(
+            painter = painterResource(R.drawable.holy_gilded_line),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().height(14.dp).alpha(0.6f),
+        )
+    }
+}
+
+@Composable
 private fun EditionCard(edition: Edition, onClick: () -> Unit) {
     val bible = !edition.isQuran
     val scheme = MaterialTheme.colorScheme
-    val fabric = if (bible) listOf(Color(0xFF163955), Color(0xFF482954))
+    val fabric = if (bible) listOf(Color(0xFF4B1727), Color(0xFF792B3D), Color(0xFF9B5539))
         else listOf(scheme.primaryContainer, scheme.surface)
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
         shape = RoundedCornerShape(22.dp),
+        border = if (bible) androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD5A550).copy(alpha = .7f)) else null,
         colors = CardDefaults.cardColors(
             containerColor = fabric.first(),
             contentColor = if (bible) Color(0xFFFFF2D5) else scheme.onPrimaryContainer,
         ),
     ) {
-        if (bible) WovenEdge(Modifier.fillMaxWidth())
-        Column(
-            modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(fabric))
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = edition.displayName,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
+        Box {
+            if (bible) {
+                Image(
+                    painter = painterResource(R.drawable.holy_frame_texture),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().height(160.dp).alpha(.12f),
                 )
-                if (bible) Lampstand(Modifier.padding(start = 8.dp)) else Horizon(Modifier.padding(start = 12.dp))
             }
-            EditionLanguageButton(onClick = onClick)
+            Column(
+                modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(fabric))
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (bible) WovenEdge(Modifier.fillMaxWidth())
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = edition.displayName,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (bible) Lampstand(Modifier.padding(start = 8.dp)) else Horizon(Modifier.padding(start = 12.dp))
+                }
+                EditionLanguageButton(onClick = onClick)
+            }
         }
     }
 }
