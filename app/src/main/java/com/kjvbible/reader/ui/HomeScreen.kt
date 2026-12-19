@@ -1,5 +1,9 @@
 package com.kjvbible.reader.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,11 +20,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -101,7 +105,7 @@ fun HomeScreen(vm: BibleViewModel) {
                         vm.pauseSearch()
                         vm.tab = 0
                     },
-                    icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                    icon = { Icon(Icons.Filled.MenuBook, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_read)) },
                 )
                 NavigationBarItem(
@@ -122,7 +126,7 @@ fun HomeScreen(vm: BibleViewModel) {
                         vm.tab = 2
                         vm.refreshBookmarks()
                     },
-                    icon = { Icon(Icons.Filled.Star, contentDescription = null) },
+                    icon = { Icon(Icons.Filled.Bookmark, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_bookmarks)) },
                 )
             }
@@ -263,6 +267,8 @@ private fun ReadTab(vm: BibleViewModel) {
                 Card(
                     onClick = vm::continueReading,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
                         Text(
@@ -310,19 +316,22 @@ private fun ReadTab(vm: BibleViewModel) {
 private fun EditionCard(edition: Edition, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().background(
+                Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.surface)),
+            ).padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
                 text = edition.displayName,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -360,11 +369,14 @@ private fun BookRow(
         if (number != null) {
             Text(
                 text = number.toString(),
-                modifier = Modifier.width(36.dp).testTag("surahNumber-$number"),
+                modifier = Modifier.width(38.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp))
+                    .padding(vertical = 5.dp).testTag("surahNumber-$number"),
+                textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
         }
+        if (number != null) Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = bookName,
@@ -386,4 +398,5 @@ private fun BookRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
 }

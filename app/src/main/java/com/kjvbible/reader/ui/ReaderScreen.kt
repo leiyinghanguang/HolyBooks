@@ -843,8 +843,8 @@ private fun QuranAyahRow(
             .fillMaxWidth()
             .background(
                 when {
-                    isSpeaking -> MaterialTheme.colorScheme.primaryContainer
-                    isSelected -> MaterialTheme.colorScheme.secondaryContainer
+                    isSpeaking -> MaterialTheme.colorScheme.tertiaryContainer
+                    isSelected -> MaterialTheme.colorScheme.primaryContainer
                     else -> Color.Transparent
                 },
                 RoundedCornerShape(10.dp),
@@ -906,8 +906,8 @@ private fun VerseRow(
             .fillMaxWidth()
             .background(
                 when {
-                    isSpeaking -> MaterialTheme.colorScheme.primaryContainer
-                    isSelected -> MaterialTheme.colorScheme.secondaryContainer
+                    isSpeaking -> MaterialTheme.colorScheme.tertiaryContainer
+                    isSelected -> MaterialTheme.colorScheme.primaryContainer
                     else -> Color.Transparent
                 },
                 RoundedCornerShape(8.dp),
@@ -929,7 +929,7 @@ private fun VerseRow(
             style = MaterialTheme.typography.bodyLarge.copy(
                 fontFamily = fontFamily,
                 fontSize = fontSize.sp,
-                lineHeight = (fontSize * 1.55f).sp,
+                lineHeight = (fontSize * 1.7f).sp,
             ),
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Justify,
@@ -1060,7 +1060,7 @@ private fun ReaderBottomBar(
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onPrev, enabled = prev != null) {
+                TextButton(onClick = onPrev, enabled = prev != null, modifier = Modifier.weight(1f)) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
                     Text(
                         text = prev?.label ?: stringResource(R.string.previous_chapter),
@@ -1069,11 +1069,10 @@ private fun ReaderBottomBar(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.weight(1f))
                 if (speechLoading) {
                     CircularProgressIndicator(modifier = Modifier.width(24.dp).height(24.dp))
                 } else {
-                    IconButton(onClick = onListen, enabled = speechReady) {
+                    androidx.compose.material3.FilledIconButton(onClick = onListen, enabled = speechReady) {
                         Icon(
                             when {
                                 chapterMode && speechPlaying -> Icons.Filled.Pause
@@ -1096,8 +1095,7 @@ private fun ReaderBottomBar(
                         )
                     }
                 }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = onNext, enabled = next != null) {
+                TextButton(onClick = onNext, enabled = next != null, modifier = Modifier.weight(1f)) {
                     Text(
                         text = next?.label ?: stringResource(R.string.next_chapter),
                         modifier = Modifier.widthIn(max = 140.dp),

@@ -3,6 +3,8 @@ package com.kjvbible.reader.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -418,11 +420,11 @@ private fun EditionRow(
             border = when {
                 highlight.value > 0f -> BorderStroke(2.dp, colors.primary.copy(alpha = highlight.value))
                 selected -> BorderStroke(1.dp, colors.primary.copy(alpha = 0.45f))
-                else -> null
+                else -> BorderStroke(1.dp, colors.outlineVariant)
             },
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().then(interaction).padding(horizontal = 16.dp, vertical = 16.dp),
+                modifier = Modifier.fillMaxWidth().then(interaction).padding(horizontal = 12.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -435,7 +437,9 @@ private fun EditionRow(
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = edition.languageBadge,
-                    modifier = Modifier.testTag("editionBadge-${edition.code}"),
+                    modifier = Modifier.testTag("editionBadge-${edition.code}")
+                        .background(if (selected) colors.surface else colors.primaryContainer, RoundedCornerShape(50))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.primary,
                     maxLines = 1,
@@ -459,6 +463,7 @@ private fun EditionRow(
                             tint = if (visible) colors.primary else colors.onSurfaceVariant,
                         )
                         selected -> Icon(Icons.Filled.Check, contentDescription = null, tint = colors.primary)
+                        else -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.onSurfaceVariant)
                     }
                 }
             }
