@@ -76,6 +76,7 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
                             is Screen.Chapters -> ChaptersScreen(vm, screen.bookId)
                             is Screen.Reader -> ReaderScreen(vm, screen)
                         }
+                        }
                     }
                 }
             }
