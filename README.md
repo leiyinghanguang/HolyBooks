@@ -81,7 +81,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-当前版本为 `0.7.2`（`versionCode = 27`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+当前版本为 `0.7.3`（`versionCode = 28`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ### Release 出包签名
 
