@@ -308,6 +308,7 @@ class EditionLanguageTest {
         compose.onNodeWithText("King James Version").performClick()
         compose.onAllNodesWithText("Read").assertCountEquals(1)
         compose.onAllNodesWithText("King James Version").assertCountEquals(2)
+        compose.onNodeWithTag("bookList").performScrollToNode(hasText("Genesis"))
         compose.onNodeWithText("Genesis").assertExists()
         compose.onNodeWithText("قراءة").assertDoesNotExist()
     }
