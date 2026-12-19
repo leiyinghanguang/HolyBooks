@@ -1,8 +1,16 @@
 package com.kjvbible.reader.ui
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,8 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
@@ -27,19 +37,32 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kjvbible.reader.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
     val book = vm.books.firstOrNull { it.id == bookId }
     val chapters = (1..(book?.chapters ?: 0)).toList()
+    val edition = vm.activeEdition
+    val storyRows = if (edition?.isQuran == false) bibleStories.chunked(2) else emptyList()
+    val storyLanguage = edition?.language
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -107,6 +130,121 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
                     }
                 }
             }
+            if (storyRows.isNotEmpty()) {
+                item(key = "story-gallery-heading", span = { GridItemSpan(maxLineSpan) }) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.bible_story_gallery),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        GiltRule(Modifier.fillMaxWidth().padding(top = 2.dp))
+                    }
+                }
+                items(
+                    items = storyRows,
+                    key = { row -> "story-row-${row.first().id}" },
+                    span = { GridItemSpan(maxLineSpan) },
+                ) { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        row.forEach { story ->
+                            BibleStoryCard(
+                                story = story,
+                                language = storyLanguage,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun BibleStoryCard(
+    story: BibleStory,
+    language: String?,
+    modifier: Modifier = Modifier,
+) {
+    val title = story.title(language)
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        tonalElevation = 1.dp,
+    ) {
+        Column {
+            StoryArtwork(
+                story = story,
+                title = title,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                text = title,
+                modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                minLines = 2,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StoryArtwork(
+    story: BibleStory,
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val image by produceState<ImageBitmap?>(
+        initialValue = StoryImageCache.get(story.assetPath)?.asImageBitmap(),
+        key1 = story.assetPath,
+    ) {
+        if (value == null) {
+            value = withContext(Dispatchers.IO) {
+                val cached = StoryImageCache.get(story.assetPath)
+                if (cached != null) {
+                    cached.asImageBitmap()
+                } else {
+                    runCatching {
+                        context.assets.open(story.assetPath).use { stream ->
+                            BitmapFactory.decodeStream(stream)?.also { bitmap ->
+                                StoryImageCache.put(story.assetPath, bitmap)
+                            }?.asImageBitmap()
+                        }
+                    }.getOrNull()
+                }
+            }
+        }
+    }
+    Box(
+        modifier = modifier
+            .aspectRatio(0.79f)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        image?.let { bitmap ->
+            Image(
+                bitmap = bitmap,
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)),
+            )
+        }
+    }
+}
+
+private object StoryImageCache : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
 }
