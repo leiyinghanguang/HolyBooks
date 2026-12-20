@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">聖經閱讀</string>
+    <string name="playback_channel_name">朗讀控制</string>
+    <string name="playback_channel_description">在背景控制聖經與古蘭經朗讀</string>
 
     <string name="tab_read">閱讀</string>
     <string name="tab_search">搜尋</string>

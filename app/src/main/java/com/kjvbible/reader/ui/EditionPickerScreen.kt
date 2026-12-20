@@ -63,12 +63,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -438,66 +436,28 @@ private fun EditionShelf(
 
 @Composable
 private fun ShelfBanner(title: String, quran: Boolean) {
-    val colors = if (quran) {
-        listOf(Color(0xFF1C6063), Color(0xFF104247), Color(0xFF0A3036))
-    } else {
-        listOf(Color(0xFF98394B), Color(0xFF742334), Color(0xFF531621))
-    }
-    val gold = Color(0xFFF0CE85)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(90.dp)
-            .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
-            .background(Brush.verticalGradient(colors)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            if (quran) {
-                val radius = 13.dp.toPx()
-                val sideOffset = 25.dp.toPx()
-                for (cx in listOf(sideOffset, size.width - sideOffset)) {
-                    val cy = size.height / 2f
-                    val outer = diamondPath(cx, cy, radius)
-                    val inner = diamondPath(cx, cy, radius * .56f)
-                    drawPath(outer, gold.copy(alpha = .72f), style = Stroke(1.2.dp.toPx()))
-                    drawPath(inner, gold.copy(alpha = .6f), style = Stroke(1.dp.toPx()))
-                    drawCircle(gold.copy(alpha = .75f), radius * .12f, Offset(cx, cy))
-                }
-            } else {
-                val pillarWidth = 8.dp.toPx()
-                val sideOffset = 24.dp.toPx()
-                val pillarBrush = Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF75461A),
-                        Color(0xFFF6CF7A),
-                        Color(0xFFDCAC59),
-                        Color(0xFFB87B33),
-                        Color(0xFF78421B),
-                    ),
-                )
-                for (x in listOf(sideOffset, size.width - sideOffset - pillarWidth)) {
-                    drawRect(pillarBrush, Offset(x, 4.dp.toPx()), Size(pillarWidth, size.height - 8.dp.toPx()))
-                    drawRect(gold.copy(alpha = .75f), Offset(x - 2.dp.toPx(), 8.dp.toPx()), Size(pillarWidth + 4.dp.toPx(), 3.dp.toPx()))
-                    drawRect(gold.copy(alpha = .65f), Offset(x - 2.dp.toPx(), size.height - 12.dp.toPx()), Size(pillarWidth + 4.dp.toPx(), 3.dp.toPx()))
-                }
-            }
-            drawRect(Color(0xFFBD924F), Offset(0f, 0f), Size(size.width, 1.dp.toPx()))
-            drawRect(Color(0xFFB58849), Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx()))
+    ClothPanel(quran) {
+        Row(
+            modifier = Modifier.align(Alignment.Center).padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TitleFinial(Modifier.weight(1f), reverse = false)
+            Text(
+                text = title,
+                modifier = Modifier.padding(horizontal = 12.dp).weight(2f, fill = false),
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 27.sp,
+                ),
+                color = Color(0xFFFFF2D0),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+            TitleFinial(Modifier.weight(1f), reverse = true)
         }
-        Text(
-            text = title,
-            modifier = Modifier.padding(horizontal = 48.dp),
-            style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.Bold,
-                fontSize = 27.sp,
-            ),
-            color = Color(0xFFFFF2D0),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 

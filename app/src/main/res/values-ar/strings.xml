@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">الكتاب المقدس</string>
+    <string name="playback_channel_name">الاستماع إلى التلاوة</string>
+    <string name="playback_channel_description">عناصر التحكم في التلاوة أثناء التشغيل في الخلفية</string>
     <string name="tab_read">قراءة</string>
     <string name="tab_search">بحث</string>
     <string name="tab_bookmarks">العلامات</string>

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">圣经阅读</string>
+    <string name="playback_channel_name">朗读控制</string>
+    <string name="playback_channel_description">在后台控制圣经与古兰经朗读</string>
 
     <string name="tab_read">阅读</string>
     <string name="tab_search">搜索</string>
