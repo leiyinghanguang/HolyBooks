@@ -372,25 +372,16 @@ private fun EditionCard(edition: Edition, bookCount: Int, onClick: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    if (!edition.isQuran) {
-                        Lampstand(Modifier.size(58.dp))
-                        Spacer(Modifier.width(10.dp))
-                    }
-                    Text(
-                        text = stringResource(
-                            if (edition.isQuran) R.string.surah_total else R.string.bible_book_total, bookCount,
-                        ),
-                        modifier = Modifier.weight(1f, fill = false),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        textAlign = TextAlign.Center,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (!edition.isQuran) {
+                    OliveLampstand()
                 }
+                Text(
+                    text = stringResource(
+                        if (edition.isQuran) R.string.surah_total else R.string.bible_book_total, bookCount,
+                    ),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    textAlign = TextAlign.Center,
+                )
                 EditionLanguageButton(onClick)
             }
         }

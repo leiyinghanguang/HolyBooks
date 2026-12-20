@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -313,42 +312,4 @@ private fun DrawScope.post(x: Float) {
     }
     drawRect(silver, Offset(left - w / 6, h * .94f), Size(w * 1.33f, h * .06f))
     drawLine(Color(0xFF797276), Offset(x - w * .67f, h * .97f), Offset(x + w * .67f, h * .97f), .75.dp.toPx())
-}
-
-// Exodus 25:31-37: paired branches, almond blossoms, seven lamps.
-@Composable
-internal fun Lampstand(modifier: Modifier) {
-    Canvas(modifier.size(76.dp, 70.dp)) {
-        val u = size.minDimension / 88f
-        fun at(x: Float, y: Float) = Offset(center.x + x * u, y * u)
-        fun bar(a: Offset, b: Offset, width: Float) = drawLine(Gold, a, b, u * width, StrokeCap.Round)
-        drawCircle(Gold.copy(alpha = .07f), 40 * u, center)
-        drawCircle(Gold.copy(alpha = .32f), 39 * u, center, style = Stroke(u))
-        bar(at(0f, 19f), at(0f, 72f), 3f)
-        for (i in 1..3) {
-            val y = (28 + 11 * i)*u
-            for (side in listOf(-1, 1)) {
-                val x = center.x + side * i * 11 * u
-                drawPath(Path().apply {
-                    moveTo(center.x, y)
-                    quadraticTo(x, y, x, 21 * u)
-                }, Gold, style = Stroke(2.3f * u))
-            }
-            drawCircle(Flax, 2.6f * u, Offset(center.x, y))
-        }
-        for (i in -3..3) {
-            val x = i * 11f
-            bar(at(x - 3f, 19f), at(x + 3f, 19f), 2f)
-            for (j in -1..1) bar(at(x, 24f), at(x + 3f * j, 20f), 1.8f)
-            val flame = at(x, 13f)
-            drawCircle(Gold.copy(alpha = .14f), 5 * u, flame)
-            drawPath(Path().apply {
-                moveTo(flame.x, 8 * u)
-                relativeCubicTo(-2 * u, 4 * u, -4 * u, 7 * u, 0f, 9 * u)
-                relativeCubicTo(4 * u, -2 * u, 2 * u, -5 * u, 0f, -9 * u)
-            }, Flax)
-        }
-        bar(at(-6f, 70f), at(6f, 70f), 2f)
-        bar(at(-11f, 74f), at(11f, 74f), 2.8f)
-    }
 }

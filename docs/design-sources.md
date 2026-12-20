@@ -13,3 +13,7 @@ The earlier user-provided `sacred_gilded_line.png` came from `miniprogram/images
 The edition picker uses the palette and geometry of [Holy Books Web](https://github.com/leiyinghanguang/holybooks-web/tree/2a5531d98c845a6b692f468f658aed33da61fc38). The rosette follows the web edition’s SVG tile. A small repeatable grain provides the linen finish. Individual covers use the same binding colours and abbreviations as the website. The page heading and the top edge of each shelf share the same paired diamond ornament.
 
 At widths of 760 dp and above, the two shelves sit side by side. The narrow layout stacks the collections. The theme button lives on the edition picker and applies across the app. On first use the app follows the system theme. Choosing the current system colour restores that behaviour.
+
+## Android 0.7.21
+
+The Bible index emblem draws on the vision in Zechariah 4:2–3 and 11–14. One golden lampstand with seven lights stands between two olive trees. The symmetrical branches, leaves, fruit and glow are original vector ornamentation. The composition is specific to the Bible index and is separate from the tabernacle entrance pictured on the shelves.

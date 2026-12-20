@@ -493,6 +493,23 @@ class EditionLanguageTest {
     }
 
     @Test
+    @Config(qualifiers = "en-w320dp-h640dp-320dpi")
+    fun oliveTreesAndLampstandAreCenteredAndOnlyOnTheBibleIndex() {
+        val description = "A golden lampstand with seven lamps between two olive trees"
+        selectEdition("kjv")
+        val emblem = compose.onNodeWithContentDescription(description, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val list = compose.onNodeWithTag("bookList").getUnclippedBoundsInRoot()
+        assertTrue(emblem.left > list.left && emblem.right < list.right)
+        assertEquals((list.left + list.right).value, (emblem.left + emblem.right).value, 1f)
+        compose.onNodeWithText("Bible · 66 books").assertExists()
+        compose.runOnIdle { vm.openPicker() }
+        selectEdition("quran_ds_en")
+        compose.onNodeWithText("The Opening").assertExists()
+        compose.onNodeWithContentDescription(description, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
     fun longEditionNameAppearsCompleteInTheReadingTopBar() {
         selectEdition("asv")
         compose.onAllNodesWithText("American Standard Version").assertCountEquals(1)
