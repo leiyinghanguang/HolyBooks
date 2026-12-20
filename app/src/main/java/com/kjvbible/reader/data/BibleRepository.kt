@@ -541,6 +541,13 @@ class BibleRepository(private val context: Context) {
 
     // ----------------------------------------------------------- preferences
 
+    /** Absence of an override follows the phone's current light or dark setting. */
+    var darkTheme: Boolean?
+        get() = if (prefs.contains(KEY_DARK_THEME)) prefs.getBoolean(KEY_DARK_THEME, false) else null
+        set(value) = prefs.edit {
+            if (value == null) remove(KEY_DARK_THEME) else putBoolean(KEY_DARK_THEME, value)
+        }
+
     var fontSize: Int
         get() = prefs.getInt(KEY_FONT_SIZE, DEFAULT_FONT_SIZE)
         set(value) = prefs.edit { putInt(KEY_FONT_SIZE, value) }
@@ -842,6 +849,7 @@ class BibleRepository(private val context: Context) {
         const val SEARCH_PAGE_SIZE = 50
 
         const val KEY_CONTENT_VERSION = "content_version"
+        const val KEY_DARK_THEME = "dark_theme"
         const val KEY_FONT_SIZE = "font_size"
         const val KEY_FONT_FAMILY = "font_family"
         const val KEY_EDITION = "edition_id"

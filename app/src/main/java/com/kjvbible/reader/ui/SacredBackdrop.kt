@@ -12,38 +12,32 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
-/** Light at the centre of the page, with the binding kept outside the text column. */
+/** The cover fabric stays outside the text column, as on the web reader. */
 @Composable
-internal fun SacredBackdrop(content: @Composable () -> Unit) {
+internal fun SacredBackdrop(reading: Boolean, content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val dark = colors.background.luminance() < .5f
+    val night = colors.background.luminance() < .5f
     Box(
         Modifier.fillMaxSize().drawWithCache {
-            val edge = if (dark) Color.Black else Color(0xFFB8833E)
             val glaze = Brush.horizontalGradient(
-                0f to edge.copy(alpha = if (dark) .22f else .13f),
-                .08f to edge.copy(alpha = .025f),
-                .5f to edge.copy(alpha = 0f),
-                .92f to edge.copy(alpha = .025f),
-                1f to edge.copy(alpha = if (dark) .22f else .13f),
+                0f to Color(0x11AD7733),
+                .28f to Color.Transparent, .72f to Color.Transparent,
+                1f to Color(0x11AD7733),
             )
-            val paper = Brush.verticalGradient(
-                0f to colors.surfaceContainer,
-                .18f to colors.background,
-                .64f to colors.background,
-                1f to colors.surfaceContainerLow,
-            )
-            val thread = Brush.verticalGradient(
-                0f to Color.Transparent,
-                .14f to colors.tertiary.copy(alpha = .32f),
-                .8f to colors.tertiary.copy(alpha = .2f),
-                1f to Color.Transparent,
+            val light = Brush.radialGradient(
+                listOf(colors.surface, colors.surface.copy(alpha = 0f)),
+                center = Offset(size.width * .5f, size.height * .1f),
+                radius = maxOf(size.width * .65f, size.height * .8f, 1f),
             )
             onDrawBehind {
-                drawRect(paper)
+                drawRect(colors.background)
                 drawRect(glaze)
-                for (x in listOf(5.dp.toPx(), size.width - 5.dp.toPx())) {
-                    drawLine(thread, Offset(x, 0f), Offset(x, size.height), .65f.dp.toPx())
+                drawRect(light)
+                drawRect(LinenTexture, alpha = if (night) .95f else .5f)
+                if (reading) {
+                    val width = minOf(800.dp.toPx(), size.width)
+                    drawRect(colors.surface, Offset((size.width - width) / 2f, 0f),
+                        androidx.compose.ui.geometry.Size(width, size.height))
                 }
             }
         },

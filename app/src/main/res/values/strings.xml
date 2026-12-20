@@ -27,6 +27,8 @@
     <string name="chapter_label">Chapter %1$d</string>
     <string name="surah_number">Surah %1$d</string>
 
+    <string name="switch_light_theme">Switch to light theme</string>
+    <string name="switch_dark_theme">Switch to dark theme</string>
     <string name="choose_edition">Choose edition</string>
     <string name="picker_library">Holy Books</string>
     <string name="picker_footnote">Texts and audio stream from GitHub and MP3Quran. AI voices are generated with Qwen3-TTS 1.7B.</string>

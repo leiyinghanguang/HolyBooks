@@ -179,6 +179,7 @@ private fun ReaderTopBar(
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontSize = titleSize.sp,
+                    fontWeight = FontWeight.Bold,
                     lineHeight = (titleSize * 1.2f).sp,
                     textDirection = if (rightToLeft) TextDirection.Rtl else TextDirection.Content,
                 ),
@@ -220,11 +221,7 @@ private fun ReaderTopBar(
                 }
             }
         }
-        if (bible) {
-            WovenEdge(Modifier.fillMaxWidth())
-        } else {
-            GiltRule(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
-        }
+        WovenEdge(Modifier.fillMaxWidth(), teal = !bible)
     }
 }
 

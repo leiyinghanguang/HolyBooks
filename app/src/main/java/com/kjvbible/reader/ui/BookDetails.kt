@@ -1,90 +1,141 @@
 package com.kjvbible.reader.ui
 
+import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import com.kjvbible.reader.data.Edition
 
 private val Foil = Color(0xFFFFD791)
 
+/** The binding colours match the same editions on the web shelf. */
 @Composable
-internal fun TitleFinial(modifier: Modifier, reverse: Boolean) {
-    Canvas(modifier.height(16.dp)) {
-        val u = 1.dp.toPx()
-        val span = minOf(size.width, 64 * u)
-        if (span < 18 * u) return@Canvas
-        scale(if (reverse.xor(layoutDirection == LayoutDirection.Rtl)) -1f else 1f, 1f) {
-            val end = Offset(size.width - 6 * u, center.y)
-            val start = Offset(size.width - span, center.y)
-            drawLine(Brush.horizontalGradient(listOf(Foil.copy(alpha = 0f), Foil), start.x, end.x),
-                start, end, u)
-            rotate(45f, end) {
-                drawRect(Foil, end - Offset(3 * u, 3 * u), Size(6 * u, 6 * u), style = Stroke(u))
+internal fun EditionBinding(edition: Edition, modifier: Modifier) {
+    val cloth = when (edition.code) {
+        "asv" -> Color(0xFF304569)
+        "web" -> Color(0xFF386152)
+        "ylt" -> Color(0xFF5E3B58)
+        "cuv" -> Color(0xFF974729)
+        "quran_deepseek_zh" -> Color(0xFF28506E)
+        "quran_ds_en" -> Color(0xFF28503B)
+        else -> if (edition.isQuran) Color(0xFF0C5354) else Color(0xFF752337)
+    }
+    // The foil letters form part of the illustration. Never abbreviate a long downloaded ID.
+    val monogram = edition.shortName.takeIf { !edition.isQuran && it.length in 1..4 }
+    val lettering = remember(monogram) {
+        monogram?.let {
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                color = Color(0xFFFFE4A4).toArgb()
+                textAlign = Paint.Align.CENTER
+                textSize = 11f
+                textSize *= minOf(1f, 23.5f / measureText(it))
             }
-            drawCircle(Foil, 1.5f * u, end - Offset(10 * u, 0f))
         }
     }
-}
-
-/** Miniature cloth binding with foil tooling, a ribbed spine and a visible page block. */
-@Composable
-internal fun EditionBinding(teal: Boolean, modifier: Modifier) {
-    Canvas(modifier.size(27.dp, 34.dp)) {
-        val palette = if (teal) listOf(Color(0xFF0A3236), Color(0xFF266968), Color(0xFF103F47))
-            else listOf(Color(0xFF431328), Color(0xFF8A3441), Color(0xFF5F172E))
-        scale(size.width / 27f, size.height / 34f, Offset.Zero) {
-            drawRoundRect(palette.first(), Offset(1f, 1f), Size(25f, 33f), CornerRadius(2.5f))
-            drawRoundRect(Color(0xFFF5DDAA), Offset(3f, 28f), Size(22f, 4.7f), CornerRadius(1.5f))
-            drawRoundRect(Brush.horizontalGradient(palette, 0f, 26f), Offset(1f, 0f),
-                Size(25f, 30.5f), CornerRadius(2f))
-            drawLine(palette.first(), Offset(5f, 0f), Offset(5f, 30f), 1.1f)
-            for (y in listOf(4f, 6f, 24f, 26f)) drawLine(Foil, Offset(1f, y), Offset(4f, y), .7f)
-            drawRect(Foil.copy(alpha = .8f), Offset(7.5f, 2.5f), Size(16f, 25f), style = Stroke(.6f))
-            val mid = Offset(15.5f, 15f)
-            if (teal) {
-                for (angle in listOf(0f, 45f)) rotate(angle, mid) {
-                    drawRect(Foil, mid - Offset(4f, 4f), Size(8f, 8f), style = Stroke(.8f))
+    Canvas(modifier.size(40.dp, 52.dp)) {
+        scale(size.width / 40f, size.height / 52f, Offset.Zero) {
+            drawClothBinding(cloth)
+            if (edition.isQuran) {
+                drawCoverRosette()
+            } else if (monogram != null && lettering != null) {
+                drawTablets(cloth)
+                drawContext.canvas.nativeCanvas.drawText(monogram, 22f, 34.5f, lettering)
+                rotate(45f, Offset(22f, 38.5f)) {
+                    drawRect(Foil, Offset(21f, 37.5f), Size(2f, 2f))
                 }
-                drawCircle(Foil, 1.2f, mid)
             } else {
-                for (side in listOf(-1f, 1f)) scale(side, 1f, mid) {
-                    drawPath(Path().apply {
-                        moveTo(15.5f, 12.5f)
-                        quadraticTo(18f, 10.5f, 21f, 11.3f)
-                        lineTo(21f, 18.1f)
-                        quadraticTo(18f, 17.4f, 15.5f, 19.4f)
-                        close()
-                    }, Foil, style = Stroke(.95f))
-                }
+                translate(top = 8f) { drawTablets(cloth) }
             }
         }
     }
 }
 
-/** Letterpress corner marks on chapter tiles. */
-@Composable
-internal fun Modifier.chapterCorners(): Modifier {
-    val ink = MaterialTheme.colorScheme.tertiary.copy(alpha = .7f)
-    return drawBehind {
-        val u = 1.dp.toPx()
-        for (x in listOf(1f, -1f)) for (y in listOf(1f, -1f)) scale(x, y) {
-            val corner = Offset(5 * u, 5 * u)
-            drawLine(ink, corner, Offset(12 * u, 5 * u), .85f * u)
-            drawLine(ink, corner, Offset(5 * u, 12 * u), .85f * u)
+private fun DrawScope.drawClothBinding(cloth: Color) {
+    val corner = CornerRadius(2.5f)
+    drawRoundRect(Color(0xFF3F2412), Offset(0f, 1f), Size(40f, 51f), corner)
+    drawRoundRect(Color(0xFFF9D99F), Offset(2f, 46f), Size(37f, 4.5f), CornerRadius(1.4f))
+    drawRoundRect(cloth, Offset.Zero, Size(40f, 48f), corner)
+    val light = Brush.linearGradient(
+        listOf(Color(0x25FFFFFF), Color.Transparent, Color(0x50110700)),
+        Offset.Zero, Offset(32f, 48f),
+    )
+    drawRoundRect(light, Offset.Zero, Size(40f, 48f), corner)
+    val spine = Brush.horizontalGradient(
+        listOf(Color(0x66160800), Color(0x40FFFFFF), Color(0x70240E00), Color.Transparent),
+        endX = 6.6f,
+    )
+    drawRoundRect(spine, Offset.Zero, Size(40f, 48f), corner)
+    for (y in listOf(6f, 9f, 39f, 42f)) drawLine(Foil, Offset(.6f, y), Offset(4.4f, y), .7f)
+    drawRect(Color(0xFFEEC471), Offset(7f, 4f), Size(30f, 40f), style = Stroke(.9f))
+    drawRect(Foil.copy(alpha = .56f), Offset(9f, 6f), Size(26f, 36f), style = Stroke(.55f))
+}
+
+/** Two arched tablets with five engraved lines each, centred above the edition mark. */
+private fun DrawScope.drawTablets(ink: Color) {
+    val gold = Brush.verticalGradient(listOf(Color(0xFFFFEDBA), Foil, Color(0xFFE2AC59)), 9f, 23f)
+    for (x in listOf(14.75f, 22.75f)) {
+        val tablet = Path().apply {
+            moveTo(x, 23f)
+            lineTo(x, 12f)
+            cubicTo(x, 7.7f, x + 6.5f, 7.7f, x + 6.5f, 12f)
+            lineTo(x + 6.5f, 23f)
+            close()
+        }
+        drawPath(tablet, gold)
+        repeat(5) { line ->
+            val y = 12.6f + 2.1f * line
+            drawLine(ink, Offset(x + 1.4f, y), Offset(x + 5.1f, y), 1f)
+        }
+    }
+}
+
+/** Repeat one quadrant of the web rosette at the centre of the binding. */
+private fun DrawScope.drawCoverRosette() {
+    val quadrant = Path().apply {
+        moveTo(0f, -12f)
+        lineTo(3.3f, -8f)
+        lineTo(8f, -8f)
+        lineTo(8f, -3.3f)
+        lineTo(12f, 0f)
+        moveTo(0f, -7.7f)
+        lineTo(5.4f, -5.4f)
+        lineTo(7.7f, 0f)
+        moveTo(0f, -12f)
+        lineTo(2.4f, -2.4f)
+        lineTo(0f, 0f)
+        lineTo(-2.4f, -2.4f)
+        close()
+        moveTo(0f, -3.3f)
+        lineTo(8f, -8f)
+        lineTo(3.3f, 0f)
+        moveTo(8f, -8f)
+        lineTo(12f, -11f)
+        moveTo(8f, -8f)
+        lineTo(11f, -13.5f)
+    }
+    translate(22f, 24f) {
+        repeat(4) { i ->
+            rotate(i * 90f, Offset.Zero) {
+                drawPath(quadrant, Color(0xFFF0CE85), style = Stroke(.53f))
+            }
         }
     }
 }

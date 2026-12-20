@@ -26,6 +26,8 @@
     <string name="chapter_label">第 %1$d 章</string>
     <string name="surah_number">第 %1$d 章</string>
 
+    <string name="switch_light_theme">切換到淺色模式</string>
+    <string name="switch_dark_theme">切換到深色模式</string>
     <string name="choose_edition">選擇版本</string>
     <string name="picker_library">聖典</string>
     <string name="picker_footnote">經文與音訊來自 GitHub 和 MP3Quran；AI 配音由 Qwen3-TTS 1.7B 本地生成。</string>

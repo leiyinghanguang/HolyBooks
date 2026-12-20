@@ -1,6 +1,7 @@
 package com.kjvbible.reader.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +12,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,9 +21,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kjvbible.reader.ui.theme.KjvTheme
 import java.util.Locale
@@ -49,8 +53,19 @@ private fun ScreenLocale(locale: Locale, content: @Composable () -> Unit) {
 @Composable
 fun BibleApp(vm: BibleViewModel = viewModel()) {
     val phoneLocale = pickerLocale(LocalConfiguration.current.locales[0])
+    val darkTheme = vm.darkTheme ?: isSystemInDarkTheme()
+    val window = LocalActivity.current?.window
+    val view = LocalView.current
+    LaunchedEffect(window, view, darkTheme) {
+        if (window != null) {
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !darkTheme
+                isAppearanceLightNavigationBars = !darkTheme
+            }
+        }
+    }
     KjvTheme(
-        darkTheme = isSystemInDarkTheme(),
+        darkTheme = darkTheme,
         teal = vm.screen != Screen.Picker && vm.activeEdition?.isQuran == true,
     ) {
         val picker = remember(vm) { EditionPickerState() }
@@ -64,7 +79,7 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
                     color = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onBackground,
                 ) {
-                    SacredBackdrop {
+                    SacredBackdrop(reading = screen is Screen.Reader) {
                         when {
                         vm.error != null -> Box(
                             modifier = Modifier.fillMaxSize().padding(32.dp),

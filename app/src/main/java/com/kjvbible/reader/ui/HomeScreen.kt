@@ -1,15 +1,12 @@
 package com.kjvbible.reader.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,21 +14,27 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +44,9 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -50,17 +55,57 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kjvbible.reader.R
+import com.kjvbible.reader.data.Book
 import com.kjvbible.reader.data.Edition
 import com.kjvbible.reader.ui.theme.ReadingFont
 import com.kjvbible.reader.ui.theme.family
+
+@Composable
+internal fun IndexTopBar(content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().background(colors.surface),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.widthIn(max = 968.dp).fillMaxWidth()) { content() }
+        HorizontalDivider(color = colors.outline)
+    }
+}
+
+@Composable
+internal fun IndexPaper(content: @Composable BoxWithConstraintsScope.() -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier.widthIn(max = 968.dp).fillMaxSize()
+                .clip(RoundedCornerShape(8.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.outline, RoundedCornerShape(8.dp))
+                .padding(4.dp)
+                .border(1.dp, colors.outlineVariant, RoundedCornerShape(4.dp))
+                .padding(1.dp),
+            content = content,
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,29 +122,32 @@ fun HomeScreen(vm: BibleViewModel) {
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    AutoFitHomeTitle(
-                        text = if (vm.tab == 0) vm.activeEdition?.displayName.orEmpty() else stringResource(titleRes),
-                    )
-                },
-                actions = {
-                    if (vm.tab == 0) {
-                        IconButton(onClick = { showReadingSettings = true }) {
-                            Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.reading_settings))
+            IndexTopBar {
+                TopAppBar(
+                    title = {
+                        AutoFitHomeTitle(
+                            text = if (vm.tab == 0) vm.activeEdition?.displayName.orEmpty() else stringResource(titleRes),
+                        )
+                    },
+                    actions = {
+                        if (vm.tab == 0) {
+                            IconButton(onClick = { showReadingSettings = true }) {
+                                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.reading_settings))
+                            }
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = MaterialTheme.colorScheme.primary,
-                    actionIconContentColor = MaterialTheme.colorScheme.primary,
-                ),
-            )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        titleContentColor = MaterialTheme.colorScheme.primary,
+                        actionIconContentColor = MaterialTheme.colorScheme.primary,
+                    ),
+                )
+            }
         },
         bottomBar = {
             NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = .94f),
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 0.dp,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 NavigationBarItem(
@@ -221,7 +269,7 @@ private fun ReadingSettingsDialog(vm: BibleViewModel, onDismiss: () -> Unit) {
 
 @Composable
 private fun AutoFitHomeTitle(text: String) {
-    val baseStyle = MaterialTheme.typography.titleLarge
+    val baseStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
     var fontSize by remember(text) { mutableFloatStateOf(baseStyle.fontSize.value) }
     Text(
         text = text,
@@ -244,31 +292,32 @@ private fun ReadTab(vm: BibleViewModel) {
     val oldTestament = books.filter { it.collectionId == 1 && it.sort <= 39 }
     val newTestament = books.filter { it.collectionId == 1 && it.sort > 39 }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag("bookList"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        item(key = "edition") {
-            EditionCard(edition, books.size) { vm.openPicker() }
-        }
-        vm.continueReading?.takeIf { it.editionId == edition.id }?.let { target ->
-            item(key = "continue-reading") {
-                Card(
-                    onClick = vm::continueReading,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
+    IndexPaper {
+        val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val columns = if (maxWidth >= 704.dp * scale) 2 else 1
+        val margin = if (columns == 2) 18.dp else 12.dp
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            modifier = Modifier.fillMaxSize().testTag("bookList"),
+            contentPadding = PaddingValues(bottom = 20.dp),
+        ) {
+            item(key = "edition", span = { GridItemSpan(maxLineSpan) }) {
+                EditionCard(edition, books.size) { vm.openPicker() }
+            }
+            vm.continueReading?.takeIf { it.editionId == edition.id }?.let { target ->
+                item(key = "continue-reading", span = { GridItemSpan(maxLineSpan) }) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                        modifier = Modifier.fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable(onClick = vm::continueReading)
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Filled.Bookmark, null, tint = MaterialTheme.colorScheme.tertiary)
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                             Text(
                                 text = stringResource(R.string.continue_reading),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
@@ -284,27 +333,26 @@ private fun ReadTab(vm: BibleViewModel) {
                     }
                 }
             }
-        }
 
-        if (edition.isQuran) {
-            item(key = "quran") { SectionLabel(stringResource(R.string.quran_collection)) }
-            items(books, key = { "book-${it.id}" }) { book ->
-                BookRow(
-                    bookName = vm.bookName(book),
-                    verseCount = book.verseCount,
-                    chapterCount = book.chapters,
-                    isQuran = edition.isQuran,
-                    number = book.sort,
-                ) { vm.openBook(book.id) }
+            fun section(title: Int, entries: List<Book>) {
+                if (entries.isEmpty()) return
+                item(key = title, span = { GridItemSpan(maxLineSpan) }) {
+                    SectionLabel(stringResource(title))
+                }
+                items(entries, key = { "book-${it.id}" }) { book ->
+                    BookRow(
+                        book = book,
+                        bookName = vm.bookName(book),
+                        isQuran = edition.isQuran,
+                        modifier = Modifier.padding(horizontal = margin),
+                    ) { vm.openBook(book.id) }
+                }
             }
-        } else {
-            item(key = "ot") { SectionLabel(stringResource(R.string.old_testament)) }
-            items(oldTestament, key = { "book-${it.id}" }) { book ->
-                BookRow(vm.bookName(book), book.verseCount, book.chapters, edition.isQuran) { vm.openBook(book.id) }
-            }
-            item(key = "nt") { SectionLabel(stringResource(R.string.new_testament)) }
-            items(newTestament, key = { "book-${it.id}" }) { book ->
-                BookRow(vm.bookName(book), book.verseCount, book.chapters, edition.isQuran) { vm.openBook(book.id) }
+            if (edition.isQuran) {
+                section(R.string.quran_collection, books)
+            } else {
+                section(R.string.old_testament, oldTestament)
+                section(R.string.new_testament, newTestament)
             }
         }
     }
@@ -314,11 +362,11 @@ private fun ReadTab(vm: BibleViewModel) {
 private fun EditionCard(edition: Edition, bookCount: Int, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
-        ClothPanel(edition.isQuran) {
+        ClothPanel(edition.isQuran, squareBottom = true) {
             Column(
                 Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -337,7 +385,7 @@ private fun EditionCard(edition: Edition, bookCount: Int, onClick: () -> Unit) {
                             if (edition.isQuran) R.string.surah_total else R.string.bible_book_total, bookCount,
                         ),
                         modifier = Modifier.weight(1f, fill = false),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         textAlign = TextAlign.Center,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
@@ -351,64 +399,75 @@ private fun EditionCard(edition: Edition, bookCount: Int, onClick: () -> Unit) {
 
 @Composable
 private fun SectionLabel(text: String) {
-    Row(Modifier.padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        GiltRule(Modifier.weight(1f).padding(end = 12.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
+            .padding(top = 18.dp, bottom = 10.dp).semantics { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        ShelfFinial(Modifier.weight(1f).padding(end = 12.dp), false, MaterialTheme.colorScheme.tertiary)
         Text(
-            text, color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
+            text = text,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, fontWeight = FontWeight.Bold),
         )
-        GiltRule(Modifier.weight(1f).padding(start = 12.dp))
+        ShelfFinial(Modifier.weight(1f).padding(start = 12.dp), true, MaterialTheme.colorScheme.tertiary)
     }
 }
 
 @Composable
 private fun BookRow(
+    book: Book,
     bookName: String,
-    verseCount: Int,
-    chapterCount: Int = 1,
-    isQuran: Boolean = false,
-    number: Int? = null,
+    isQuran: Boolean,
+    modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (number != null) {
-            Text(
-                text = number.toString(),
-                modifier = Modifier.width(38.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp))
-                    .padding(vertical = 5.dp).testTag("surahNumber-$number"),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        if (number != null) Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = bookName,
-                style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Serif, fontSize = 18.sp),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        Text(
-            text = if (isQuran) {
-                stringResource(R.string.ayah_count, verseCount)
-            } else {
-                pluralStringResource(R.plurals.chapter_count, chapterCount, chapterCount)
-            },
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.tertiary,
-        )
+    val colors = MaterialTheme.colorScheme
+    val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 2f)
+    val count = if (isQuran) {
+        stringResource(R.string.ayah_count, book.verseCount)
+    } else {
+        pluralStringResource(R.plurals.chapter_count, book.chapters, book.chapters)
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+    Column(modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+                .heightIn(min = 52.dp).padding(vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = book.sort.toString(),
+                modifier = Modifier.width(36.dp * fontScale)
+                    .testTag(if (isQuran) "surahNumber-${book.sort}" else "bookNumber-${book.sort}"),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Serif),
+                color = colors.tertiary,
+            )
+            VerticalDivider(modifier = Modifier.height(21.dp * fontScale), color = colors.outline)
+            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                Text(
+                    text = bookName,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                    ),
+                    color = colors.onSurface,
+                )
+                if (fontScale > 1.25f) {
+                    Text(count, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+            }
+            if (fontScale <= 1.25f) {
+                Text(count, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = colors.tertiary,
+            )
+        }
+        HorizontalDivider(color = colors.outlineVariant)
+    }
 }

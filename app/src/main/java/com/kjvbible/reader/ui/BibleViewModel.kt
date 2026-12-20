@@ -245,6 +245,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     var bookmarks by mutableStateOf<List<Bookmark>>(emptyList())
         private set
 
+    private val darkThemeState = mutableStateOf(repo.darkTheme)
+    val darkTheme: Boolean? by darkThemeState
     var fontSize by mutableIntStateOf(repo.fontSize)
         private set
     var readingFont by mutableStateOf(ReadingFont.fromId(repo.fontFamily))
@@ -598,6 +600,11 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
             i += delta
         }
         return null
+    }
+
+    fun setDarkTheme(enabled: Boolean?) {
+        darkThemeState.value = enabled
+        repo.darkTheme = enabled
     }
 
     fun increaseFont() {

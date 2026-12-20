@@ -3,8 +3,16 @@ package com.kjvbible.reader.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -34,7 +42,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
@@ -63,17 +70,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -149,66 +149,89 @@ internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState) 
     val remote = if (managing) state.catalog.filter { vm.remoteCatalog.matches(it, search) } else emptyList()
     val installedByCode = remember(vm.editions) { vm.editions.associateBy { it.code } }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        PickerPaperBackdrop()
+    val systemDark = isSystemInDarkTheme()
+    val dark = vm.darkTheme ?: systemDark
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= 760.dp
+        val gutter = maxOf(12.dp, (maxWidth - 968.dp) / 2)
         Scaffold(
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
-                TopAppBar(
-                    title = {
-                        if (managing) {
-                            OutlinedTextField(
-                                value = search,
-                                onValueChange = state::filter,
-                                modifier = Modifier.fillMaxWidth().padding(end = 8.dp).testTag("editionManagerSearch"),
-                                placeholder = {
-                                    Text(stringResource(R.string.search_editions), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                },
-                                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                                trailingIcon = if (search.isEmpty()) null else {
-                                    {
-                                        IconButton(onClick = { state.filter("") }) {
-                                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear_edition_search))
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                    TopAppBar(
+                        modifier = Modifier.widthIn(max = 992.dp).fillMaxWidth().align(Alignment.CenterHorizontally),
+                        title = {
+                            if (managing) {
+                                OutlinedTextField(
+                                    value = search,
+                                    onValueChange = state::filter,
+                                    modifier = Modifier.fillMaxWidth().padding(end = 8.dp).testTag("editionManagerSearch"),
+                                    placeholder = {
+                                        Text(stringResource(R.string.search_editions), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    },
+                                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                                    trailingIcon = if (search.isEmpty()) null else {
+                                        {
+                                            IconButton(onClick = { state.filter("") }) {
+                                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear_edition_search))
+                                            }
                                         }
-                                    }
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                                singleLine = true,
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.picker_library),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    },
-                    navigationIcon = {
-                        if (managing || vm.canGoBack) {
-                            IconButton(onClick = { if (managing) state.finish() else vm.back() }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    singleLine = true,
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.picker_library),
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = .95f),
-                        titleContentColor = MaterialTheme.colorScheme.primary,
-                        navigationIconContentColor = MaterialTheme.colorScheme.primary,
-                        actionIconContentColor = MaterialTheme.colorScheme.primary,
-                    ),
-                )
+                        },
+                        navigationIcon = {
+                            if (managing || vm.canGoBack) {
+                                IconButton(onClick = { if (managing) state.finish() else vm.back() }) {
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                                }
+                            }
+                        },
+                        actions = {
+                            if (!managing) {
+                                IconButton(
+                                    onClick = { vm.setDarkTheme((!dark).takeUnless { it == systemDark }) },
+                                    modifier = Modifier.testTag("libraryTheme"),
+                                ) {
+                                    Icon(
+                                        if (dark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                                        contentDescription = stringResource(
+                                            if (dark) R.string.switch_light_theme else R.string.switch_dark_theme,
+                                        ),
+                                    )
+                                }
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = .95f),
+                            titleContentColor = MaterialTheme.colorScheme.primary,
+                            navigationIconContentColor = MaterialTheme.colorScheme.primary,
+                            actionIconContentColor = MaterialTheme.colorScheme.primary,
+                        ),
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = .58f))
+                }
             },
             bottomBar = {
                 Surface(
                     color = MaterialTheme.colorScheme.surface.copy(alpha = .98f),
                     contentColor = MaterialTheme.colorScheme.onSurface,
-                    shadowElevation = 10.dp,
+                    shadowElevation = 2.dp,
                 ) {
-                    Column {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.tertiary.copy(alpha = .72f))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = .58f))
                         Row(
-                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+                            modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             if (managing) {
@@ -220,13 +243,15 @@ internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState) 
                                     Text(stringResource(R.string.show_all_editions))
                                 }
                             }
-                            Button(
+                            OutlinedButton(
                                 onClick = { if (managing) state.finish() else state.start(vm) },
+                                shape = RoundedCornerShape(7.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .68f)),
                                 modifier = Modifier.weight(1f).focusRequester(state.modeButton)
                                     .testTag(if (managing) "finishManagingEditions" else "manageEditions"),
                             ) {
                                 if (!managing) {
-                                    Icon(Icons.Filled.Edit, contentDescription = null)
+                                    Icon(Icons.Outlined.Tune, contentDescription = null)
                                     Spacer(Modifier.width(8.dp))
                                 }
                                 Text(stringResource(if (managing) R.string.done else R.string.manage_editions))
@@ -239,30 +264,26 @@ internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState) 
             LazyColumn(
                 state = state.list,
                 modifier = Modifier.fillMaxSize().padding(padding).testTag(if (managing) "editionVisibilityList" else "editionList"),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+                contentPadding = PaddingValues(start = gutter, end = gutter, top = 8.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(if (wide) 24.dp else 18.dp),
             ) {
-                item(key = "picker-title") { PickerPageTitle() }
-                if (bible.isNotEmpty()) {
-                    item(key = "bible-shelf") {
-                        EditionShelf(
-                            title = stringResource(R.string.bible_section),
-                            quran = false,
-                            editions = bible,
-                            vm = vm,
-                            managing = managing,
-                        )
+                item(key = "picker-title") { PickerPageTitle(wide) }
+                if (wide && bible.isNotEmpty() && quran.isNotEmpty()) {
+                    item(key = "side-by-side") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().testTag("shelfColumns"),
+                            horizontalArrangement = Arrangement.spacedBy(26.dp),
+                        ) {
+                            EditionShelf(bible, vm, managing, Modifier.weight(1f))
+                            EditionShelf(quran, vm, managing, Modifier.weight(1f))
+                        }
                     }
-                }
-                if (quran.isNotEmpty()) {
-                    item(key = "quran-shelf") {
-                        EditionShelf(
-                            title = stringResource(R.string.quran_section),
-                            quran = true,
-                            editions = quran,
-                            vm = vm,
-                            managing = managing,
-                        )
+                } else {
+                    if (bible.isNotEmpty()) {
+                        item(key = "bible-shelf") { EditionShelf(bible, vm, managing) }
+                    }
+                    if (quran.isNotEmpty()) {
+                        item(key = "quran-shelf") { EditionShelf(quran, vm, managing) }
                     }
                 }
                 item(key = "picker-footnote") { PickerFootnote() }
@@ -310,80 +331,27 @@ internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState) 
 }
 
 @Composable
-private fun PickerPaperBackdrop() {
+private fun PickerPageTitle(wide: Boolean) {
     val colors = MaterialTheme.colorScheme
-    Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(colors.surface.copy(alpha = .92f), Color.Transparent),
-                    center = Offset(size.width * .5f, size.height * .08f),
-                    radius = size.width * .94f,
-                ),
-            )
-            drawRect(
-                brush = Brush.horizontalGradient(
-                    0f to colors.tertiary.copy(alpha = .075f),
-                    .28f to Color.Transparent,
-                    .72f to Color.Transparent,
-                    1f to colors.tertiary.copy(alpha = .075f),
-                ),
-            )
-        }
-        Image(
-            painter = painterResource(R.drawable.picker_linen),
-            contentDescription = null,
-            contentScale = ContentScale.FillBounds,
-            modifier = Modifier.fillMaxSize().alpha(.55f),
-        )
-    }
-}
-
-@Composable
-private fun PickerPageTitle() {
+    val gilt = if (colors.background.luminance() < .5f) Color(0xFFAE884D) else Color(0xFFBB914E)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
-        horizontalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = if (wide) 18.dp else 7.dp)
+            .semantics { heading() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PickerWing(flipped = false)
+        ShelfFinial(Modifier.weight(1f), reverse = false, color = gilt)
         Text(
             text = stringResource(R.string.choose_edition),
-            modifier = Modifier.padding(horizontal = 13.dp),
-            style = MaterialTheme.typography.headlineSmall.copy(
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.Bold,
-                fontSize = 27.sp,
-            ),
-            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 12.dp),
             textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontSize = if (wide) 34.sp else 26.sp,
+                lineHeight = if (wide) 41.sp else 32.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+            color = colors.primary,
         )
-        PickerWing(flipped = true)
-    }
-}
-
-@Composable
-private fun PickerWing(flipped: Boolean) {
-    val gold = MaterialTheme.colorScheme.tertiary
-    Canvas(modifier = Modifier.width(50.dp).height(14.dp)) {
-        val y = size.height / 2f
-        val colors = if (flipped) listOf(gold, Color.Transparent) else listOf(Color.Transparent, gold)
-        drawLine(
-            brush = Brush.horizontalGradient(colors = colors, startX = 0f, endX = size.width),
-            start = Offset(0f, y),
-            end = Offset(size.width, y),
-            strokeWidth = 1.5.dp.toPx(),
-        )
-        val x = if (flipped) size.width * .14f else size.width * .86f
-        val r = 3.2.dp.toPx()
-        val diamond = Path().apply {
-            moveTo(x, y - r)
-            lineTo(x + r, y)
-            lineTo(x, y + r)
-            lineTo(x - r, y)
-            close()
-        }
-        drawPath(diamond, gold)
+        ShelfFinial(Modifier.weight(1f), reverse = true, color = gilt)
     }
 }
 
@@ -400,73 +368,44 @@ private fun PickerFootnote() {
 
 @Composable
 private fun EditionShelf(
-    title: String,
-    quran: Boolean,
     editions: List<Edition>,
     vm: BibleViewModel,
     managing: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val quran = editions.first().isQuran
+    val edge = colors.outline.copy(alpha = .65f)
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(8.dp),
         color = colors.surface,
         contentColor = colors.onSurface,
-        border = BorderStroke(1.dp, colors.outlineVariant),
         shadowElevation = 5.dp,
+        tonalElevation = 0.dp,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp)
-                .border(1.dp, colors.outlineVariant.copy(alpha = .55f), RoundedCornerShape(5.dp)),
-        ) {
-            ShelfBanner(title = title, quran = quran)
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+        Column {
+            ShelfBanner(
+                teal = quran,
+                title = stringResource(if (quran) R.string.quran_section else R.string.bible_section),
+                modifier = Modifier.semantics { heading() },
+            )
+            Column(
+                Modifier.fillMaxWidth()
+                    .border(1.dp, edge, RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
+                    .padding(start = 5.dp, end = 5.dp, bottom = 5.dp)
+                    .border(.6.dp, colors.outlineVariant, RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
+                    .padding(horizontal = 9.dp, vertical = 6.dp),
+            ) {
                 editions.forEachIndexed { index, edition ->
-                    EditionRow(vm, edition, managing = managing)
-                    if (index < editions.lastIndex) {
-                        HorizontalDivider(color = colors.outlineVariant.copy(alpha = .72f))
+                    key(edition.code) {
+                        if (index > 0) HorizontalDivider(color = colors.outlineVariant)
+                        EditionRow(vm, edition, managing = managing)
                     }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun ShelfBanner(title: String, quran: Boolean) {
-    ClothPanel(quran) {
-        Row(
-            modifier = Modifier.align(Alignment.Center).padding(vertical = 10.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TitleFinial(Modifier.weight(1f), reverse = false)
-            Text(
-                text = title,
-                modifier = Modifier.padding(horizontal = 12.dp).weight(2f, fill = false),
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 27.sp,
-                ),
-                color = Color(0xFFFFF2D0),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
-            TitleFinial(Modifier.weight(1f), reverse = true)
-        }
-    }
-}
-
-private fun diamondPath(cx: Float, cy: Float, radius: Float): Path = Path().apply {
-    moveTo(cx, cy - radius)
-    lineTo(cx + radius, cy)
-    lineTo(cx, cy + radius)
-    lineTo(cx - radius, cy)
-    close()
 }
 
 private fun LazyListScope.editionSection(
@@ -477,11 +416,7 @@ private fun LazyListScope.editionSection(
 ) {
     if (editions.isEmpty()) return
     item(key = title) {
-        if (title == R.string.previously_hidden_editions) {
-            ManagerLabel(stringResource(title))
-        } else {
-            SectionLabel(stringResource(title), teal = title == R.string.quran_section)
-        }
+        ManagerLabel(stringResource(title))
     }
     items(editions, key = { it.code }) { edition ->
         EditionRow(vm, edition, managing)
@@ -587,26 +522,6 @@ private fun RemoteEditionRow(edition: RemoteBibleVersion, state: RemoteEditionDo
 }
 
 @Composable
-private fun SectionLabel(text: String, teal: Boolean) {
-    ClothPanel(teal, Modifier.padding(top = if (teal) 10.dp else 0.dp, bottom = 3.dp)) {
-        Row(
-            Modifier.align(Alignment.Center).padding(vertical = 10.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TitleFinial(Modifier.weight(1f), reverse = false)
-            Text(
-                text,
-                modifier = Modifier.padding(horizontal = 12.dp).weight(2f, fill = false),
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-            )
-            TitleFinial(Modifier.weight(1f), reverse = true)
-        }
-    }
-}
-
-@Composable
 private fun EditionRow(
     vm: BibleViewModel,
     edition: Edition,
@@ -626,6 +541,7 @@ private fun EditionRow(
     }
     val background by animateColorAsState(
         targetValue = when {
+            selected && edition.isQuran -> if (colors.background.luminance() < .5f) Color(0xFF243D3B) else Color(0xFFDCECE7)
             selected -> colors.primaryContainer
             !visible -> colors.surfaceVariant.copy(alpha = 0.34f)
             managing -> colors.surface.copy(alpha = 0.78f)
@@ -634,7 +550,6 @@ private fun EditionRow(
         label = "editionCardBackground",
     )
     val contentColor = when {
-        selected -> colors.onPrimaryContainer
         !visible -> colors.onSurfaceVariant
         else -> colors.onSurface
     }
@@ -661,16 +576,16 @@ private fun EditionRow(
                 .fillMaxWidth()
                 .then(interaction)
                 .then(highlightBorder)
-                .background(background, RoundedCornerShape(4.dp))
-                .padding(horizontal = 6.dp, vertical = 11.dp),
+                .background(background)
+                .padding(horizontal = 7.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BindingBadge(edition)
+            EditionBinding(edition, Modifier.testTag("editionBadge-${edition.code}").hiddenEditionMist(visible))
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = edition.displayName,
-                    modifier = Modifier.testTag("editionTitle-${edition.code}").hiddenEditionMist(visible),
+                    modifier = Modifier.fillMaxWidth().testTag("editionTitle-${edition.code}").hiddenEditionMist(visible),
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = FontFamily.Serif,
                         fontWeight = FontWeight.Bold,
@@ -682,9 +597,9 @@ private fun EditionRow(
                 )
                 Text(
                     text = subtitle,
-                    modifier = Modifier.padding(top = 2.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) colors.onPrimaryContainer.copy(alpha = .78f) else colors.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -710,81 +625,4 @@ private fun EditionRow(
             }
         }
     }
-}
-
-@Composable
-private fun BindingBadge(edition: Edition) {
-    val shape = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 2.dp, bottomEnd = 2.dp)
-    Box(
-        modifier = Modifier
-            .width(40.dp)
-            .height(52.dp)
-            .testTag("editionBadge-${edition.code}")
-            .shadow(2.dp, shape, clip = false)
-            .background(edition.bindingCover(), shape)
-            .border(1.dp, Color(0xFF3F2D16).copy(alpha = .66f), shape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier.matchParentSize().background(
-                Brush.horizontalGradient(
-                    0f to Color(0x55160800),
-                    .06f to Color(0x33FFFFFF),
-                    .12f to Color(0x55240E00),
-                    .16f to Color.Transparent,
-                ),
-                shape,
-            ),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(3.dp)
-                .border(1.dp, Color(0xFFEEC471).copy(alpha = .9f), RoundedCornerShape(2.dp)),
-        )
-        if (edition.isQuran) {
-            QuranRosette(Modifier.size(25.dp))
-        } else {
-            Text(
-                text = edition.languageBadge,
-                modifier = Modifier.padding(horizontal = 2.dp),
-                color = Color(0xFFFFE4A4),
-                fontSize = 9.sp,
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-@Composable
-private fun QuranRosette(modifier: Modifier) {
-    val gold = Color(0xFFF0CE85)
-    Canvas(modifier) {
-        val radius = size.minDimension * .38f
-        drawPath(
-            diamondPath(center.x, center.y, radius),
-            gold.copy(alpha = .9f),
-            style = Stroke(1.dp.toPx()),
-        )
-        drawPath(
-            diamondPath(center.x, center.y, radius * .55f),
-            gold.copy(alpha = .78f),
-            style = Stroke(.8.dp.toPx()),
-        )
-        drawCircle(gold.copy(alpha = .9f), radius * .13f)
-    }
-}
-
-private fun Edition.bindingCover(): Color = when (code) {
-    "asv" -> Color(0xFF304569)
-    "web" -> Color(0xFF386152)
-    "ylt" -> Color(0xFF5E3B58)
-    "cuv" -> Color(0xFF974729)
-    "quran_ar" -> Color(0xFF0C5354)
-    "quran_deepseek_zh" -> Color(0xFF28506E)
-    "quran_ds_en" -> Color(0xFF28503B)
-    else -> Color(0xFF752337)
 }

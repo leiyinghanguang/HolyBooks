@@ -6,6 +6,7 @@ import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -18,10 +19,12 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -39,7 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,10 +62,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kjvbible.reader.R
@@ -83,98 +90,129 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        book?.let(vm::bookName).orEmpty(), style = MaterialTheme.typography.titleLarge,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = { vm.back() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = MaterialTheme.colorScheme.primary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.primary,
-                ),
-            )
+            IndexTopBar {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = edition?.displayName.orEmpty(),
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { vm.back() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        titleContentColor = MaterialTheme.colorScheme.primary,
+                        navigationIconContentColor = MaterialTheme.colorScheme.primary,
+                    ),
+                )
+            }
         },
         bottomBar = {
             Surface(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = .94f),
+                color = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                tonalElevation = 3.dp,
             ) {
-                Button(
-                    onClick = { vm.searchInBook(bookId) },
-                    enabled = book != null,
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
-                ) {
-                    Icon(Icons.Filled.Search, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.search_this_book))
+                Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
+                    Button(
+                        onClick = { vm.searchInBook(bookId) },
+                        enabled = book != null,
+                        modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    ) {
+                        Icon(Icons.Filled.Search, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.search_this_book))
+                    }
                 }
             }
         },
     ) { padding ->
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(62.dp),
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                if (edition?.isQuran == false) WovenEdge(Modifier.fillMaxWidth())
-                else GiltRule(Modifier.fillMaxWidth())
-            }
-            items(chapters, key = { it }) { chapter ->
-                Surface(
-                    onClick = { vm.openChapter(bookId, chapter) },
-                    shape = RoundedCornerShape(7.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            IndexPaper {
+                val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+                val columns = (maxWidth / (66.dp * scale)).toInt().coerceIn(1, 10)
+                val colors = MaterialTheme.colorScheme
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp),
                 ) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().aspectRatio(1f).chapterCorners(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = chapter.toString(),
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        ClothPanel(edition?.isQuran == true, squareBottom = true) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp),
+                            ) {
+                                Text(
+                                    text = book?.let(vm::bookName).orEmpty(),
+                                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                    textAlign = TextAlign.Center,
+                                )
+                                Text(
+                                    text = pluralStringResource(R.plurals.chapter_count, chapters.size, chapters.size),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
                     }
-                }
-            }
-            if (stories.isNotEmpty()) {
-                item(key = "story-gallery-heading", span = { GridItemSpan(maxLineSpan) }) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 4.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.bible_story_gallery),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                        GiltRule(Modifier.fillMaxWidth().padding(top = 2.dp))
+                    items(chapters, key = { it }) { chapter ->
+                        Surface(
+                            onClick = { vm.openChapter(bookId, chapter) },
+                            modifier = Modifier.padding(horizontal = 5.dp),
+                            shape = RoundedCornerShape(5.dp),
+                            color = colors.surface,
+                            border = BorderStroke(1.dp, colors.outline),
+                            shadowElevation = 1.dp,
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(3.dp)
+                                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(2.dp))
+                                    .padding(vertical = 6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = chapter.toString(),
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontSize = 21.sp, fontWeight = FontWeight.Bold,
+                                    ),
+                                    color = colors.primary,
+                                )
+                            }
+                        }
                     }
-                }
-                items(
-                    items = stories,
-                    key = { story -> "story-${story.id}" },
-                    span = { GridItemSpan(maxLineSpan) },
-                ) { story ->
-                    BibleStoryCard(
-                        story = story,
-                        language = storyLanguage,
-                        onClick = { zoomedStory = story },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    if (stories.isNotEmpty()) {
+                        item(key = "story-gallery-heading", span = { GridItemSpan(maxLineSpan) }) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 22.dp, bottom = 4.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.bible_story_gallery),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                )
+                                GiltRule(Modifier.fillMaxWidth().padding(top = 2.dp))
+                            }
+                        }
+                        items(
+                            items = stories,
+                            key = { story -> "story-${story.id}" },
+                            span = { GridItemSpan(maxLineSpan) },
+                        ) { story ->
+                            BibleStoryCard(
+                                story = story,
+                                language = storyLanguage,
+                                onClick = { zoomedStory = story },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

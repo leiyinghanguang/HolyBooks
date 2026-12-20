@@ -66,6 +66,9 @@ class EditionLanguageTest {
     fun englishPickerUsesSingleLanguageHeadingsAndNativeEditionNames() {
         compose.onNodeWithText("Choose edition").assertExists()
         compose.onNodeWithText("Bible").assertExists()
+        compose.onNodeWithText("1769 · Public domain").assertExists()
+        compose.onNodeWithTag("editionList").performScrollToNode(hasText("1919 · 公有领域"))
+        compose.onNodeWithText("1919 · 公有领域").assertExists()
         compose.onNodeWithTag("editionList")
             .performScrollToNode(hasText("Quran"))
         compose.onNodeWithText("Quran").assertExists()
@@ -74,10 +77,34 @@ class EditionLanguageTest {
         compose.onNodeWithTag("editionList")
             .performScrollToNode(hasText("Quran · DS V4 Pro English"))
         compose.onNodeWithText("Quran · DS V4 Pro English").assertExists()
-        compose.onNodeWithText("Public domain", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("公有领域", substring = true).assertDoesNotExist()
         compose.onNodeWithText("用户提供", substring = true).assertDoesNotExist()
         compose.onNodeWithText("The Opening").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w1024dp-h768dp-160dpi")
+    fun tabletShowsBothShelvesAtTheSameHeight() {
+        compose.onNodeWithTag("shelfColumns").assertExists()
+        val bible = compose.onNodeWithTag("editionCard-kjv").getUnclippedBoundsInRoot()
+        val quran = compose.onNodeWithTag("editionCard-quran_ar").getUnclippedBoundsInRoot()
+        assertEquals(bible.top, quran.top)
+        assertTrue(bible.right < quran.left)
+    }
+
+    @Test
+    @Config(qualifiers = "en-notnight")
+    fun shelfThemeSwitchPersistsAndCanReturnToSystem() {
+        compose.onNodeWithContentDescription("Switch to dark theme").performClick()
+        compose.onNodeWithContentDescription("Switch to light theme").assertExists()
+        val repo = com.kjvbible.reader.data.BibleRepository(ApplicationProvider.getApplicationContext())
+        try {
+            assertEquals(true, repo.darkTheme)
+            compose.onNodeWithTag("libraryTheme").performClick()
+            compose.onNodeWithContentDescription("Switch to dark theme").assertExists()
+            assertEquals(null, repo.darkTheme)
+        } finally {
+            repo.close()
+        }
     }
 
     @Test
