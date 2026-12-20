@@ -10,6 +10,7 @@
     <string name="quran_section">古蘭經</string>
     <string name="bible_story_gallery">聖經故事圖片</string>
     <string name="chapter_reference">第 %1$s 章</string>
+    <string name="zoom_hint">雙指縮放 · 雙擊還原</string>
     <string name="quran_collection">古蘭經</string>
     <string name="old_testament">舊約</string>
     <string name="new_testament">新約</string>

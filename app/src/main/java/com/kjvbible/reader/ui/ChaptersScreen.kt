@@ -6,10 +6,13 @@ import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -25,6 +29,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -37,19 +42,28 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.kjvbible.reader.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -62,6 +76,7 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
     val edition = vm.activeEdition
     val stories = if (edition?.isQuran == false) bibleStoriesForBook(bookId) else emptyList()
     val storyLanguage = edition?.language
+    var zoomedStory by remember { mutableStateOf<BibleStory?>(null) }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -150,11 +165,19 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
                     BibleStoryCard(
                         story = story,
                         language = storyLanguage,
+                        onClick = { zoomedStory = story },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
         }
+    }
+    zoomedStory?.let { story ->
+        StoryFullScreen(
+            story = story,
+            language = storyLanguage,
+            onDismiss = { zoomedStory = null },
+        )
     }
 }
 
@@ -162,10 +185,12 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
 private fun BibleStoryCard(
     story: BibleStory,
     language: String?,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val title = story.title(language)
     Surface(
+        onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -204,6 +229,25 @@ private fun StoryArtwork(
     title: String,
     modifier: Modifier = Modifier,
 ) {
+    val image = rememberStoryImage(story)
+    Box(
+        modifier = modifier
+            .aspectRatio(story.aspectRatio)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        image?.let { bitmap ->
+            Image(
+                bitmap = bitmap,
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberStoryImage(story: BibleStory): ImageBitmap? {
     val context = LocalContext.current
     val image by produceState<ImageBitmap?>(
         initialValue = StoryImageCache.get(story.assetPath)?.asImageBitmap(),
@@ -226,19 +270,140 @@ private fun StoryArtwork(
             }
         }
     }
-    Box(
-        modifier = modifier
-            .aspectRatio(story.aspectRatio)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    return image
+}
+
+@Composable
+private fun StoryFullScreen(
+    story: BibleStory,
+    language: String?,
+    onDismiss: () -> Unit,
+) {
+    val title = story.title(language)
+    val reference = stringResource(R.string.chapter_reference, story.chapters)
+    val image = rememberStoryImage(story)
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
     ) {
-        image?.let { bitmap ->
-            Image(
-                bitmap = bitmap,
-                contentDescription = title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)),
+        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+            if (image != null) {
+                ZoomableStoryImage(
+                    image = image,
+                    contentDescription = title,
+                    aspectRatio = story.aspectRatio,
+                )
+            } else {
+                androidx.compose.material3.CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = Color.White,
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.Black.copy(alpha = .58f))
+                    .statusBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.close),
+                        tint = Color.White,
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = reference,
+                        color = Color.White.copy(alpha = .72f),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.zoom_hint),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 18.dp)
+                    .background(Color.Black.copy(alpha = .56f), RoundedCornerShape(20.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                color = Color.White.copy(alpha = .86f),
+                style = MaterialTheme.typography.labelSmall,
             )
         }
+    }
+}
+
+@Composable
+private fun ZoomableStoryImage(
+    image: ImageBitmap,
+    contentDescription: String,
+    aspectRatio: Float,
+) {
+    var scale by remember(image) { mutableFloatStateOf(1f) }
+    var offset by remember(image) { mutableStateOf(Offset.Zero) }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(image) {
+                detectTapGestures(
+                    onDoubleTap = {
+                        if (scale > 1.01f) {
+                            scale = 1f
+                            offset = Offset.Zero
+                        } else {
+                            scale = 2.5f
+                        }
+                    },
+                )
+            }
+            .pointerInput(image) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    val newScale = (scale * zoom).coerceIn(1f, 5f)
+                    if (newScale <= 1f) {
+                        scale = 1f
+                        offset = Offset.Zero
+                    } else {
+                        val fittedWidth = minOf(size.width.toFloat(), size.height.toFloat() * aspectRatio)
+                        val fittedHeight = minOf(size.height.toFloat(), size.width.toFloat() / aspectRatio)
+                        val maxX = maxOf(0f, (fittedWidth * newScale - size.width) / 2f)
+                        val maxY = maxOf(0f, (fittedHeight * newScale - size.height) / 2f)
+                        offset = Offset(
+                            (offset.x + pan.x).coerceIn(-maxX, maxX),
+                            (offset.y + pan.y).coerceIn(-maxY, maxY),
+                        )
+                        scale = newScale
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            bitmap = image,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = offset.x
+                    translationY = offset.y
+                },
+        )
     }
 }
 
