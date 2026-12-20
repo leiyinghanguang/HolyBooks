@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -102,15 +103,15 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 tonalElevation = 3.dp,
             ) {
-                OrnateButton(
+                Button(
                     onClick = { vm.searchInBook(bookId) },
-                    text = stringResource(R.string.search_this_book),
-                    backgroundRes = R.drawable.button_lavender,
                     enabled = book != null,
-                    contentColor = Color(0xFF2A1237),
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).height(54.dp),
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                )
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+                ) {
+                    Icon(Icons.Filled.Search, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.search_this_book))
+                }
             }
         },
     ) { padding ->

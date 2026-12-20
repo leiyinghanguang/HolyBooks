@@ -1,6 +1,5 @@
 package com.kjvbible.reader.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -50,11 +48,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
@@ -261,31 +256,19 @@ private fun ReadTab(vm: BibleViewModel) {
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.ornate_pearl_medallion),
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(48.dp),
+                    Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+                        Text(
+                            text = stringResource(R.string.continue_reading),
+                            style = MaterialTheme.typography.titleMedium,
                         )
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.continue_reading),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                text = stringResource(
-                                    R.string.continue_reading_position,
-                                    vm.reference(target.bookId, target.chapter, target.verse),
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        Text(
+                            text = stringResource(
+                                R.string.continue_reading_position,
+                                vm.reference(target.bookId, target.chapter, target.verse),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -330,17 +313,7 @@ private fun EditionCard(edition: Edition, onClick: () -> Unit) {
             contentColor = if (bible) Color(0xFFFFF2D5) else scheme.onPrimaryContainer,
         ),
     ) {
-        if (bible) {
-            Box(Modifier.fillMaxWidth()) {
-                SacredRule(Modifier.fillMaxWidth().align(Alignment.Center))
-                Image(
-                    painter = painterResource(R.drawable.ornate_ruby),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(28.dp).alpha(.96f),
-                )
-            }
-        }
+        if (bible) SacredRule(Modifier.fillMaxWidth())
         Column(
             modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(fabric))
                 .padding(horizontal = 18.dp, vertical = 12.dp),
