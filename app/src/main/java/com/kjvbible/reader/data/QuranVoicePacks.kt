@@ -10,16 +10,25 @@ import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
 
+private const val FULL_RELEASE_TAG = "quran-audio-v1"
+private const val ZH_SERENA_RELEASE_TAG = "quran-audio-zh-serena-v1"
+private const val RELEASE_DOWNLOAD_ROOT =
+    "https://github.com/leiyinghanguang/quran-audio/releases/download"
+private const val MAX_BYTES = 128 * 1024
+
 internal enum class QuranVoice(val key: String, val edition: String) {
     ZH_SERENA("zh_serena", "quran_deepseek_zh"),
     ZH_UNCLEFU("zh_unclefu", "quran_deepseek_zh"),
     EN_AIDEN("en_aiden", "quran_ds_en"),
     EN_RYAN("en_ryan", "quran_ds_en"),
-    EN_SERENA("en_serena", "quran_ds_en"),
-}
+    EN_SERENA("en_serena", "quran_ds_en");
 
-private const val RELEASE = "https://github.com/leiyinghanguang/quran-audio/releases/download/quran-audio-v1/"
-private const val MAX_BYTES = 128 * 1024
+    val releaseTag: String
+        get() = if (this == ZH_SERENA) ZH_SERENA_RELEASE_TAG else FULL_RELEASE_TAG
+
+    val releaseBaseUrl: String
+        get() = "$RELEASE_DOWNLOAD_ROOT/$releaseTag/"
+}
 
 /** Each voice's timing manifest is published after all 114 MP3s. Only the manifest is cached. */
 internal class QuranVoicePacks(
@@ -32,21 +41,22 @@ internal class QuranVoicePacks(
     }
 
     suspend fun load(voice: QuranVoice, allowNetwork: Boolean): List<OnlineChapter> = withContext(Dispatchers.IO) {
-        val cache = File(app.noBackupFilesDir, "quran-audio-v1-${voice.key}.json")
+        val baseUrl = voice.releaseBaseUrl
+        val cache = File(app.noBackupFilesDir, "quran-audio-" + voice.releaseTag + "-" + voice.key + ".json")
         try {
             if (cache.length() in 1L..MAX_BYTES.toLong()) {
-                parse(voice, cache.readBytes())?.let { return@withContext it }
+                parse(voice, cache.readBytes(), baseUrl)?.let { return@withContext it }
             }
         } catch (_: IOException) {
             // A missing or unreadable cache can be replaced when the user checks online.
         }
-        if (!allowNetwork) return@withContext emptyList()
+        if (!allowNetwork) return@withContext bundled(voice).orEmpty()
         val bytes = try {
-            fetch("${RELEASE}manifest-${voice.key}.json")
+            fetch(baseUrl + "manifest-" + voice.key + ".json")
         } catch (_: IOException) {
             null
-        } ?: return@withContext emptyList()
-        val recordings = parse(voice, bytes) ?: return@withContext emptyList()
+        } ?: return@withContext bundled(voice).orEmpty()
+        val recordings = parse(voice, bytes, baseUrl) ?: return@withContext bundled(voice).orEmpty()
         try {
             val temp = File.createTempFile("quran", ".tmp", app.noBackupFilesDir)
             try {
@@ -61,12 +71,22 @@ internal class QuranVoicePacks(
         recordings
     }
 
-    private fun parse(voice: QuranVoice, bytes: ByteArray): List<OnlineChapter>? {
+    private fun bundled(voice: QuranVoice): List<OnlineChapter>? {
+        if (voice != QuranVoice.ZH_SERENA) return null
+        val bytes = try {
+            app.assets.open("quran_voices/manifest-" + voice.key + ".json").use { it.readBytes() }
+        } catch (_: IOException) {
+            return null
+        }
+        return parse(voice, bytes, voice.releaseBaseUrl)
+    }
+
+    private fun parse(voice: QuranVoice, bytes: ByteArray, baseUrl: String): List<OnlineChapter>? {
         if (bytes.size !in 1..MAX_BYTES) return null
         try {
             val root = JSONObject(bytes.decodeToString())
             if (root.opt("formatVersion") != 1 || root.opt("pack") != voice.key ||
-                root.opt("edition") != voice.edition || root.opt("baseUrl") != RELEASE ||
+                root.opt("edition") != voice.edition || root.opt("baseUrl") != baseUrl ||
                 root.opt("language") != voice.key.substringBefore('_') ||
                 root.getString("speaker").replace("_", "").lowercase() != voice.key.substringAfter('_')
             ) return null
@@ -86,7 +106,7 @@ internal class QuranVoicePacks(
                     previous = start
                     start
                 }
-                OnlineChapter(1001 + index, 1, RELEASE + file, starts)
+                OnlineChapter(1001 + index, 1, baseUrl + file, starts)
             }
         } catch (_: JSONException) {
             return null

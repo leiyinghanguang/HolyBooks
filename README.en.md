@@ -32,7 +32,7 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 - Full-text search, including Chinese character search and Arabic normalization
 - Offline chapter and verse reading using installed Android text-to-speech voices
 - Optional online chapter audio: verse highlighting for both KJV recordings, David Williams' WEB narration and three Chinese Union recordings
-- Quran audio: the Arabic edition defaults to Saad Al-Ghamdi's MP3Quran recitation with ayah highlighting; the Chinese and English translations default to device TTS and can optionally play the same Arabic recitation. Choose **Check for online narration** to find available [translation voices](https://github.com/leiyinghanguang/quran-audio). Each voice requires a validated manifest for all 114 surahs and 6,236 ayahs.
+- Quran audio: the Arabic edition defaults to Saad Al-Ghamdi's MP3Quran recitation with ayah highlighting; the Chinese and English translations default to device TTS and can optionally play the same Arabic recitation. The Chinese edition bundles the completed **Serena** timing manifest, so Serena can be selected without an initial online check while its 114 MP3 chapters stream from a public voice pack. Choose **Check for online narration** to add the remaining [translation voices](https://github.com/leiyinghanguang/quran-audio) once available. Each voice requires a validated manifest for all 114 surahs and 6,236 ayahs.
 - Clear fallback to offline TTS when online audio fails, resuming at the verse that was playing rather than the verse originally selected
 - Pause, resume and stop controls; while playing, a follow toggle at the far right (end side in RTL) highlights and reveals the current verse, and the separate stop icon is no longer shown (pause, Back or the back gesture stops playback)
 - Bookmarks, notes, persistent text-size and font-family settings, light and dark themes
@@ -64,7 +64,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Version `0.7.19` (`versionCode = 44`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
+Version `0.7.20` (`versionCode = 45`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 

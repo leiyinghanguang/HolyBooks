@@ -19,7 +19,12 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class QuranVoicePacksTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
-    private val base = "https://github.com/leiyinghanguang/quran-audio/releases/download/quran-audio-v1/"
+    private fun base(voice: QuranVoice): String = when (voice) {
+        QuranVoice.ZH_SERENA ->
+            "https://github.com/leiyinghanguang/quran-audio/releases/download/quran-audio-zh-serena-v1/"
+        else ->
+            "https://github.com/leiyinghanguang/quran-audio/releases/download/quran-audio-v1/"
+    }
     private val reference = QuranAudioCatalog(app).chapters(1001)
 
     private fun manifest(voice: QuranVoice): JSONObject {
@@ -44,7 +49,7 @@ class QuranVoicePacksTest {
             .put("edition", voice.edition)
             .put("language", voice.key.substringBefore('_'))
             .put("speaker", speaker)
-            .put("baseUrl", base)
+            .put("baseUrl", base(voice))
             .put("files", files)
             .put("verseStartMs", timings)
     }
@@ -53,9 +58,10 @@ class QuranVoicePacksTest {
     fun allFiveVoicesUseTheirOwnUrlsAndSeekTimesAndSurviveRestart() = runBlocking {
         val offline = QuranVoicePacks(app) { error("Unexpected network request") }
         for (voice in QuranVoice.entries) {
-            assertTrue(offline.load(voice, allowNetwork = false).isEmpty())
+            val bundled = offline.load(voice, allowNetwork = false)
+            if (voice == QuranVoice.ZH_SERENA) assertEquals(114, bundled.size) else assertTrue(bundled.isEmpty())
             val packs = QuranVoicePacks(app) { url ->
-                assertEquals("${base}manifest-${voice.key}.json", url)
+                assertEquals("${base(voice)}manifest-${voice.key}.json", url)
                 manifest(voice).toString().encodeToByteArray()
             }
             val recordings = packs.load(voice, allowNetwork = true)
@@ -63,12 +69,24 @@ class QuranVoicePacksTest {
             assertEquals(6236, recordings.sumOf { it.verseStartMs.size })
             assertEquals(1001, recordings.first().bookId)
             assertEquals(1114, recordings.last().bookId)
-            assertEquals("${base}quran-${voice.key}-114.mp3", recordings.last().url)
+            assertEquals("${base(voice)}quran-${voice.key}-114.mp3", recordings.last().url)
             assertEquals(1234, onlineSeekMs(recordings[1].verseStartMs, 2))
             assertEquals(286, spokenVerseAt(recordings[1].verseStartMs, 285 * 1234))
             assertEquals(recordings, offline.load(voice, allowNetwork = false))
             assertEquals(recordings, offline.load(voice, allowNetwork = true))
         }
+    }
+
+    @Test
+    fun chineseSerenaLoadsFromBundledManifestBeforeAnyNetworkCheck() = runBlocking {
+        val packs = QuranVoicePacks(app) { error("Unexpected network request") }
+        val recordings = packs.load(QuranVoice.ZH_SERENA, allowNetwork = false)
+        assertEquals(114, recordings.size)
+        assertEquals(6236, recordings.sumOf { it.verseStartMs.size })
+        assertEquals(
+            "https://github.com/leiyinghanguang/quran-audio/releases/download/quran-audio-zh-serena-v1/quran-zh_serena-001.mp3",
+            recordings.first().url,
+        )
     }
 
     @Test
