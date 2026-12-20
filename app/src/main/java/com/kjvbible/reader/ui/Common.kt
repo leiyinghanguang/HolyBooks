@@ -1,7 +1,6 @@
 package com.kjvbible.reader.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.geometry.Offset
@@ -15,7 +14,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,16 +31,19 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.kjvbible.reader.R
 
 /** A single, labelled affordance for choosing both the edition and interface language. */
 @Composable
 fun EditionLanguageButton(onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick) {
+    OutlinedButton(
+        onClick = onClick,
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = Color.Black.copy(alpha = .14f), contentColor = Color(0xFFFFEDC7),
+        ),
+        border = BorderStroke(1.dp, Color(0xFFEFC376).copy(alpha = .68f)),
+    ) {
         Icon(
             imageVector = Icons.Filled.Translate,
             contentDescription = null,
@@ -47,7 +52,7 @@ fun EditionLanguageButton(onClick: () -> Unit) {
         Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.switch_edition),
-            maxLines = 1,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -119,16 +124,6 @@ internal fun GiltRule(modifier: Modifier) {
             close()
         }, gold)
     }
-}
-
-@Composable
-internal fun SacredRule(modifier: Modifier) {
-    Image(
-        painter = painterResource(R.drawable.sacred_gilded_line),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier.height(16.dp).alpha(.72f),
-    )
 }
 
 @Composable

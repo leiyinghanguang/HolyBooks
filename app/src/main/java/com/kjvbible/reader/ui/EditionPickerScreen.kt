@@ -48,7 +48,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -137,7 +140,7 @@ internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState) 
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = {
                     if (managing) {
                         OutlinedTextField(
@@ -159,7 +162,12 @@ internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState) 
                             singleLine = true,
                         )
                     } else {
-                        Text(stringResource(R.string.choose_edition), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            stringResource(R.string.choose_edition),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 },
                 navigationIcon = {
@@ -210,7 +218,7 @@ internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState) 
             state = state.list,
             modifier = Modifier.fillMaxSize().padding(padding).testTag(if (managing) "editionVisibilityList" else "editionList"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             editionSection(R.string.bible_section, bible, vm, managing)
             editionSection(R.string.quran_section, quran, vm, managing)
@@ -264,7 +272,8 @@ private fun LazyListScope.editionSection(
 ) {
     if (editions.isEmpty()) return
     item(key = title) {
-        SectionLabel(stringResource(title), title == R.string.bible_section)
+        if (title == R.string.previously_hidden_editions) ManagerLabel(stringResource(title))
+        else SectionLabel(stringResource(title), teal = title == R.string.quran_section)
     }
     items(editions, key = { it.code }) { edition ->
         EditionRow(vm, edition, managing)
@@ -370,11 +379,22 @@ private fun RemoteEditionRow(edition: RemoteBibleVersion, state: RemoteEditionDo
 }
 
 @Composable
-private fun SectionLabel(text: String, bible: Boolean) {
-    Row(Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        val rule = Modifier.weight(1f).padding(start = 12.dp)
-        if (bible) SacredRule(rule) else GiltRule(rule)
+private fun SectionLabel(text: String, teal: Boolean) {
+    ClothPanel(teal, Modifier.padding(top = if (teal) 10.dp else 0.dp, bottom = 3.dp)) {
+        Row(
+            Modifier.align(Alignment.Center).padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TitleFinial(Modifier.weight(1f), reverse = false)
+            Text(
+                text,
+                modifier = Modifier.padding(horizontal = 12.dp).weight(2f, fill = false),
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+            )
+            TitleFinial(Modifier.weight(1f), reverse = true)
+        }
     }
 }
 
@@ -389,6 +409,10 @@ private fun EditionRow(
     val visible = !managing || edition.code !in vm.hiddenEditionCodes
     val locked = managing && visible && !vm.canHideEdition(edition)
     val colors = MaterialTheme.colorScheme
+    val teal = edition.isQuran
+    val accent = if (teal) {
+        if (androidx.compose.foundation.isSystemInDarkTheme()) Color(0xFF96D4C9) else Color(0xFF135556)
+    } else colors.primary
     val highlight = remember(edition.code) { Animatable(0f) }
     LaunchedEffect(recentlyDownloaded) {
         if (recentlyDownloaded) {
@@ -398,7 +422,7 @@ private fun EditionRow(
     }
     val background by animateColorAsState(
         targetValue = when {
-            selected -> colors.primaryContainer
+            selected -> colors.tertiaryContainer
             !visible -> colors.surfaceVariant.copy(alpha = 0.34f)
             else -> colors.surface
         },
@@ -418,43 +442,45 @@ private fun EditionRow(
 
     Box(
         modifier = Modifier.fillMaxWidth().testTag("editionCard-${edition.code}")
-            .selectedEditionGlow(selected, colors.primary),
+            .selectedEditionGlow(selected, colors.tertiary),
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth().padding(2.dp),
             shape = RoundedCornerShape(14.dp),
             color = background,
             contentColor = when {
-                selected -> colors.onPrimaryContainer
+                selected -> colors.onTertiaryContainer
                 !visible -> colors.onSurfaceVariant
                 else -> colors.onSurface
             },
-            tonalElevation = if (selected) 0.dp else 1.dp,
+            tonalElevation = 0.dp,
             border = when {
                 highlight.value > 0f -> BorderStroke(2.dp, colors.primary.copy(alpha = highlight.value))
-                selected -> BorderStroke(1.dp, colors.primary.copy(alpha = 0.45f))
+                selected -> BorderStroke(1.dp, colors.tertiary)
                 else -> BorderStroke(1.dp, colors.outlineVariant)
             },
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().then(interaction).padding(horizontal = 12.dp, vertical = 13.dp),
+                modifier = Modifier.fillMaxWidth().then(interaction).padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                EditionBinding(teal, Modifier.hiddenEditionMist(visible))
+                Spacer(Modifier.width(12.dp))
                 Text(
                     text = edition.displayName,
                     modifier = Modifier.weight(1f).testTag("editionTitle-${edition.code}").hiddenEditionMist(visible),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
+                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif, fontSize = 17.sp),
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = edition.languageBadge,
                     modifier = Modifier.testTag("editionBadge-${edition.code}")
-                        .background(if (selected) colors.surface else colors.primaryContainer, RoundedCornerShape(50))
+                        .background(accent.copy(alpha = .09f), RoundedCornerShape(5.dp))
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelMedium,
-                    color = colors.primary,
+                    color = accent,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -475,7 +501,7 @@ private fun EditionRow(
                             contentDescription = stringResource(if (visible) R.string.hide_edition else R.string.show_edition),
                             tint = if (visible) colors.primary else colors.onSurfaceVariant,
                         )
-                        selected -> Icon(Icons.Filled.Check, contentDescription = null, tint = colors.primary)
+                        selected -> Icon(Icons.Filled.Check, contentDescription = null, tint = accent)
                         else -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.onSurfaceVariant)
                     }
                 }

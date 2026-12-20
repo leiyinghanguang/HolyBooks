@@ -1,50 +1,173 @@
 package com.kjvbible.reader.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
-private val Gold = Color(0xFFF1C77B)
-private val Flax = Color(0xFFFFECCD)
+private val Gold = Color(0xFFEFC376)
+private val Flax = Color(0xFFFFEDC7)
 
-// Exodus 26:1-6: two groups of five panels, blue loops and gold clasps.
-@Composable
-internal fun WovenEdge(modifier: Modifier) {
-    val yarn = listOf(Color(0xFF397DB9), Color(0xFF81599A), Color(0xFFBE434F), Flax)
-    Canvas(modifier.height(15.dp)) {
-        val w = size.width / 10f
-        val h = size.height
-        val unit = minOf(h / 2, w / 3)
-        repeat(10) { i ->
-            val x = w * (i + .5f)
-            val c = yarn[minOf(i, 9-i) % yarn.size]
-            drawLine(c, Offset(i * w, h * .5f), Offset((i + 1)*w, h * .5f), h * .52f)
-            for (side in listOf(-1, 1)) {
-                val end = Offset(x + side * unit, h * .5f)
-                drawLine(Gold, Offset(x, h * .14f), end, 1.dp.toPx())
-                drawLine(Gold, Offset(x, h * .86f), end, 1.dp.toPx())
+// Whole repeats fit between the margins, even on a tablet or in split screen.
+private fun hem(width: Float, height: Float, teal: Boolean): Path {
+    val count = (width / (height * if (teal) 1.45f else .72f)).roundToInt().coerceAtLeast(1)
+    val step = width / count
+    return Path().apply {
+        repeat(count) { i ->
+            val x = step * i
+            if (teal) {
+                moveTo(x, height / 2)
+                lineTo(x + step / 2, 0f)
+                lineTo(x + step, height / 2)
+                lineTo(x + step / 2, height)
+                close()
+            } else {
+                moveTo(x + step * .12f, height)
+                lineTo(x + step * .12f, 0f)
+                lineTo(x + step * .88f, 0f)
+                lineTo(x + step * .88f, height)
+                moveTo(x + step * .5f, height)
+                lineTo(x + step * .5f, height * .31f)
             }
         }
-        for (y in listOf(h * .11f, h * .89f)) drawLine(Gold, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
-        for (side in listOf(-1, 1)) {
-            drawCircle(Color(0xFF72C5FF), unit * .6f, center + Offset(side * unit * .8f, 0f), style = Stroke(1.6.dp.toPx()))
-        }
-        drawLine(Gold, center - Offset(unit, 0f), center + Offset(unit, 0f), 2.dp.toPx(), StrokeCap.Round)
     }
+}
+
+@Composable
+internal fun WovenEdge(modifier: Modifier) {
+    val gold = MaterialTheme.colorScheme.tertiary
+    Box(modifier.height(12.dp).drawWithCache {
+        val band = hem(size.width, 7.dp.toPx(), teal = false)
+        val shading = Brush.horizontalGradient(
+            listOf(gold.copy(alpha = .22f), gold.copy(alpha = .65f), gold.copy(alpha = .22f)),
+        )
+        onDrawBehind {
+            drawLine(shading, Offset.Zero, Offset(size.width, 0f), 1.5.dp.toPx())
+            translate(top = 2.5.dp.toPx()) { drawPath(band, shading, style = Stroke(.8.dp.toPx())) }
+        }
+    })
+}
+
+/** A woven panel used for library headings and edition covers. Decoration stays in the margins. */
+@Composable
+internal fun ClothPanel(teal: Boolean, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    Box(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).drawWithCache {
+            val width = size.width
+            val height = size.height
+            val shade = if (teal) Color(0xFF082E35) else Color(0xFF390D1D)
+            val cloth = if (teal) Color(0xFF145259) else Color(0xFF702338)
+            val light = if (teal) Color(0xFF1F6565) else Color(0xFF893444)
+            val velvet = Brush.horizontalGradient(
+                0f to shade, .09f to cloth, .16f to shade, .28f to cloth, .49f to light,
+                .72f to cloth, .84f to shade, .91f to cloth, 1f to shade,
+            )
+            val glaze = Brush.verticalGradient(
+                0f to Color.Black.copy(alpha = .24f),
+                .28f to Color.Transparent,
+                .64f to Color.Transparent,
+                1f to Color.Black.copy(alpha = .34f),
+            )
+            val foldWidth = width / (width / 28.dp.toPx()).roundToInt().coerceAtLeast(1)
+            val folds = Brush.horizontalGradient(
+                0f to Color.Black.copy(alpha = .10f),
+                .24f to Flax.copy(alpha = .045f),
+                .47f to Color.Transparent,
+                1f to Color.Black.copy(alpha = .10f),
+                endX = foldWidth,
+                tileMode = androidx.compose.ui.graphics.TileMode.Repeated,
+            )
+            val threads = Path().apply {
+                var y = 0f
+                while (y < height) {
+                    moveTo(0f, y)
+                    lineTo(width, y)
+                    y += 1.5.dp.toPx()
+                }
+            }
+            val borderH = 10.dp.toPx()
+            val border = hem(width, borderH, teal)
+            val gilt = Brush.horizontalGradient(listOf(Gold, Flax, Gold, Flax, Gold))
+            val columns = listOf(10.dp.toPx(), 31.dp.toPx()).flatMap { listOf(it, width - it) }
+            onDrawBehind {
+                drawRect(velvet)
+                drawRect(folds)
+                drawPath(threads, Flax.copy(alpha = .038f), style = Stroke(.5.dp.toPx()))
+                drawRect(glaze)
+                for (y in listOf(2.dp.toPx(), height - 15.dp.toPx(), height - 1.dp.toPx())) {
+                    drawLine(gilt, Offset(0f, y), Offset(width, y), .8.dp.toPx(), alpha = .8f)
+                }
+                translate(top = height - 12.dp.toPx()) {
+                    drawPath(border, gilt, alpha = .75f, style = Stroke(.94.dp.toPx()))
+                }
+                if (!teal) {
+                    columns.forEach { post(it) }
+                } else {
+                    for (x in columns) {
+                        drawLine(gilt, Offset(x, 0f), Offset(x, height), .65.dp.toPx(), alpha = .6f)
+                        val mid = Offset(x, (height - 12.dp.toPx()) / 2)
+                        for (angle in listOf(0f, 45f)) {
+                            rotate(angle, mid) {
+                                drawRect(Gold, mid - Offset(5.dp.toPx(), 5.dp.toPx()),
+                                    Size(10.dp.toPx(), 10.dp.toPx()), style = Stroke(.85.dp.toPx()))
+                            }
+                        }
+                    }
+                }
+            }
+        }.padding(start = 42.dp, end = 42.dp, top = 6.dp, bottom = 18.dp),
+    ) {
+        CompositionLocalProvider(LocalContentColor provides Flax) { content() }
+    }
+}
+
+private fun DrawScope.post(x: Float) {
+    val w = 8.dp.toPx()
+    val h = size.height
+    val left = x - w / 2
+    val bronze = Color(0xFF885019)
+    fun metal(palette: List<Color>) = Brush.horizontalGradient(palette, startX = left, endX = left + w)
+    val gold = metal(listOf(bronze, Gold, Color(0xFFFFE6A0), Color(0xFFC88B38), bronze))
+    val silver = metal(listOf(Color(0xFF78706B), Color(0xFFEAE2D1), Color(0xFF8C8784)))
+    drawRect(Color.Black.copy(alpha = .24f), Offset(left - w / 4, 0f), Size(w * 1.5f, h))
+    drawRect(gold, Offset(left, 0f), Size(w, h))
+    val band = h - 23.dp.toPx()
+    drawRect(bronze.copy(alpha = .6f), Offset(left + .2f * w, 6.dp.toPx()),
+        Size(w * .6f, band - 10.dp.toPx()), style = Stroke(.8.dp.toPx()))
+    for (y in listOf(2.dp.toPx(), band, h - 6.dp.toPx())) {
+        drawRect(bronze, Offset(left - w / 8, y), Size(w * 1.25f, 2.5.dp.toPx()))
+        drawRect(gold, Offset(left - w / 8, y), Size(w * 1.25f, 1.7.dp.toPx()))
+    }
+    drawRect(silver, Offset(left - w / 6, h - 4.dp.toPx()), Size(w * 1.33f, 4.dp.toPx()))
 }
 
 // Exodus 25:31-37: paired branches, almond blossoms, seven lamps.
 @Composable
 internal fun Lampstand(modifier: Modifier) {
-    Canvas(modifier.size(96.dp, 88.dp)) {
+    Canvas(modifier.size(76.dp, 70.dp)) {
         val u = size.minDimension / 88f
         fun at(x: Float, y: Float) = Offset(center.x + x * u, y * u)
         fun bar(a: Offset, b: Offset, width: Float) = drawLine(Gold, a, b, u * width, StrokeCap.Round)

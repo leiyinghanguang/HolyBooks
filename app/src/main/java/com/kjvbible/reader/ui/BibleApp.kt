@@ -49,7 +49,10 @@ private fun ScreenLocale(locale: Locale, content: @Composable () -> Unit) {
 @Composable
 fun BibleApp(vm: BibleViewModel = viewModel()) {
     val phoneLocale = pickerLocale(LocalConfiguration.current.locales[0])
-    KjvTheme(darkTheme = isSystemInDarkTheme()) {
+    KjvTheme(
+        darkTheme = isSystemInDarkTheme(),
+        teal = vm.screen != Screen.Picker && vm.activeEdition?.isQuran == true,
+    ) {
         val picker = remember(vm) { EditionPickerState() }
         EdgeNavigationHost(vm, allowForward = !picker.managing) { screen ->
             // Before an edition is chosen the picker follows the phone language.

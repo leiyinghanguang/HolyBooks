@@ -3,7 +3,9 @@ package com.kjvbible.reader.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Bookmark
@@ -90,6 +92,8 @@ fun HomeScreen(vm: BibleViewModel) {
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color.Transparent,
+                    titleContentColor = MaterialTheme.colorScheme.primary,
+                    actionIconContentColor = MaterialTheme.colorScheme.primary,
                 ),
             )
         },
@@ -104,7 +108,7 @@ fun HomeScreen(vm: BibleViewModel) {
                         vm.pauseSearch()
                         vm.tab = 0
                     },
-                    icon = { Icon(Icons.Filled.MenuBook, contentDescription = null) },
+                    icon = { Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_read)) },
                 )
                 NavigationBarItem(
@@ -246,7 +250,7 @@ private fun ReadTab(vm: BibleViewModel) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         item(key = "edition") {
-            EditionCard(edition) { vm.openPicker() }
+            EditionCard(edition, books.size) { vm.openPicker() }
         }
         vm.continueReading?.takeIf { it.editionId == edition.id }?.let { target ->
             item(key = "continue-reading") {
@@ -256,19 +260,27 @@ private fun ReadTab(vm: BibleViewModel) {
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-                        Text(
-                            text = stringResource(R.string.continue_reading),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.continue_reading_position,
-                                vm.reference(target.bookId, target.chapter, target.verse),
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.Bookmark, null, tint = MaterialTheme.colorScheme.tertiary)
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(
+                                text = stringResource(R.string.continue_reading),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.continue_reading_position,
+                                    vm.reference(target.bookId, target.chapter, target.verse),
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.tertiary)
                     }
                 }
             }
@@ -299,45 +311,52 @@ private fun ReadTab(vm: BibleViewModel) {
 }
 
 @Composable
-private fun EditionCard(edition: Edition, onClick: () -> Unit) {
-    val bible = !edition.isQuran
-    val scheme = MaterialTheme.colorScheme
-    val fabric = if (bible) listOf(Color(0xFF4A1826), Color(0xFF772D3C), Color(0xFF9B5A38))
-        else listOf(scheme.primaryContainer, scheme.surface)
+private fun EditionCard(edition: Edition, bookCount: Int, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = fabric.first(),
-            contentColor = if (bible) Color(0xFFFFF2D5) else scheme.onPrimaryContainer,
-        ),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+        shape = RoundedCornerShape(10.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
-        if (bible) SacredRule(Modifier.fillMaxWidth())
-        Column(
-            modifier = Modifier.fillMaxWidth().background(Brush.linearGradient(fabric))
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = edition.displayName,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (bible) Lampstand(Modifier.padding(start = 8.dp)) else Horizon(Modifier.padding(start = 12.dp))
+        ClothPanel(edition.isQuran) {
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    if (!edition.isQuran) {
+                        Lampstand(Modifier.size(58.dp))
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    Text(
+                        text = stringResource(
+                            if (edition.isQuran) R.string.surah_total else R.string.bible_book_total, bookCount,
+                        ),
+                        modifier = Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.titleLarge,
+                        textAlign = TextAlign.Center,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                EditionLanguageButton(onClick)
             }
-            EditionLanguageButton(onClick = onClick)
         }
     }
 }
 
 @Composable
 private fun SectionLabel(text: String) {
-    Row(Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    Row(Modifier.padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        GiltRule(Modifier.weight(1f).padding(end = 12.dp))
+        Text(
+            text, color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
+        )
         GiltRule(Modifier.weight(1f).padding(start = 12.dp))
     }
 }
@@ -372,7 +391,7 @@ private fun BookRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = bookName,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Serif, fontSize = 18.sp),
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -388,7 +407,7 @@ private fun BookRow(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.tertiary,
         )
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))

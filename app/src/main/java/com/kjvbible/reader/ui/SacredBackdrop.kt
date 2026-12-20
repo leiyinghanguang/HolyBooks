@@ -1,46 +1,51 @@
 package com.kjvbible.reader.ui
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import com.kjvbible.reader.R
 
-/** Quiet architectural framing inspired by the supplied sanctuary trim. */
+/** Light at the centre of the page, with the binding kept outside the text column. */
 @Composable
 internal fun SacredBackdrop(content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background.luminance() < .5f
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        Box(
-            modifier = Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF4A1826).copy(alpha = .16f), Color.Transparent, Color.Transparent),
-                ),
-            ),
-        )
-        Image(
-            painter = painterResource(R.drawable.sacred_gilded_line),
-            modifier = Modifier.fillMaxWidth().height(18.dp).alpha(.38f),
-            contentDescription = null,
-        )
-        Image(
-            painter = painterResource(R.drawable.sacred_gilded_line),
-            modifier = Modifier.fillMaxWidth().height(18.dp).align(androidx.compose.ui.Alignment.BottomCenter).alpha(.28f),
-            contentDescription = null,
-        )
-        Box(modifier = Modifier.fillMaxSize()) { content() }
-    }
+        Modifier.fillMaxSize().drawWithCache {
+            val edge = if (dark) Color.Black else Color(0xFFB8833E)
+            val glaze = Brush.horizontalGradient(
+                0f to edge.copy(alpha = if (dark) .22f else .13f),
+                .08f to edge.copy(alpha = .025f),
+                .5f to edge.copy(alpha = 0f),
+                .92f to edge.copy(alpha = .025f),
+                1f to edge.copy(alpha = if (dark) .22f else .13f),
+            )
+            val paper = Brush.verticalGradient(
+                0f to colors.surfaceContainer,
+                .18f to colors.background,
+                .64f to colors.background,
+                1f to colors.surfaceContainerLow,
+            )
+            val thread = Brush.verticalGradient(
+                0f to Color.Transparent,
+                .14f to colors.tertiary.copy(alpha = .32f),
+                .8f to colors.tertiary.copy(alpha = .2f),
+                1f to Color.Transparent,
+            )
+            onDrawBehind {
+                drawRect(paper)
+                drawRect(glaze)
+                for (x in listOf(5.dp.toPx(), size.width - 5.dp.toPx())) {
+                    drawLine(thread, Offset(x, 0f), Offset(x, size.height), .65f.dp.toPx())
+                }
+            }
+        },
+    ) { content() }
 }

@@ -228,7 +228,7 @@ class EditionLanguageTest {
     fun englishQuranUsesEnglishInterfaceAndNames() {
         selectEdition("quran_ds_en")
         compose.onAllNodesWithText("Read").assertCountEquals(1)
-        compose.onAllNodesWithText("Quran · DS V4 Pro English").assertCountEquals(2)
+        compose.onAllNodesWithText("Quran · DS V4 Pro English").assertCountEquals(1)
         compose.onAllNodesWithText("The Opening").assertCountEquals(1)
         compose.onNodeWithText("开端章").assertDoesNotExist()
         compose.onNodeWithText("القرآن الكريم").assertDoesNotExist()
@@ -245,7 +245,7 @@ class EditionLanguageTest {
     fun chineseQuranHasNoArabicChapterSubtitle() {
         selectEdition("quran_deepseek_zh")
         compose.onAllNodesWithText("阅读").assertCountEquals(1)
-        compose.onAllNodesWithText("古兰经 · DeepSeek Flash 2").assertCountEquals(2)
+        compose.onAllNodesWithText("古兰经 · DeepSeek Flash 2").assertCountEquals(1)
         compose.onNodeWithText("开端章").assertExists()
         compose.onAllNodesWithText("开端章").assertCountEquals(1)
         compose.onNodeWithTag("surahNumber-1", useUnmergedTree = true).assertExists()
@@ -307,7 +307,7 @@ class EditionLanguageTest {
         compose.onNodeWithText("اختيار النسخة").assertExists()
         compose.onNodeWithText("King James Version").performClick()
         compose.onAllNodesWithText("Read").assertCountEquals(1)
-        compose.onAllNodesWithText("King James Version").assertCountEquals(2)
+        compose.onAllNodesWithText("King James Version").assertCountEquals(1)
         compose.onNodeWithTag("bookList").performScrollToNode(hasText("Genesis"))
         compose.onNodeWithText("Genesis").assertExists()
         compose.onNodeWithText("قراءة").assertDoesNotExist()
@@ -468,8 +468,12 @@ class EditionLanguageTest {
     @Test
     fun longEditionNameAppearsCompleteInTheReadingTopBar() {
         selectEdition("asv")
-        compose.onAllNodesWithText("American Standard Version").assertCountEquals(2)
+        compose.onAllNodesWithText("American Standard Version").assertCountEquals(1)
+        compose.onNodeWithText("Bible · 66 books").assertExists()
         compose.onAllNodesWithText("Read").assertCountEquals(1)
+        compose.onNodeWithTag("bookList").performScrollToIndex(20)
+        compose.onNodeWithText("Bible · 66 books").assertDoesNotExist()
+        compose.onNodeWithText("American Standard Version").assertExists()
     }
 
     @Test

@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -29,8 +30,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -38,6 +41,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -55,6 +59,7 @@ import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -78,15 +83,22 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -94,7 +106,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.kjvbible.reader.R
 import com.kjvbible.reader.data.ChapterRef
-import com.kjvbible.reader.data.Edition
 import com.kjvbible.reader.data.QuranVoice
 import com.kjvbible.reader.data.Verse
 import com.kjvbible.reader.tts.SpeechError
@@ -109,6 +120,7 @@ import kotlin.math.abs
 @Composable
 private fun ReaderTopBar(
     title: String,
+    bible: Boolean,
     chromeVisible: Boolean,
     rightToLeft: Boolean,
     speechActive: Boolean,
@@ -120,7 +132,7 @@ private fun ReaderTopBar(
     onToggleFollow: () -> Unit,
 ) {
     val barHeight by animateDpAsState(
-        targetValue = if (chromeVisible) 64.dp else 44.dp,
+        targetValue = if (chromeVisible) 56.dp else 40.dp,
         animationSpec = tween(220),
         label = "readerTopBarHeight",
     )
@@ -130,19 +142,20 @@ private fun ReaderTopBar(
         label = "readerTopBarIcons",
     )
     val titleSize by animateFloatAsState(
-        targetValue = if (chromeVisible) 18f else 15f,
+        targetValue = when {
+            !chromeVisible -> 16f
+            speechActive -> 18f
+            else -> 20f
+        },
         animationSpec = tween(220),
         label = "readerTopBarTitle",
     )
-    Surface(
-        color = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-    ) {
+    Column {
         Row(
             modifier = Modifier
                 .statusBarsPadding()
                 .fillMaxWidth()
-                .height(barHeight)
+                .heightIn(min = barHeight)
                 .testTag("readerTopBar"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -151,19 +164,26 @@ private fun ReaderTopBar(
                 enter = expandHorizontally() + fadeIn(),
                 exit = shrinkHorizontally() + fadeOut(),
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.width(iconSize).height(iconSize)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                Row {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                    IconButton(onClick = onSearch) {
+                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_this_chapter))
+                    }
                 }
             }
             Text(
                 text = title,
                 modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium.copy(
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleLarge.copy(
                     fontSize = titleSize.sp,
+                    lineHeight = (titleSize * 1.2f).sp,
                     textDirection = if (rightToLeft) TextDirection.Rtl else TextDirection.Content,
                 ),
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             AnimatedVisibility(
@@ -172,14 +192,11 @@ private fun ReaderTopBar(
                 exit = shrinkHorizontally() + fadeOut(),
             ) {
                 Row {
-                    IconButton(onClick = onSearch) {
-                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_this_chapter))
-                    }
                     IconButton(onClick = onDecreaseFont) {
-                        Text("A-", style = MaterialTheme.typography.labelLarge)
+                        Text("A-", fontFamily = FontFamily.Serif, fontSize = 15.sp)
                     }
                     IconButton(onClick = onIncreaseFont) {
-                        Text("A+", style = MaterialTheme.typography.labelLarge)
+                        Text("A+", fontFamily = FontFamily.Serif, fontSize = 18.sp)
                     }
                 }
             }
@@ -187,15 +204,26 @@ private fun ReaderTopBar(
                 IconToggleButton(
                     checked = followEnabled,
                     onCheckedChange = { onToggleFollow() },
-                    modifier = Modifier.width(iconSize).height(iconSize).testTag("followSpeech"),
+                    modifier = Modifier.size(iconSize).testTag("followSpeech"),
                 ) {
                     Icon(
                         Icons.Filled.Subtitles,
                         contentDescription = stringResource(R.string.follow_speech),
+                        modifier = Modifier
+                            .background(
+                                if (followEnabled) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                                CircleShape,
+                            )
+                            .padding(7.dp),
                         tint = if (followEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
+        }
+        if (bible) {
+            WovenEdge(Modifier.fillMaxWidth())
+        } else {
+            GiltRule(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
         }
     }
 }
@@ -405,6 +433,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                 }.orEmpty()
                 ReaderTopBar(
                     title = title,
+                    bible = edition?.isQuran == false,
                     chromeVisible = chromeVisible,
                     rightToLeft = edition?.primaryVersionId == 6,
                     speechActive = speech.playing || speech.paused || speech.loading,
@@ -454,7 +483,10 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                 }
             },
         ) { padding ->
-            Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 revisionEntry?.let { saved ->
                     if (saved.verse == target.focusVerse || target.focusVerse == null) {
                         Surface(
@@ -470,7 +502,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                         }
                     }
                 }
-                Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                Box(modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().weight(1f)) {
                     if (ui == null) {
                         CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                     } else if (ui.edition.isQuran && ui.edition.primaryVersionId == 6) {
@@ -486,7 +518,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                     onPrevious = { ui.prev?.let { vm.replaceChapter(it.bookId, it.chapter, NavigationMotion.BACK) } },
                                     onNext = { ui.next?.let { vm.replaceChapter(it.bookId, it.chapter) } },
                                 ),
-                            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp),
+                            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 24.dp),
                         ) {
                             ui.bismillah?.let { text ->
                                 item(key = "bismillah") { Bismillah(text, vm.fontSize, vm.readingFont.family) }
@@ -519,7 +551,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                     onPrevious = { ui.prev?.let { vm.replaceChapter(it.bookId, it.chapter, NavigationMotion.BACK) } },
                                     onNext = { ui.next?.let { vm.replaceChapter(it.bookId, it.chapter) } },
                                 ),
-                            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+                            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 24.dp),
                         ) {
                             items(ui.primary, key = { it.verse }) { verse ->
                                 VerseRow(
@@ -831,6 +863,43 @@ private fun Bismillah(text: String, fontSize: Int, fontFamily: FontFamily) {
     }
 }
 
+/** Keep a fixed gutter so following playback never reflows the text. */
+@Composable
+private fun Modifier.verseHighlight(speaking: Boolean, selected: Boolean): Modifier {
+    if (!speaking && !selected) return this
+    val colors = MaterialTheme.colorScheme
+    val paper = if (speaking) colors.tertiaryContainer else colors.primaryContainer
+    val mark = if (speaking) colors.tertiary else colors.primary
+    return background(paper, RoundedCornerShape(8.dp)).drawBehind {
+        val inset = 2.dp.toPx()
+        val x = if (layoutDirection == LayoutDirection.Rtl) size.width - inset else inset
+        val y = minOf(8.dp.toPx(), size.height / 4)
+        drawLine(mark, Offset(x, y), Offset(x, size.height - y), 3.dp.toPx(), StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun numberGutter(fontSize: Int): Dp = with(LocalDensity.current) {
+    // Leave room for three digits even at a large system font scale.
+    maxOf(verseNumberColumnWidth(fontSize).dp, (verseNumberFontSize(fontSize) * 2f).sp.toDp() + 5.dp)
+}
+
+@Composable
+private fun VerseNumber(number: Int, fontSize: Int, modifier: Modifier) {
+    val size = verseNumberFontSize(fontSize)
+    Text(
+        text = number.toString(),
+        modifier = modifier,
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontFamily = FontFamily.Serif,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = size.sp,
+            lineHeight = (size * 1.25f).sp,
+        ),
+        color = MaterialTheme.colorScheme.primary,
+    )
+}
+
 @Composable
 private fun QuranAyahRow(
     verse: Verse,
@@ -841,30 +910,19 @@ private fun QuranAyahRow(
     isSpeaking: Boolean,
     onClick: () -> Unit,
 ) {
-    val numberWidth = verseNumberColumnWidth(fontSize).dp
+    val numberWidth = numberGutter(fontSize)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                when {
-                    isSpeaking -> MaterialTheme.colorScheme.tertiaryContainer
-                    isSelected -> MaterialTheme.colorScheme.primaryContainer
-                    else -> Color.Transparent
-                },
-                RoundedCornerShape(10.dp),
-            )
+            .verseHighlight(isSpeaking, isSelected)
             .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 10.dp),
+            .padding(horizontal = 9.dp, vertical = 10.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Text(
-                text = verse.verse.toString(),
+            VerseNumber(
+                number = verse.verse,
+                fontSize = fontSize,
                 modifier = Modifier.width(numberWidth).padding(top = (fontSize * 0.45f).dp),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = verseNumberFontSize(fontSize).sp,
-                    lineHeight = (verseNumberFontSize(fontSize) * 1.2f).sp,
-                ),
-                color = MaterialTheme.colorScheme.primary,
             )
             Text(
                 text = verse.text,
@@ -904,29 +962,18 @@ private fun VerseRow(
     isSpeaking: Boolean,
     onClick: () -> Unit,
 ) {
-    val numberWidth = verseNumberColumnWidth(fontSize).dp
+    val numberWidth = numberGutter(fontSize)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                when {
-                    isSpeaking -> MaterialTheme.colorScheme.tertiaryContainer
-                    isSelected -> MaterialTheme.colorScheme.primaryContainer
-                    else -> Color.Transparent
-                },
-                RoundedCornerShape(8.dp),
-            )
+            .verseHighlight(isSpeaking, isSelected)
             .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = if (verse.paragraphStart) 10.dp else 3.dp),
+            .padding(horizontal = 9.dp, vertical = if (verse.paragraphStart) 10.dp else 4.dp),
     ) {
-        Text(
-            text = verse.verse.toString(),
+        VerseNumber(
+            number = verse.verse,
+            fontSize = fontSize,
             modifier = Modifier.width(numberWidth).padding(top = (fontSize * 0.22f).dp),
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = verseNumberFontSize(fontSize).sp,
-                lineHeight = (verseNumberFontSize(fontSize) * 1.2f).sp,
-            ),
-            color = MaterialTheme.colorScheme.primary,
         )
         Text(
             text = verse.text,
@@ -1039,7 +1086,12 @@ private fun ReaderBottomBar(
     onNext: () -> Unit,
     onChooseAudio: (() -> Unit)?,
 ) {
-    Column {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.fillMaxWidth().background(colors.surface).navigationBarsPadding(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        HorizontalDivider(color = colors.tertiary.copy(alpha = .42f))
         val readingStatus = readingVerse?.let {
             stringResource(R.string.now_reading, readingChapter ?: 1, it)
         }
@@ -1050,64 +1102,72 @@ private fun ReaderBottomBar(
         if (status != null) {
             Text(
                 text = status,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 7.dp),
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.primary,
             )
         }
-        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        Row(
+            modifier = Modifier.widthIn(max = 660.dp).fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onPrev, enabled = prev != null, modifier = Modifier.weight(1f)) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
+                Text(
+                    text = prev?.label ?: stringResource(R.string.previous_chapter),
+                    modifier = Modifier.weight(1f, fill = false),
+                    maxLines = 2,
+                    textAlign = TextAlign.Center,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Surface(
+                shape = CircleShape,
+                color = colors.surfaceContainerLow,
+                border = BorderStroke(1.dp, colors.tertiary.copy(alpha = .45f)),
             ) {
-                TextButton(onClick = onPrev, enabled = prev != null, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
-                    Text(
-                        text = prev?.label ?: stringResource(R.string.previous_chapter),
-                        modifier = Modifier.widthIn(max = 140.dp),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (speechLoading) {
-                    CircularProgressIndicator(modifier = Modifier.width(24.dp).height(24.dp))
-                } else {
-                    androidx.compose.material3.FilledIconButton(onClick = onListen, enabled = speechReady) {
-                        Icon(
-                            when {
-                                chapterMode && speechPlaying -> Icons.Filled.Pause
-                                chapterMode -> Icons.Filled.PlayArrow
-                                else -> Icons.AutoMirrored.Filled.VolumeUp
-                            },
-                            contentDescription = stringResource(when {
-                                chapterMode && speechPlaying -> R.string.pause_speech
-                                chapterMode -> R.string.resume_speech
-                                else -> R.string.listen_chapter
-                            }),
-                        )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (speechLoading) {
+                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                        }
+                    } else {
+                        FilledIconButton(onClick = onListen, enabled = speechReady) {
+                            Icon(
+                                when {
+                                    chapterMode && speechPlaying -> Icons.Filled.Pause
+                                    chapterMode -> Icons.Filled.PlayArrow
+                                    else -> Icons.AutoMirrored.Filled.VolumeUp
+                                },
+                                contentDescription = stringResource(when {
+                                    chapterMode && speechPlaying -> R.string.pause_speech
+                                    chapterMode -> R.string.resume_speech
+                                    else -> R.string.listen_chapter
+                                }),
+                            )
+                        }
+                    }
+                    if (onChooseAudio != null) {
+                        IconButton(onClick = onChooseAudio) {
+                            Icon(
+                                Icons.Filled.ArrowDropDown,
+                                contentDescription = stringResource(R.string.choose_audio),
+                                tint = colors.primary,
+                            )
+                        }
                     }
                 }
-                if (onChooseAudio != null) {
-                    IconButton(onClick = onChooseAudio) {
-                        Icon(
-                            Icons.Filled.ArrowDropDown,
-                            contentDescription = stringResource(R.string.choose_audio),
-                        )
-                    }
-                }
-                TextButton(onClick = onNext, enabled = next != null, modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = next?.label ?: stringResource(R.string.next_chapter),
-                        modifier = Modifier.widthIn(max = 140.dp),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-                }
+            }
+            TextButton(onClick = onNext, enabled = next != null, modifier = Modifier.weight(1f)) {
+                Text(
+                    text = next?.label ?: stringResource(R.string.next_chapter),
+                    modifier = Modifier.weight(1f, fill = false),
+                    maxLines = 2,
+                    textAlign = TextAlign.Center,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
             }
         }
     }

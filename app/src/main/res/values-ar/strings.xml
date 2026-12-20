@@ -4,6 +4,8 @@
     <string name="tab_read">قراءة</string>
     <string name="tab_search">بحث</string>
     <string name="tab_bookmarks">العلامات</string>
+    <string name="bible_book_total">الكتاب المقدس · %1$d سفرًا</string>
+    <string name="surah_total">%1$d سورة</string>
     <string name="bible_section">الكتاب المقدس</string>
     <string name="quran_section">القرآن الكريم</string>
     <string name="bible_story_gallery">صور قصص الكتاب المقدس</string>
