@@ -4,9 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -20,14 +20,12 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kjvbible.reader.R
-import kotlin.math.roundToInt
 
 /** Zechariah 4:2–3. One lampstand, seven lights and an olive tree on either side. */
 @Composable
@@ -52,205 +50,137 @@ private val goldLeaf = Brush.verticalGradient(
 
 private fun contour(data: String) = PathParser().parsePathString(data).toPath()
 
-// A fine gold trunk runs from each lower corner to the crown on the cloth.
-// Draw behind the scrolling rows so neither the text nor the touch targets move.
-@Composable
-internal fun OliveMargins(width: Dp, modifier: Modifier) {
-    val ink = MaterialTheme.colorScheme.tertiary
-    val paper = MaterialTheme.colorScheme.surface
-    Canvas(modifier.testTag("oliveMargins")) {
-        val unit = width.toPx() / 24f
-        val height = size.height / unit
-        val segments = ((height - 40f) / 120f).roundToInt().coerceAtLeast(1)
-        val step = (height - 40f) / segments
-        if (step <= 0f) return@Canvas
-        fun DrawScope.margin() {
-            scale(unit, unit, Offset.Zero) {
-                drawPath(tip, ink, alpha = .76f)
-                for (i in 0 until segments) {
-                    translate(top = 20f + i * step) {
-                        scale(if (i % 2 == 0) 1f else -1f, step / 120f, Offset(12f, 0f)) {
-                            drawPath(stem, ink, alpha = .8f)
-                            drawPath(grain, paper, alpha = .68f, style = Stroke(.85f))
-                            drawPath(filaments, ink, alpha = .68f, style = Stroke(.85f))
-                            drawPath(buds, ink, alpha = .8f)
-                            drawOval(ink, Offset(5.2f, 36f), Size(3.4f, 4.6f), alpha = .82f)
-                            drawOval(ink, Offset(15.4f, 86f), Size(3.4f, 4.6f), alpha = .82f)
-                        }
+// A narrow slice of each tree is printed in the margin of the scrolling items.
+// Use each row's real height (including wrapped text) instead of a scroll estimate.
+internal fun Modifier.oliveTips(ink: Color, row: Int = 0, column: Int = 0, columns: Int = 1): Modifier {
+    if (row >= 5 || row == 2) return this
+    return drawBehind {
+        val unit = 1.dp.toPx()
+        val left = if (layoutDirection == LayoutDirection.Ltr) column else columns - 1 - column
+        fun DrawScope.sprays() {
+            clipRect(right = 10f * unit) {
+                scale(unit, size.height / 54f, Offset.Zero) {
+                    translate(top = -54f * row) {
+                        drawPath(edgeTwigs, ink, alpha = .40f, style = Stroke(1.15f, cap = StrokeCap.Round))
+                        drawPath(edgeLeaves, ink, alpha = .48f)
                     }
                 }
-                translate(top = height - 20f) { drawPath(roots, ink, alpha = .8f) }
             }
         }
-        margin()
-        scale(-1f, 1f) { margin() }
+        if (left == 0) sprays()
+        if (left == columns - 1) scale(-1f, 1f) { sprays() }
     }
 }
 
-private val roots = contour(
-    "M9.5 0 C10 9 8 14 1 16 Q8 16 10 14 L7 18 Q12 17 13 13 Q16 16 23 16 " +
-        "Q15 12 15 9 L20 12 Q14 7 14.5 0Z M1 18.5H23V19.4H1Z",
+// The trunk and roots lie beyond the paper. Only two tapering sprays reach inside.
+private val edgeTwigs = contour(
+    "M-7 103 Q5 81 3 49 Q1 35 5 23 M2 79 Q1 66 8 58 M3 52 L-4 38 " +
+        "M-8 254 Q3 235 2 212 Q1 194 6 180 M2 225 Q6 217 7 205 M2 208 L-5 192",
 )
-private val tip = contour(
-    "M9.5 20 Q10 12 5 8 Q10 10 12 15 Q15 10 19 10 Q14 13 14.5 20Z M12 13 Q8 7 12 2 Q16 7 12 13Z",
-)
-private val stem = contour(
-    "M9.5 0 C10 22 14 36 9 55 C5 72 10 84 11 98 Q12 107 9.5 120 H14.5 " +
-        "Q17 106 15 96 C12 79 10 72 14 55 C19 36 14 21 14.5 0Z",
-)
-private val grain = contour("M12 0 C12 22 17 36 11.5 55 C7 72 10 76 12 86 M13 96 Q15 107 12 120")
-private val filaments = contour(
-    "M12 54 Q3 41 7 21 M8 38 L3 29 M11 48 Q12 38 8 31 M11 62 Q21 51 19 37 " +
-        "M12 100 Q22 85 17 68 M16 84 L20 76 M13 107 Q3 100 5 83",
-)
-private val buds = contour(
-    "M7 26 Q3 19 9 10 Q10 19 7 26 M6 37 Q1 34 2 23 Q6 27 6 37 M9 33 Q6 26 10 23 Q13 29 9 33 " +
-        "M19 43 Q16 35 20 27 Q23 35 19 43 M16 56 Q16 48 22 44 Q22 50 16 56 " +
-        "M17 73 Q12 68 18 59 Q20 65 17 73 M18 83 Q17 73 22 70 Q23 78 18 83 " +
-        "M6 88 Q1 80 6 72 Q9 80 6 88 M7 98 Q5 91 9 86 Q12 93 7 98 M9 104 Q2 102 2 92 Q7 97 9 104",
+private val edgeLeaves = contour(
+    "M4 28 Q1 16 9 9 Q10 18 4 28 M2 39 Q3 27 9 26 Q9 34 2 39 " +
+        "M2 46 Q-5 40 -3 30 Q2 35 2 46 M4 67 Q3 55 10 49 Q10 60 4 67 " +
+        "M2 82 Q4 70 9 69 Q10 77 2 82 M0 91 Q3 84 9 84 Q7 92 0 91 " +
+        "M4 187 Q3 175 9 169 Q10 180 4 187 M2 200 Q4 189 10 187 Q9 197 2 200 " +
+        "M1 206 Q-5 199 -2 190 Q2 196 1 206 M6 212 Q4 202 10 197 Q10 207 6 212 " +
+        "M2 226 Q3 215 10 214 Q9 222 2 226 M0 235 Q2 227 8 226 Q6 234 0 235",
 )
 
-// The tree widens only above the title. Keep the lower boughs inside the
-// reserved margins even when accessibility settings make the panel taller.
-internal fun DrawScope.drawOliveCanopies(border: Float, inset: Float) {
-    val width = minOf(inset * 2.05f, size.width * .31f)
-    val xScale = width / 110f
-    val yScale = minOf(size.height / 214f, 1.dp.toPx())
-    val height = size.height / yScale
+// Only the inner boughs of two much larger trees enter the cloth. Their reach
+// is bounded by the available width and the space above the title.
+internal fun DrawScope.drawOliveCanopies(inset: Float, height: Float) {
+    val width = minOf(inset * 1.38f, size.width * .195f)
+    val rise = minOf(height, 208.dp.toPx())
     fun DrawScope.crown() {
-        translate(left = border / 2f - 12f * xScale) {
-            scale(xScale, yScale, Offset.Zero) { drawCrown(height) }
+        clipRect(right = width, bottom = height) {
+            scale(width / 86f, rise / 204f, Offset.Zero) {
+                translate(left = -11f) { drawCrown() }
+            }
         }
     }
     crown()
     scale(-1f, 1f) { crown() }
 }
 
-private val wood = Brush.verticalGradient(
-    listOf(ivory, amber, Color(0xFFD29A47), ivory, amber), startY = 16f, endY = 214f,
-)
-private val trunk = contour(
-    "M9 214 C10 187 18 177 13 153 Q14 143 20 131 C32 107 14 103 16 77 " +
-        "Q18 93 26 101 C29 73 50 69 50 42 C55 66 33 80 32 103 " +
-        "C34 127 20 133 21 157 C24 177 14 189 15 214Z",
-)
 private val boughs = contour(
-    "M18 162 C23 137 42 142 42 106 Q45 131 30 143 Q19 155 21 176Z " +
-        "M26 132 Q29 103 54 92 Q86 77 83 53 Q87 79 56 95 Q32 108 29 127Z " +
-        "M32 88 C37 66 18 65 28 32 Q24 51 33 61 Q38 70 35 82Z " +
-        "M43 67 C57 44 81 47 90 22 Q88 38 68 46 Q54 52 43 73Z",
-)
-private val bark = contour(
-    "M12 214 C11 189 25 181 17 155 Q16 150 23 137 Q32 123 29 105 Q26 91 43 70 " +
-        "M17 163 Q20 177 14 190 M23 137 Q16 154 16 164",
+    "M-22 134 C-13 100 3 98 11 72 Q17 49 44 36 Q60 28 68 14 " +
+        "Q63 30 45 39 C24 52 19 57 15 76 Q7 101 -6 120Z " +
+        "M-12 91 C-3 74 26 83 48 62 C36 80 14 80 5 86 Q-4 90 -10 102Z " +
+        "M-12 206 Q-9 160 12 142 Q25 131 27 114 Q28 133 14 145 Q-1 161 -3 198Z",
 )
 private val twigs = contour(
-    "M16 171 Q6 156 9 137 M25 124 Q9 113 10 98 M30 141 Q30 128 36 121 " +
-        "M42 118 Q41 110 47 104 M17 87 Q17 67 9 58 M24 101 Q23 89 26 82 " +
-        "M49 100 Q66 92 73 95 M61 89 Q62 69 77 61 M69 82 Q85 77 95 66 " +
-        "M46 100 Q45 82 58 73 M36 66 Q31 52 36 43 M30 59 Q14 47 16 36 " +
-        "M50 50 Q45 38 57 25 M50 50 Q64 39 74 25 M47 62 Q60 58 71 54 " +
-        "M80 38 Q93 34 99 25 M27 46 Q24 34 33 24 M70 45 Q85 43 92 48",
+    "M10 79 Q15 59 2 35 M10 51 L13 26 M21 54 Q19 40 33 23 M39 42 Q47 32 47 18 " +
+        "M54 31 Q67 29 73 23 M33 46 Q51 47 63 38 M11 80 Q36 63 38 51 " +
+        "M37 70 Q52 59 64 58 M4 86 Q22 78 45 88 Q58 92 66 84 M1 88 Q20 88 30 105 " +
+        "M-10 125 Q4 102 20 101 M-9 187 Q-3 159 7 129 M7 148 Q8 138 18 128 " +
+        "M-6 173 Q8 154 26 153 M-8 194 Q-3 179 12 174 " +
+        "M26 27 L22 34 M47 24 L53 29 M35 46 L39 53 M52 62 Q57 68 55 75 " +
+        "M35 70 L30 76 M11 105 L21 114 M13 145 L19 149",
 )
-private val leaf = contour("M0 0 C-4 -5 -4 -12 1 -18 Q6 -7 0 0Z")
-private val leafHighlight = contour("M0 0 C-4 -5 -4 -12 1 -18 Q-1 -11 0 0Z")
+private val leaf = contour("M0 0 C-6 -7 -5 -15 1 -21 Q7 -10 0 0Z")
+private val leafHighlight = contour("M0 0 C-6 -7 -5 -15 1 -21 Q-2 -11 0 0Z")
 
-private fun DrawScope.drawCrown(height: Float) {
-    // Scale just the bare wood below the last branch for multiline buttons or titles.
-    fun DrawScope.drawWood() {
-        drawPath(trunk, wood)
-        drawPath(bark, Color(0xFF904321), style = Stroke(1.15f))
-    }
-    clipRect(right = 110f, bottom = 170f) { drawWood() }
-    clipRect(top = 170f, right = 110f, bottom = height) {
-        scale(1f, (height - 170f) / 44f, Offset(12f, 170f)) { drawWood() }
-    }
-    drawPath(boughs, wood)
-    drawPath(twigs, wood, style = Stroke(1.45f, cap = StrokeCap.Round))
-
+private fun DrawScope.drawCrown() {
+    drawPath(boughs, branchGold)
+    drawPath(twigs, branchGold, style = Stroke(1.45f, cap = StrokeCap.Round))
     fun sprig(x: Int, y: Int, angle: Int, length: Float = 1f) {
         translate(x.toFloat(), y.toFloat()) {
             rotate(angle.toFloat(), Offset.Zero) {
                 scale(length, length, Offset.Zero) {
-                    drawPath(leaf, Color(0xFFD0A148))
-                    drawPath(leafHighlight, Color(0xFFFFE7A3))
+                    drawPath(leaf, Color(0xFFB98942))
+                    drawPath(leafHighlight, Color(0xFFEEC780))
                 }
             }
         }
     }
-    sprig(10, 154, -23, .82f)
-    sprig(9, 139, 6, .92f)
-    sprig(11, 148, 26, .73f)
-    sprig(21, 157, 60)
-    sprig(30, 142, 69, .82f)
-    sprig(31, 133, 3, .76f)
-    sprig(40, 125, 44, .8f)
-    sprig(43, 113, 18, .83f)
-    sprig(16, 115, -12)
-    sprig(12, 109, -31, .85f)
-    sprig(10, 99, -8, .87f)
-    sprig(17, 88, -15)
-    sprig(15, 75, -47, .8f)
-    sprig(10, 60, -12, .77f)
-    sprig(24, 92, -9)
-    sprig(26, 84, -36, .88f)
-    sprig(32, 68, -48)
-    sprig(30, 60, -70, .8f)
-    sprig(19, 45, -46)
-    sprig(16, 37, -13)
-    sprig(27, 40, -23)
-    sprig(33, 25, 12)
-    sprig(36, 48, -6, .9f)
-    sprig(37, 56, 23, .86f)
-    sprig(43, 70, 7, .8f)
-    sprig(49, 40, -20, .8f)
-    sprig(56, 26, 9)
-    sprig(59, 40, 5, .81f)
-    sprig(73, 26, 16, 1.04f)
-    sprig(76, 40, -7, .8f)
-    sprig(88, 30, 13)
-    sprig(97, 28, 41, .92f)
-    sprig(87, 36, 83, .94f)
-    sprig(91, 47, 81, .85f)
-    sprig(66, 47, 75, .9f)
-    sprig(53, 61, 33)
-    sprig(68, 56, 68)
-    sprig(52, 62, 86, .77f)
-    sprig(40, 89, 18)
-    sprig(51, 81, 47, .89f)
-    sprig(45, 91, 65, .88f)
-    sprig(61, 86, 17, .88f)
-    sprig(75, 64, 29, .79f)
-    sprig(71, 78, 17, .73f)
-    sprig(83, 66, 9, .87f)
-    sprig(93, 68, 38)
-    sprig(86, 75, 73, .96f)
-    sprig(77, 79, 96)
-    sprig(65, 87, 87)
-    sprig(72, 95, 88, .96f)
-    sprig(58, 95, 109)
+    sprig(13, 29, 8)
+    sprig(12, 49, 11, .77f)
+    sprig(27, 31, 21)
+    sprig(32, 44, 29, .86f)
+    sprig(46, 23, 7, .82f)
+    sprig(60, 26, 25, 1.06f)
+    sprig(66, 27, 63, .95f)
+    sprig(59, 40, 67)
+    sprig(45, 44, 80, .84f)
+    sprig(25, 57, 58, .91f)
+    sprig(24, 70, 35, .9f)
+    sprig(34, 71, 68, .85f)
+    sprig(46, 64, 36, .78f)
+    sprig(60, 59, 57)
+    sprig(32, 84, 71)
+    sprig(65, 85, 53, .94f)
+    sprig(55, 89, 92)
+    sprig(44, 88, 114, .88f)
+    sprig(21, 93, 81)
+    sprig(25, 99, 124)
+    sprig(15, 100, 52, .8f)
+    sprig(13, 134, 22, .8f)
+    sprig(23, 131, 13, .88f)
+    sprig(12, 143, 66)
+    sprig(20, 154, 63)
+    sprig(10, 158, 101, .87f)
+    sprig(6, 176, 64, .82f)
     fun olive(x: Int, y: Int, tilt: Float) {
         translate(x.toFloat(), y.toFloat()) {
             rotate(tilt, Offset.Zero) {
-                drawOval(amber, Offset(-3.3f, -4.5f), Size(6.6f, 9f))
-                drawOval(Color(0xFF99601B), Offset(-2.25f, -3.5f), Size(4.5f, 6.8f))
-                drawOval(ivory, Offset(-1.9f, -3.4f), Size(2.6f, 4.2f))
+                drawOval(amber, Offset(-3.6f, -5f), Size(7.2f, 10f))
+                drawOval(Color(0xFF946022), Offset(-2.6f, -4f), Size(5.2f, 7.9f))
+                drawOval(ivory, Offset(-2.1f, -3.6f), Size(2.8f, 4.6f))
             }
         }
     }
-    olive(33, 150, 30f)
-    olive(18, 124, -21f)
-    olive(37, 119, 10f)
-    olive(21, 68, -34f)
-    olive(38, 34, 19f)
-    olive(45, 48, -8f)
-    olive(66, 34, 30f)
-    olive(87, 43, 29f)
-    olive(64, 69, 15f)
-    olive(53, 87, 42f)
-    olive(89, 87, 28f)
-    olive(56, 104, 12f)
+    olive(22, 34, 17f)
+    olive(53, 29, 22f)
+    olive(39, 53, 28f)
+    olive(55, 75, 26f)
+    olive(30, 76, 35f)
+    olive(21, 114, 16f)
+    olive(19, 149, 24f)
 }
+
+private val branchGold = Brush.verticalGradient(
+    listOf(Color(0xFFD8AC67), Color(0xFFE8BE78), Color(0xFFBD8848)), startY = 20f, endY = 190f,
+)
 
 private val flame = contour("M0 -2 C-6 -5 -1 -9 0 -14 C1 -9 6 -6 0 -2Z")
 private val cup = contour("M-5 0 H5 Q4 5 0 6 Q-4 5 -5 0Z")

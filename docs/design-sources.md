@@ -21,3 +21,7 @@ The Bible index emblem draws on the vision in Zechariah 4:2–3 and 11–14. One
 ## Android 0.7.22
 
 Two olive trees frame the entire Bible index. The trunks rise from the lower corners of the paper. The crowns spread across the burgundy cloth on either side of the seven lights. The narrow margins stay in place when the list scrolls, while the lampstand and crowns move with the title.
+
+## Android 0.7.23
+
+The trees extend beyond both sides of the Bible index. Only the inner branches appear on the burgundy cloth. A few leaf tips reach into the first 10 dp of each outer margin near the start of each testament. They scroll with the headings and book rows, leaving the rest of the list clear. The book rows have their original 12 dp phone margins and 18 dp tablet margins.

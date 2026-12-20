@@ -494,28 +494,34 @@ class EditionLanguageTest {
 
     @Test
     @Config(qualifiers = "en-w320dp-h640dp-320dpi")
-    fun oliveTreesFrameTheWholeBibleListWhileTheLampstandScrollsWithTheTitle() {
+    fun oliveTreesScrollWithTheBibleBooksAndLeaveTheListClear() {
         val description = "A golden lampstand with seven lamps between two olive trees"
         selectEdition("kjv")
         val emblem = compose.onNodeWithContentDescription(description, useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
         val list = compose.onNodeWithTag("bookList").getUnclippedBoundsInRoot()
-        val frame = compose.onNodeWithTag("oliveMargins").getUnclippedBoundsInRoot()
-        val number = compose.onNodeWithTag("bookNumber-1", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertEquals(list, frame)
-        assertTrue(frame.bottom - frame.top > (emblem.bottom - emblem.top) * 3f)
-        assertTrue(number.left.value >= frame.left.value + 18f)
+        val tips = compose.onNodeWithTag("oliveTips")
+        val firstBook = compose.onNodeWithTag("bookNumber-1", useUnmergedTree = true)
+        val initialTips = tips.getUnclippedBoundsInRoot()
+        val initialBook = firstBook.getUnclippedBoundsInRoot()
+        assertEquals(12f, (initialBook.left - list.left).value, .5f)
         assertTrue(emblem.left > list.left && emblem.right < list.right)
         assertEquals((list.left + list.right).value, (emblem.left + emblem.right).value, 1f)
         compose.onNodeWithText("Bible · 66 books").assertExists()
+        compose.onNodeWithTag("bookList").performScrollToIndex(1)
+        val shift = initialTips.top - tips.getUnclippedBoundsInRoot().top
+        assertTrue(shift.value > 0f)
+        assertEquals(shift.value, (initialBook.top - firstBook.getUnclippedBoundsInRoot().top).value, .5f)
         compose.onNodeWithTag("bookList").performScrollToIndex(20)
         compose.onNodeWithContentDescription(description, useUnmergedTree = true).assertDoesNotExist()
-        assertEquals(frame, compose.onNodeWithTag("oliveMargins").getUnclippedBoundsInRoot())
+        tips.assertDoesNotExist()
+        compose.onNodeWithTag("bookList").performScrollToIndex(0)
+        assertEquals(initialTips, tips.getUnclippedBoundsInRoot())
         compose.runOnIdle { vm.openPicker() }
         selectEdition("quran_ds_en")
         compose.onNodeWithText("The Opening").assertExists()
         compose.onNodeWithContentDescription(description, useUnmergedTree = true).assertDoesNotExist()
-        compose.onNodeWithTag("oliveMargins").assertDoesNotExist()
+        tips.assertDoesNotExist()
     }
 
     @Test
