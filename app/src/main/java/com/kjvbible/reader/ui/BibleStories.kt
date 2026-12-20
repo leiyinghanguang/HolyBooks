@@ -51,7 +51,6 @@ private val storiesByBook: Map<Int, List<BibleStory>> = listOf(
     BibleStory(32, 2, "bible_stories/0032.webp", "5-12", 0.77778f, "法老认输", "Pharaoh surrenders", "فرعون يستسلم"),
     BibleStory(33, 2, "bible_stories/0033.webp", "14", 1.24138f, "法老和他的部下全都葬身海底", "Pharaoh and his men were all buried under the sea", "ودُفن فرعون ورجاله تحت البحر"),
     BibleStory(34, 2, "bible_stories/0034.webp", "16", 0.77778f, "摩西举杖开泉，百姓们欢呼着取水解渴", "Moses raised his staff to open a spring, and the people cheered and drew water to quench their thirst.", "ورفع موسى عصاه ليفتح نبعًا، ففرح الشعب واستقوا ماءً ليروي عطشهم."),
-    BibleStory(35, 2, "bible_stories/0035.webp", "19-20", 1.24138f, "西奈山下，众人出营迎接上帝", "At the foot of Mount Sinai, people came out of camp to meet God", "عند سفح جبل سيناء، خرج الناس من المخيم للقاء الله"),
     BibleStory(36, 2, "bible_stories/0036.webp", "19-20", 0.77778f, "摩西捧着法版下西奈山", "Moses descended from Mount Sinai holding the tablets of the law", "نزل موسى من جبل سيناء حاملاً لوحي الشريعة"),
     BibleStory(37, 4, "bible_stories/0037.webp", "11-16", 0.77778f, "展示从迦南地采摘的果实", "Displaying fruits picked from the land of Canaan", "عرض الثمار المقطوفة من أرض كنعان"),
     BibleStory(38, 4, "bible_stories/0038.webp", "11-16", 0.80556f, "大地忽然裂口，吞没了叛逆者", "The earth suddenly opened and swallowed up the rebels", "انفتحت الأرض فجأة وابتلعت المتمردين"),
