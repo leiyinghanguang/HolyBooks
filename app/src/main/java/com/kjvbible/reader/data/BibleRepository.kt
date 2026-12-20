@@ -68,7 +68,7 @@ class BibleRepository(private val context: Context) {
 
     suspend fun editions(): List<Edition> = io {
         val bundled = content.rawQuery(
-            "SELECT id, code, collection_id, name, short_name, language, " +
+            "SELECT id, code, collection_id, name, short_name, subtitle, language, " +
                 "primary_version_id, secondary_version_id, sort, content_revision, revised_at, " +
                 "revision_note FROM editions ORDER BY sort",
             null,
@@ -82,13 +82,14 @@ class BibleRepository(private val context: Context) {
                             collectionId = c.getInt(2),
                             name = c.getString(3),
                             shortName = c.getString(4),
-                            language = c.getString(5),
-                            primaryVersionId = c.getInt(6),
-                            secondaryVersionId = if (c.isNull(7)) null else c.getInt(7),
-                            sort = c.getInt(8),
-                            contentRevision = c.getString(9),
-                            revisedAt = c.getString(10),
-                            revisionNote = c.getString(11),
+                            subtitle = c.getString(5).orEmpty(),
+                            language = c.getString(6),
+                            primaryVersionId = c.getInt(7),
+                            secondaryVersionId = if (c.isNull(8)) null else c.getInt(8),
+                            sort = c.getInt(9),
+                            contentRevision = c.getString(10),
+                            revisedAt = c.getString(11),
+                            revisionNote = c.getString(12),
                         ),
                     )
                 }

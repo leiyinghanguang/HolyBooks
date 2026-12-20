@@ -27,6 +27,8 @@
     <string name="chapter_label">الإصحاح %1$d</string>
     <string name="surah_number">السورة %1$d</string>
     <string name="choose_edition">اختيار النسخة</string>
+    <string name="picker_library">الكتب المقدسة</string>
+    <string name="picker_footnote">النصوص والصوت من GitHub وMP3Quran؛ الأصوات مولدة بـ Qwen3-TTS 1.7B.</string>
     <string name="switch_edition">تغيير النسخة / اللغة</string>
     <string name="switch_edition_hint">اختر النسخة ولغة الواجهة</string>
     <string name="decrease_font">تصغير الخط</string>

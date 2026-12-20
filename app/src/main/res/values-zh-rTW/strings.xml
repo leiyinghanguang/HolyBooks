@@ -25,6 +25,8 @@
     <string name="surah_number">第 %1$d 章</string>
 
     <string name="choose_edition">選擇版本</string>
+    <string name="picker_library">聖典</string>
+    <string name="picker_footnote">經文與音訊來自 GitHub 和 MP3Quran；AI 配音由 Qwen3-TTS 1.7B 本地生成。</string>
     <string name="switch_edition">切換版本 / 語言</string>
     <string name="switch_edition_hint">選擇版本，同時切換介面語言</string>
     <string name="decrease_font">減小字號</string>

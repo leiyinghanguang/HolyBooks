@@ -26,6 +26,8 @@
     <string name="surah_number">Surah %1$d</string>
 
     <string name="choose_edition">Choose edition</string>
+    <string name="picker_library">Holy Books</string>
+    <string name="picker_footnote">Texts and audio stream from GitHub and MP3Quran. AI voices are generated with Qwen3-TTS 1.7B.</string>
     <string name="switch_edition">Change version / language</string>
     <string name="switch_edition_hint">Choose a version and its interface language</string>
     <string name="decrease_font">Decrease font size</string>

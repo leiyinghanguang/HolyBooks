@@ -13,6 +13,7 @@ data class Edition(
     val contentRevision: String,
     val revisedAt: String,
     val revisionNote: String,
+    val subtitle: String = "",
 ) {
     val isQuran: Boolean get() = collectionId == 2
     val ttsLanguage: String get() = if (primaryVersionId == 6) "ar" else language
