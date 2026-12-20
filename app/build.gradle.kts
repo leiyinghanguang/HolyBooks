@@ -24,8 +24,8 @@ android {
         applicationId = "com.kjvbible.reader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 37
-        versionName = "0.7.12"
+        versionCode = 38
+        versionName = "0.7.13"
         resourceConfigurations += listOf("en", "zh-rCN", "zh-rTW", "ar")
     }
 
