@@ -17,3 +17,7 @@ At widths of 760 dp and above, the two shelves sit side by side. The narrow layo
 ## Android 0.7.21
 
 The Bible index emblem draws on the vision in Zechariah 4:2–3 and 11–14. One golden lampstand with seven lights stands between two olive trees. The symmetrical branches, leaves, fruit and glow are original vector ornamentation. The composition is specific to the Bible index and is separate from the tabernacle entrance pictured on the shelves.
+
+## Android 0.7.22
+
+Two olive trees frame the entire Bible index. The trunks rise from the lower corners of the paper. The crowns spread across the burgundy cloth on either side of the seven lights. The narrow margins stay in place when the list scrolls, while the lampstand and crowns move with the title.

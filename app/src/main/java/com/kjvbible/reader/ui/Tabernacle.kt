@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -222,6 +223,7 @@ internal fun ClothPanel(
     teal: Boolean,
     modifier: Modifier = Modifier,
     squareBottom: Boolean = false,
+    oliveBorder: Dp = 0.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -250,7 +252,8 @@ internal fun ClothPanel(
                         .43f to Color(0x3833000C), .52f to Color(0x0AE58377), 1f to Color(0x2531010B),
                         endX = 70.dp.toPx(), tileMode = TileMode.Repeated,
                     )
-                    val trim = if (teal) null else hem(w, band * .8f)
+                    val border = oliveBorder.toPx()
+                    val trim = if (teal) null else hem(w - 2 * border, band * .8f)
                     val field = if (teal) rosettes(w, h, 78.dp.toPx(), fade = true) else null
                     val lace = if (teal) rosettes(w, band, 22.dp.toPx(), fade = false) else null
                     val outer = w * .04f + 6.dp.toPx()
@@ -268,10 +271,14 @@ internal fun ClothPanel(
                         }
                         drawLine(Gold.copy(alpha = .75f), Offset(0f, h - band), Offset(w, h - band), line)
                         if (trim != null) {
-                            translate(top = h - band * .8f) {
+                            translate(left = border, top = h - band * .8f) {
                                 drawPath(trim, Flax, alpha = .8f, style = Stroke(1.05.dp.toPx()))
                             }
-                            for (x in listOf(outer, inner, w - inner, w - outer)) post(x)
+                            if (border > 0f) {
+                                drawOliveCanopies(border, inset.toPx())
+                            } else {
+                                for (x in listOf(outer, inner, w - inner, w - outer)) post(x)
+                            }
                         }
                         for (y in listOf(line / 2, h - line / 2)) {
                             drawLine(Color(0xFFBD924F), Offset(0f, y), Offset(w, y), line)

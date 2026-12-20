@@ -67,6 +67,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kjvbible.reader.R
@@ -295,19 +296,24 @@ private fun ReadTab(vm: BibleViewModel) {
     IndexPaper {
         val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
         val columns = if (maxWidth >= 704.dp * scale) 2 else 1
-        val margin = if (columns == 2) 18.dp else 12.dp
+        val border = if (edition.isQuran) 0.dp else (maxWidth * .065f).coerceIn(18.dp, 32.dp)
+        val margin = maxOf(border, if (columns == 2) 18.dp else 12.dp)
+        if (border > 0.dp) {
+            OliveMargins(border, Modifier.matchParentSize())
+        }
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             modifier = Modifier.fillMaxSize().testTag("bookList"),
             contentPadding = PaddingValues(bottom = 20.dp),
         ) {
             item(key = "edition", span = { GridItemSpan(maxLineSpan) }) {
-                EditionCard(edition, books.size) { vm.openPicker() }
+                EditionCard(edition, books.size, border) { vm.openPicker() }
             }
             vm.continueReading?.takeIf { it.editionId == edition.id }?.let { target ->
                 item(key = "continue-reading", span = { GridItemSpan(maxLineSpan) }) {
                     Row(
                         modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = border)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                             .clickable(onClick = vm::continueReading)
                             .padding(horizontal = 14.dp, vertical = 11.dp),
@@ -337,7 +343,7 @@ private fun ReadTab(vm: BibleViewModel) {
             fun section(title: Int, entries: List<Book>) {
                 if (entries.isEmpty()) return
                 item(key = title, span = { GridItemSpan(maxLineSpan) }) {
-                    SectionLabel(stringResource(title))
+                    SectionLabel(stringResource(title), border)
                 }
                 items(entries, key = { "book-${it.id}" }) { book ->
                     BookRow(
@@ -359,21 +365,21 @@ private fun ReadTab(vm: BibleViewModel) {
 }
 
 @Composable
-private fun EditionCard(edition: Edition, bookCount: Int, onClick: () -> Unit) {
+private fun EditionCard(edition: Edition, bookCount: Int, border: Dp, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
-        ClothPanel(edition.isQuran, squareBottom = true) {
+        ClothPanel(edition.isQuran, squareBottom = true, oliveBorder = border) {
             Column(
                 Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 if (!edition.isQuran) {
-                    OliveLampstand()
+                    GoldenLampstand()
                 }
                 Text(
                     text = stringResource(
@@ -389,9 +395,9 @@ private fun EditionCard(edition: Edition, bookCount: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+private fun SectionLabel(text: String, border: Dp) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = maxOf(18.dp, border))
             .padding(top = 18.dp, bottom = 10.dp).semantics { heading() },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,

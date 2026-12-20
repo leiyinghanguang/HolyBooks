@@ -494,19 +494,28 @@ class EditionLanguageTest {
 
     @Test
     @Config(qualifiers = "en-w320dp-h640dp-320dpi")
-    fun oliveTreesAndLampstandAreCenteredAndOnlyOnTheBibleIndex() {
+    fun oliveTreesFrameTheWholeBibleListWhileTheLampstandScrollsWithTheTitle() {
         val description = "A golden lampstand with seven lamps between two olive trees"
         selectEdition("kjv")
         val emblem = compose.onNodeWithContentDescription(description, useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
         val list = compose.onNodeWithTag("bookList").getUnclippedBoundsInRoot()
+        val frame = compose.onNodeWithTag("oliveMargins").getUnclippedBoundsInRoot()
+        val number = compose.onNodeWithTag("bookNumber-1", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(list, frame)
+        assertTrue(frame.bottom - frame.top > (emblem.bottom - emblem.top) * 3f)
+        assertTrue(number.left.value >= frame.left.value + 18f)
         assertTrue(emblem.left > list.left && emblem.right < list.right)
         assertEquals((list.left + list.right).value, (emblem.left + emblem.right).value, 1f)
         compose.onNodeWithText("Bible · 66 books").assertExists()
+        compose.onNodeWithTag("bookList").performScrollToIndex(20)
+        compose.onNodeWithContentDescription(description, useUnmergedTree = true).assertDoesNotExist()
+        assertEquals(frame, compose.onNodeWithTag("oliveMargins").getUnclippedBoundsInRoot())
         compose.runOnIdle { vm.openPicker() }
         selectEdition("quran_ds_en")
         compose.onNodeWithText("The Opening").assertExists()
         compose.onNodeWithContentDescription(description, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("oliveMargins").assertDoesNotExist()
     }
 
     @Test
