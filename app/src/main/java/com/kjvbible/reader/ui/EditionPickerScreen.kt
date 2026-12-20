@@ -517,7 +517,11 @@ private fun LazyListScope.editionSection(
 ) {
     if (editions.isEmpty()) return
     item(key = title) {
-        SectionLabel(stringResource(title), title == R.string.bible_section)
+        if (title == R.string.previously_hidden_editions) {
+            ManagerLabel(stringResource(title))
+        } else {
+            SectionLabel(stringResource(title), teal = title == R.string.quran_section)
+        }
     }
     items(editions, key = { it.code }) { edition ->
         EditionRow(vm, edition, managing)
@@ -623,11 +627,22 @@ private fun RemoteEditionRow(edition: RemoteBibleVersion, state: RemoteEditionDo
 }
 
 @Composable
-private fun SectionLabel(text: String, bible: Boolean) {
-    Row(Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        val rule = Modifier.weight(1f).padding(start = 12.dp)
-        if (bible) SacredRule(rule) else GiltRule(rule)
+private fun SectionLabel(text: String, teal: Boolean) {
+    ClothPanel(teal, Modifier.padding(top = if (teal) 10.dp else 0.dp, bottom = 3.dp)) {
+        Row(
+            Modifier.align(Alignment.Center).padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TitleFinial(Modifier.weight(1f), reverse = false)
+            Text(
+                text,
+                modifier = Modifier.padding(horizontal = 12.dp).weight(2f, fill = false),
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+            )
+            TitleFinial(Modifier.weight(1f), reverse = true)
+        }
     }
 }
 
