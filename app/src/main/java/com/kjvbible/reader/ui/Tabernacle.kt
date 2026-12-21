@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
@@ -38,12 +39,16 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kjvbible.reader.R
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -100,7 +105,8 @@ internal fun ShelfFinial(modifier: Modifier, reverse: Boolean, color: Color) {
 internal fun ShelfBanner(teal: Boolean, title: String, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val wide = maxWidth > 400.dp
-        ClothPanel(teal, squareBottom = true) {
+        val valance = if (teal) null else ImageBitmap.imageResource(R.drawable.bible_valance)
+        ClothPanel(teal, squareBottom = true, valance = valance) {
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = if (wide) 67.dp else 54.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -216,6 +222,43 @@ internal fun WovenEdge(modifier: Modifier, teal: Boolean) {
     })
 }
 
+/** The rails are part of the shelf so they scroll and resize with its edition rows. */
+@Composable
+internal fun Modifier.bibleCurtains(): Modifier {
+    val cloth = ImageBitmap.imageResource(R.drawable.bible_curtain)
+    val width = 18.dp
+    return drawWithCache {
+        val rail = width.roundToPx()
+        val height = size.height.roundToInt()
+        // One whole wing between the joins in the 550 x 688 original.
+        val origin = IntOffset(58, 9)
+        val motif = IntSize(204, 610)
+        val repeats = (height / (rail * 4f)).roundToInt().coerceAtLeast(1)
+        val fold = Brush.horizontalGradient(
+            0f to Color(0x9035050D), .24f to Color(0x14FFDE85),
+            .58f to Color.Transparent, 1f to Color(0x8835050D),
+            endX = rail.toFloat(),
+        )
+        val edge = .8.dp.toPx()
+        onDrawBehind {
+            repeat(2) { side ->
+                scale(if (side == 0) 1f else -1f, 1f) {
+                    for (i in 0 until repeats) {
+                        val y = i * height / repeats
+                        drawImage(
+                            cloth, srcOffset = origin, srcSize = motif,
+                            dstOffset = IntOffset(0, y),
+                            dstSize = IntSize(rail, (i + 1) * height / repeats - y),
+                        )
+                    }
+                    drawRect(fold, size = Size(rail.toFloat(), size.height))
+                    drawRect(Gold, Offset(rail - edge, 0f), Size(edge, size.height))
+                }
+            }
+        }
+    }.padding(horizontal = width)
+}
+
 /** The same woven fabric frames the picker, index and chapter selector. */
 @Composable
 internal fun ClothPanel(
@@ -223,6 +266,7 @@ internal fun ClothPanel(
     modifier: Modifier = Modifier,
     squareBottom: Boolean = false,
     oliveBranches: Boolean = false,
+    valance: ImageBitmap? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -237,6 +281,9 @@ internal fun ClothPanel(
                     val w = size.width
                     val h = size.height
                     val band = hemHeight.toPx()
+                    val panel = IntSize(w.roundToInt(), (h - band).roundToInt())
+                    // Keep the full width of the embroidery and the dark centre behind the title.
+                    val cropHeight = valance?.let { (it.width * (h - band) / w).roundToInt().coerceIn(1, it.height) }
                     val velvet = if (teal) {
                         listOf(Color(0xFF0B3339), Color(0xFF1C6063), Color(0xFF0B3339))
                     } else {
@@ -259,7 +306,14 @@ internal fun ClothPanel(
                     val line = 1.dp.toPx()
                     onDrawBehind {
                         drawRect(fabric)
-                        if (!teal) drawRect(folds)
+                        if (valance != null && cropHeight != null) {
+                            drawImage(
+                                valance, srcOffset = IntOffset(0, (valance.height - cropHeight) / 2),
+                                srcSize = IntSize(valance.width, cropHeight), dstSize = panel,
+                            )
+                        } else if (!teal) {
+                            drawRect(folds)
+                        }
                         drawRect(shadow)
                         drawRect(LinenTexture)
                         if (field != null && lace != null) {

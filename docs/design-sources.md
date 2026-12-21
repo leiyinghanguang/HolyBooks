@@ -25,3 +25,7 @@ Two olive trees frame the entire Bible index. The trunks rise from the lower cor
 ## Android 0.7.23
 
 The trees extend beyond both sides of the Bible index. Only the inner branches appear on the burgundy cloth. A few leaf tips reach into the first 10 dp of each outer margin near the start of each testament. They scroll with the headings and book rows, leaving the rest of the list clear. The book rows have their original 12 dp phone margins and 18 dp tablet margins.
+
+## Android 0.7.24
+
+The Bible shelf in the Android edition picker pairs two textiles. The red and gold scrollwork behind its columns (`drawable-nodpi/bible_valance.jpg`) was generated from the project owner's tabernacle reference. Each narrow side curtain repeats one long-wing motif from the owner's selected cloth (`drawable-nodpi/bible_curtain.png`). Both are artistic interpretations. They scroll with the shelf. The olive branches and lampstand on the Bible index, the chapter selector and the Quran shelf keep their previous designs.

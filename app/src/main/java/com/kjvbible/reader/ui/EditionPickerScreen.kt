@@ -393,14 +393,15 @@ private fun EditionShelf(
             Column(
                 Modifier.fillMaxWidth()
                     .border(1.dp, edge, RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
-                    .padding(start = 5.dp, end = 5.dp, bottom = 5.dp)
+                    .then(if (quran) Modifier.padding(horizontal = 5.dp) else Modifier.bibleCurtains())
+                    .padding(bottom = 5.dp)
                     .border(.6.dp, colors.outlineVariant, RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
-                    .padding(horizontal = 9.dp, vertical = 6.dp),
+                    .padding(horizontal = if (quran) 9.dp else 1.dp, vertical = 6.dp),
             ) {
                 editions.forEachIndexed { index, edition ->
                     key(edition.code) {
                         if (index > 0) HorizontalDivider(color = colors.outlineVariant)
-                        EditionRow(vm, edition, managing = managing)
+                        EditionRow(vm, edition, managing = managing, framed = !quran)
                     }
                 }
             }
@@ -527,6 +528,7 @@ private fun EditionRow(
     edition: Edition,
     managing: Boolean,
     recentlyDownloaded: Boolean = false,
+    framed: Boolean = false,
 ) {
     val selected = edition.id == vm.activeEdition?.id
     val visible = !managing || edition.code !in vm.hiddenEditionCodes
@@ -581,7 +583,8 @@ private fun EditionRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             EditionBinding(edition, Modifier.testTag("editionBadge-${edition.code}").hiddenEditionMist(visible))
-            Spacer(Modifier.width(14.dp))
+            // Recover the room taken by the curtains without shrinking titles or the tap target.
+            Spacer(Modifier.width(if (framed) 9.dp else 14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = edition.displayName,
@@ -592,7 +595,7 @@ private fun EditionRow(
                         fontSize = 18.sp,
                     ),
                     color = contentColor,
-                    maxLines = 2,
+                    maxLines = if (framed) 3 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
@@ -604,7 +607,7 @@ private fun EditionRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(if (framed) 4.dp else 10.dp))
             Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                 when {
                     locked -> Icon(

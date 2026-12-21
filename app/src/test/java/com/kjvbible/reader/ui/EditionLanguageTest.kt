@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -19,10 +20,12 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Before
@@ -79,6 +82,22 @@ class EditionLanguageTest {
         compose.onNodeWithText("Quran · DS V4 Pro English").assertExists()
         compose.onNodeWithText("用户提供", substring = true).assertDoesNotExist()
         compose.onNodeWithText("The Opening").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w320dp-h640dp-420dpi")
+    fun narrowBibleShelfKeepsLongTitlesReadableWhenManaging() {
+        val before = editionBounds("asv")
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithTag("editionTitle-asv", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
+                assertTrue(getLayout(layouts))
+            }
+        val title = layouts.single()
+        assertFalse(title.hasVisualOverflow)
+        assertFalse(title.isLineEllipsized(title.lineCount - 1))
+        compose.onNodeWithTag("manageEditions").performClick()
+        assertEquals(before, editionBounds("asv"))
     }
 
     @Test
