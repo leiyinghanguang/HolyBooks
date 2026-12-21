@@ -7,7 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -47,8 +47,9 @@ import com.kjvbible.reader.ui.theme.ReadingFont
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = "en")
 class EditionLanguageTest {
+    // setUp creates the only host. The release manifest does not declare the debug test activity.
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createEmptyComposeRule()
     private lateinit var vm: BibleViewModel
     private lateinit var activity: ComponentActivity
 
