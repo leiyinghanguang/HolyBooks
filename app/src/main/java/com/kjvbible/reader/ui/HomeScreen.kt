@@ -19,10 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -297,18 +295,18 @@ private fun ReadTab(vm: BibleViewModel) {
         val columns = if (maxWidth >= 704.dp * scale) 2 else 1
         val margin = if (columns == 2) 18.dp else 12.dp
         val oliveInk = MaterialTheme.colorScheme.tertiary
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
+        val frame = if (edition.isQuran) Modifier else Modifier.bibleCurtains(margin)
+        LazyColumn(
             modifier = Modifier.fillMaxSize().testTag("bookList"),
             contentPadding = PaddingValues(bottom = 20.dp),
         ) {
-            item(key = "edition", span = { GridItemSpan(maxLineSpan) }) {
+            item(key = "edition") {
                 EditionCard(edition, books.size) { vm.openPicker() }
             }
             vm.continueReading?.takeIf { it.editionId == edition.id }?.let { target ->
-                item(key = "continue-reading", span = { GridItemSpan(maxLineSpan) }) {
+                item(key = "continue-reading") {
                     Row(
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = frame.fillMaxWidth()
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                             .clickable(onClick = vm::continueReading)
                             .padding(horizontal = 14.dp, vertical = 11.dp),
@@ -337,22 +335,29 @@ private fun ReadTab(vm: BibleViewModel) {
 
             fun section(title: Int, entries: List<Book>) {
                 if (entries.isEmpty()) return
-                item(key = title, span = { GridItemSpan(maxLineSpan) }) {
+                item(key = title) {
                     val edges = if (edition.isQuran) Modifier else {
                         Modifier.testTag("oliveTips").oliveTips(oliveInk)
                     }
-                    SectionLabel(stringResource(title), edges)
+                    SectionLabel(stringResource(title), frame.then(edges))
                 }
-                itemsIndexed(entries, key = { _, book -> "book-${book.id}" }) { index, book ->
-                    val edges = if (edition.isQuran) Modifier else {
-                        Modifier.oliveTips(oliveInk, row = 1 + index / columns, column = index % columns, columns = columns)
+                // One full-width row keeps both edges continuous even when a title
+                // wraps on a tablet or the final row has just one book.
+                itemsIndexed(entries.chunked(columns), key = { _, row -> "book-${row.first().id}" }) { index, row ->
+                    Row(frame.fillMaxWidth()) {
+                        row.forEachIndexed { column, book ->
+                            val edges = if (edition.isQuran) Modifier else {
+                                Modifier.oliveTips(oliveInk, row = 1 + index, column = column, columns = columns)
+                            }
+                            BookRow(
+                                book = book,
+                                bookName = vm.bookName(book),
+                                isQuran = edition.isQuran,
+                                modifier = Modifier.weight(1f).then(edges).padding(horizontal = margin),
+                            ) { vm.openBook(book.id) }
+                        }
+                        if (row.size < columns) Spacer(Modifier.weight(1f))
                     }
-                    BookRow(
-                        book = book,
-                        bookName = vm.bookName(book),
-                        isQuran = edition.isQuran,
-                        modifier = edges.padding(horizontal = margin),
-                    ) { vm.openBook(book.id) }
                 }
             }
             if (edition.isQuran) {
@@ -360,6 +365,7 @@ private fun ReadTab(vm: BibleViewModel) {
             } else {
                 section(R.string.old_testament, oldTestament)
                 section(R.string.new_testament, newTestament)
+                item(key = "books-hem") { WovenEdge(Modifier.fillMaxWidth(), teal = false) }
             }
         }
     }

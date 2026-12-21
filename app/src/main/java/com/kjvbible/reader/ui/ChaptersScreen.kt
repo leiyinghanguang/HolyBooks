@@ -25,10 +25,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -63,6 +61,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -134,16 +133,21 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
         Box(Modifier.fillMaxSize().padding(padding)) {
             IndexPaper {
                 val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-                val columns = (maxWidth / (66.dp * scale)).toInt().coerceIn(1, 10)
-                val colors = MaterialTheme.colorScheme
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(columns),
-                    modifier = Modifier.fillMaxSize(),
+                val bible = edition?.isQuran == false
+                val curtainWidth = if (!bible) 0.dp else if (maxWidth >= 704.dp) 18.dp else 12.dp
+                val frame = if (bible) Modifier.bibleCurtains(curtainWidth) else Modifier
+                // Keep the usual column count where the 5 dp gutters still leave
+                // a full-size touch target on either side of each number.
+                val columns = minOf(
+                    maxWidth / (66.dp * scale),
+                    (maxWidth - curtainWidth * 2) / (60.dp * scale),
+                ).toInt().coerceIn(1, 10)
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().testTag("chapterList"),
                     contentPadding = PaddingValues(bottom = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp),
                 ) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        ClothPanel(edition?.isQuran == true, squareBottom = true) {
+                    item(key = "chapter-heading") {
+                        ClothPanel(edition?.isQuran == true, Modifier.testTag("chapterBanner"), squareBottom = true) {
                             Column(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -162,33 +166,22 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
                             }
                         }
                     }
-                    items(chapters, key = { it }) { chapter ->
-                        Surface(
-                            onClick = { vm.openChapter(bookId, chapter) },
-                            modifier = Modifier.padding(horizontal = 5.dp),
-                            shape = RoundedCornerShape(5.dp),
-                            color = colors.surface,
-                            border = BorderStroke(1.dp, colors.outline),
-                            shadowElevation = 1.dp,
-                        ) {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(3.dp)
-                                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(2.dp))
-                                    .padding(vertical = 6.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = chapter.toString(),
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontSize = 21.sp, fontWeight = FontWeight.Bold,
-                                    ),
-                                    color = colors.primary,
-                                )
+                    items(chapters.chunked(columns), key = { it.first() }) { row ->
+                        // Keep the spacing inside the cloth, including the last partial row.
+                        val bottom = if (row.last() == chapters.size) 9.dp else 0.dp
+                        Row(frame.fillMaxWidth().padding(top = 9.dp, bottom = bottom)) {
+                            row.forEach { chapter ->
+                                ChapterNumber(chapter, Modifier.weight(1f)) { vm.openChapter(bookId, chapter) }
                             }
+                            val empty = columns - row.size
+                            if (empty > 0) Spacer(Modifier.weight(empty.toFloat()))
                         }
                     }
+                    if (bible && chapters.isNotEmpty()) {
+                        item(key = "chapter-hem") { WovenEdge(Modifier.fillMaxWidth(), teal = false) }
+                    }
                     if (stories.isNotEmpty()) {
-                        item(key = "story-gallery-heading", span = { GridItemSpan(maxLineSpan) }) {
+                        item(key = "story-gallery-heading") {
                             Column(
                                 modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 22.dp, bottom = 4.dp),
                             ) {
@@ -203,13 +196,12 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
                         items(
                             items = stories,
                             key = { story -> "story-${story.id}" },
-                            span = { GridItemSpan(maxLineSpan) },
                         ) { story ->
                             BibleStoryCard(
                                 story = story,
                                 language = storyLanguage,
                                 onClick = { zoomedStory = story },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 9.dp),
                             )
                         }
                     }
@@ -223,6 +215,32 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
             language = storyLanguage,
             onDismiss = { zoomedStory = null },
         )
+    }
+}
+
+@Composable
+private fun ChapterNumber(chapter: Int, modifier: Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = modifier.padding(horizontal = 5.dp).testTag("chapterNumber-$chapter"),
+        shape = RoundedCornerShape(5.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outline),
+        shadowElevation = 1.dp,
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(3.dp)
+                .border(1.dp, colors.outlineVariant, RoundedCornerShape(2.dp))
+                .padding(vertical = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = chapter.toString(),
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, fontWeight = FontWeight.Bold),
+                color = colors.primary,
+            )
+        }
     }
 }
 

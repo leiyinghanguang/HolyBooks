@@ -26,6 +26,8 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Before
@@ -533,7 +535,9 @@ class EditionLanguageTest {
         val firstBook = compose.onNodeWithTag("bookNumber-1", useUnmergedTree = true)
         val initialTips = tips.getUnclippedBoundsInRoot()
         val initialBook = firstBook.getUnclippedBoundsInRoot()
-        assertEquals(12f, (initialBook.left - list.left).value, .5f)
+        // The original 12 dp leaf margin sits inside a second 12 dp of cloth.
+        assertEquals(12f, (initialTips.left - list.left).value, .5f)
+        assertEquals(12f, (initialBook.left - initialTips.left).value, .5f)
         assertTrue(emblem.left > list.left && emblem.right < list.right)
         assertEquals((list.left + list.right).value, (emblem.left + emblem.right).value, 1f)
         compose.onNodeWithText("Bible · 66 books").assertExists()
@@ -551,6 +555,40 @@ class EditionLanguageTest {
         compose.onNodeWithText("The Opening").assertExists()
         compose.onNodeWithContentDescription(description, useUnmergedTree = true).assertDoesNotExist()
         tips.assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w320dp-h640dp-320dpi")
+    fun chapterCurtainsLeaveTappableNumbersAndAnEvenLastRow() {
+        selectEdition("kjv")
+        compose.onNodeWithText("Genesis").performClick()
+        val list = compose.onNodeWithTag("chapterList")
+        val bounds = list.getUnclippedBoundsInRoot()
+        val banner = compose.onNodeWithTag("chapterBanner").getUnclippedBoundsInRoot()
+        val first = compose.onNodeWithTag("chapterNumber-1").getUnclippedBoundsInRoot()
+        assertEquals(bounds.width, banner.width)
+        assertTrue(first.top >= banner.bottom)
+        assertEquals(17f, (first.left - bounds.left).value, .5f)
+        assertTrue(first.width.value >= 48f && first.height.value >= 48f)
+        list.performScrollToNode(hasTestTag("chapterNumber-50"))
+        val last = compose.onNodeWithTag("chapterNumber-50")
+        assertEquals(first.width.value, last.getUnclippedBoundsInRoot().width.value, 1f)
+        last.performClick()
+        compose.runOnIdle { assertEquals(Screen.Reader(1, 50), vm.screen) }
+    }
+
+    @Test
+    @Config(qualifiers = "en-w900dp-h768dp-160dpi")
+    fun tabletBookRowsHaveTwoColumnsAndPsalmsCanReachTheLastChapter() {
+        selectEdition("kjv")
+        fun book(n: Int) = compose.onNodeWithTag("bookNumber-$n", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(book(1).top, book(2).top)
+        assertTrue(book(2).left > book(1).right)
+        compose.onNodeWithTag("bookList").performScrollToNode(hasText("Psalms"))
+        compose.onNodeWithText("Psalms").performClick()
+        compose.onNodeWithTag("chapterList").performScrollToNode(hasTestTag("chapterNumber-150"))
+        compose.onNodeWithTag("chapterNumber-150").performClick()
+        compose.runOnIdle { assertEquals(Screen.Reader(19, 150), vm.screen) }
     }
 
     @Test

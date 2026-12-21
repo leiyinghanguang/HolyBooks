@@ -43,6 +43,7 @@ import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -105,7 +106,7 @@ internal fun ShelfFinial(modifier: Modifier, reverse: Boolean, color: Color) {
 internal fun ShelfBanner(teal: Boolean, title: String, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val wide = maxWidth > 400.dp
-        ClothPanel(teal, squareBottom = true, wingBands = !teal) {
+        ClothPanel(teal, squareBottom = true) {
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = if (wide) 67.dp else 54.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -223,9 +224,8 @@ internal fun WovenEdge(modifier: Modifier, teal: Boolean) {
 
 /** Frame the rows below the continuous horizontal trim of the shelf banner. */
 @Composable
-internal fun Modifier.bibleCurtains(): Modifier {
+internal fun Modifier.bibleCurtains(width: Dp = 18.dp): Modifier {
     val cloth = ImageBitmap.imageResource(R.drawable.bible_curtain)
-    val width = 18.dp
     return drawWithCache {
         val rail = width.roundToPx()
         val height = size.height.roundToInt()
@@ -265,7 +265,6 @@ internal fun ClothPanel(
     modifier: Modifier = Modifier,
     squareBottom: Boolean = false,
     oliveBranches: Boolean = false,
-    wingBands: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -302,8 +301,10 @@ internal fun ClothPanel(
                     val line = 1.dp.toPx()
                     onDrawBehind {
                         drawRect(fabric)
-                        if (!teal) drawRect(folds)
-                        if (wingBands) drawWingBands(outer, inner, h - band)
+                        if (!teal) {
+                            drawRect(folds)
+                            drawWingBands(outer, inner, h - band, oliveBranches)
+                        }
                         drawRect(shadow)
                         drawRect(LinenTexture)
                         if (field != null && lace != null) {

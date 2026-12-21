@@ -33,3 +33,7 @@ The Bible shelf in the Android edition picker pairs two textiles. The red and go
 ## Android 0.7.25
 
 The Bible shelf retains its full-width horizontal trim, with a narrow curtain hanging from each end below the trim. Behind the columns, `WovenWings.kt` draws four small round motifs per vertical band. Each has four wings, blue and purple threads and an interlaced centre. The pattern is an artistic interpretation of the owner's close-up reference, inspired by Exodus 26 and Ezekiel 10. It replaces the floral textile from 0.7.24.
+
+## Android 0.7.26
+
+The Bible book list and chapter selector reuse the four-wing textile and narrow curtains from the edition shelf. The taller book banner has muted stitching behind its olive branches and seven lamps. Both lists draw the curtains on each scrolling row below the horizontal trim. The chapter hem ends above the story gallery so illustrations retain their full width.

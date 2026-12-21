@@ -78,14 +78,17 @@ private val wingTile by lazy {
 }
 
 /** One complete four-wing unit per small circle, woven in vertical strips. */
-internal fun DrawScope.drawWingBands(outer: Float, inner: Float, height: Float) {
-    val pitch = height / 4f
+internal fun DrawScope.drawWingBands(outer: Float, inner: Float, height: Float, oliveBranches: Boolean) {
+    val gap = inner - outer
+    // The lampstand panel is much taller. Keep the small circles close together
+    // and mute the stitching underneath the olive leaves.
+    val count = if (oliveBranches) (height / gap).roundToInt().coerceAtLeast(4) else 4
+    val pitch = height / count
     val diameter = minOf(pitch, inner - outer - 7.dp.toPx())
     val blue = Color(0xFF396498)
     val purple = Color(0xFF955596)
     val gold = Color(0xFFD79D5A)
     val thread = .8.dp.toPx()
-    val gap = inner - outer
     val first = (outer + inner) * .5f
     val field = minOf(size.width * .32f, inner + gap * 3f)
     val warp = Brush.horizontalGradient(
@@ -115,15 +118,21 @@ internal fun DrawScope.drawWingBands(outer: Float, inner: Float, height: Float) 
                         selvedge(gap - thread * 2, purple)
                         selvedge(thread * 3.6f, gold)
                         selvedge(gap - thread * 3.6f, gold)
-                        repeat(4) { i ->
+                        repeat(count) { i ->
                             val y = (i + .5f) * pitch
                             drawImage(
                                 wingTile, dstOffset = IntOffset(((gap - diameter) / 2).roundToInt(), (y - diameter / 2).roundToInt()),
-                                dstSize = IntSize(pixels, pixels), alpha = intensity,
+                                dstSize = IntSize(pixels, pixels),
+                                alpha = if (oliveBranches) intensity * .55f else intensity,
                             )
                         }
                     }
                     x += gap
+                }
+                if (oliveBranches) {
+                    drawRect(Brush.horizontalGradient(
+                        listOf(Color(0xA7440A1C), Color(0x80440A1C), Color.Transparent), endX = field,
+                    ))
                 }
                 drawRect(
                     Brush.horizontalGradient(
