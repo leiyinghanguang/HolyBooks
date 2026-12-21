@@ -66,6 +66,14 @@ fun SearchTab(vm: BibleViewModel) {
             onValueChange = vm::onQueryChange,
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
             placeholder = { Text(stringResource(R.string.search_hint)) },
+            supportingText = if (vm.query.isBlank()) {
+                { Text(stringResource(R.string.go_reference) + " · " +
+                    when {
+                        edition?.isQuran == true -> "2:255"
+                        edition?.language == "zh" -> "约翰福音 3:16"
+                        else -> "John 3:16"
+                    }) }
+            } else null,
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             trailingIcon = {
                 if (vm.query.isNotEmpty()) {
@@ -78,6 +86,7 @@ fun SearchTab(vm: BibleViewModel) {
             shape = RoundedCornerShape(18.dp),
         )
 
+        JumpSuggestion(vm)
         Text(
             text = stringResource(R.string.search_in, edition?.displayName.orEmpty()),
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),

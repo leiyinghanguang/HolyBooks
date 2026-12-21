@@ -4,6 +4,8 @@
 
 纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 3 个古兰经独立版本**。经文、搜索、书签和离线 TTS 完全离线；KJV、WEB 与和合本可选 GitHub 在线章节音频，古兰经可选 MP3Quran 的 Saad Al-Ghamdi 阿拉伯语诵读。无广告、无统计、无账号。
 
+[安卓 0.8.0 预览版使用指南](docs/reading-listening.md)涵盖可关闭的对照阅读、听经进度、离线录音、阅读计划、研读、经文图片及备份。调试版可与正式版并存，两者数据独立。
+
 ## 版本与资源
 
 ### 圣经
@@ -62,7 +64,7 @@ KJV、WEB 与和合本默认优先从 GitHub 按章流式播放，古兰经阿�
 
 逐节高亮使用随应用打包的[时间表](app/src/main/assets/verse_timings/)，古兰经使用 `quran_audio_manifest.json`。章节仍然连续播放，片头报幕和前奏结束后再开始高亮。2026-12-19 补回了 255 个缺失起始时间并修正 62 个邻近时间（和合本三个音源及 KJV 轻音乐版）；原始章节文件中剩余 48 处缺口。播放器用同译本完整录音补上 33 处，从其他章节文件接回 12 处，另有 3 处 WEB 缺录需要已安装的英语离线语音补读。补读后自动回到原音源。生成和校验步骤见[音频时间表说明](docs/verse-timings.md)。
 
-应用只申请可选在线播放所需的 `INTERNET` 权限。在线播放会直接连接 `raw.githubusercontent.com`，WEB 和古兰经中英文在线朗读还会连接 `github.com` 和 `release-assets.githubusercontent.com`，古兰经诵读连接 `server7.mp3quran.net`，不需要账号；GitHub 与 MP3Quran 可能按其各自政策记录网络请求。圣经其他版本及古兰经中英文译本的默认朗读由 Android 本机 `TextToSpeech` 引擎和设备上**已安装的离线语音**完成。
+联网功能包括获取选定译本、查找音色、试听、播放和下载音频。在线播放会直接连接 `raw.githubusercontent.com`，WEB 和古兰经中英文在线朗读还会连接 `github.com` 和 `release-assets.githubusercontent.com`，古兰经诵读连接 `server7.mp3quran.net`，不需要账号；GitHub 与 MP3Quran 可能按其各自政策记录网络请求。圣经其他版本及古兰经中英文译本的默认朗读由 Android 本机 `TextToSpeech` 引擎和设备上**已安装的离线语音**完成。
 
 - 英文、中文能否朗读，取决于设备是否安装对应离线语音。
 - 阿拉伯语需要设备已安装阿拉伯语离线语音；普通手机可能只有英文或中文。
@@ -81,7 +83,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-当前版本为 `0.7.26`（`versionCode = 51`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+本分支预览版本为 `0.8.0`（`versionCode = 52`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ### Release 出包签名
 
@@ -201,9 +203,9 @@ KJV 轻音乐版重新整理自 [UniqueBible_MP3_KJV_soft_music](https://github.
 
 - 数据库完整性、经文逐字一致性和搜索可在构建机上验证。
 - 离线朗读需要在实际设备上安装目标语言语音后验证；无语音的设备会显示提示，不承诺任意设备都能朗读阿拉伯语。
-- 在线音频为按章流式播放，首次缓冲和章节衔接速度取决于设备及到 GitHub 或 MP3Quran 的网络；当前不做整章预下载或持久音频缓存。
+- 可按章、按卷或按整个版本下载选定的录音。普通播放优先使用本地已下载的文件，缺少录音时仍可能联网。
 - 高亮单位是经文的一节。音乐、特殊人名、跨章朗读和原文差异可能影响精度。没有可靠时间的节会跳过，从该节起播会改用设备 TTS。古兰经音频使用 MP3Quran 逐章时间表，仍需真机抽查同步精度。
-- 笔记为纯文本，没有同步或导出。
+- 书签、笔记和颜色标记支持手动导入、导出与共享文件合并。备份包含可读的个人笔记，请妥善保管。
 - 首次启动需一次性解压约 67.5 MB 数据库。
 - 和合本采用 eBible 的 1919 文本，个别书卷节号与 KJV 不同（源文本如此）。
 - 原 `user.db` 为版本 2；本次无需新增用户表字段。

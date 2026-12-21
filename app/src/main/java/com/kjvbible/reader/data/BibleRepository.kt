@@ -668,6 +668,15 @@ class BibleRepository(private val context: Context) {
         return out.toString()
     }
 
+    internal suspend fun exportStudy(settings:android.content.SharedPreferences):ByteArray {
+        val saved=bookmarks()
+        return io { Archive.encode(saved,settings) }
+    }
+
+    internal suspend fun importStudy(data:ByteArray,settings:android.content.SharedPreferences)=io {
+        Archive.merge(data,user,settings,::fingerprint)
+    }
+
     private fun fingerprint(text: String): String {
         val bytes = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(StandardCharsets.UTF_8))
         return bytes.joinToString("") { "%02x".format(it) }

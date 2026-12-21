@@ -37,6 +37,12 @@ class OfflineSpeaker(context: Context) {
         val text: String,
     )
 
+    internal var onBoundary: (Int,Int)->Boolean = { _, _ -> false }
+    private var rate=1f
+    internal fun playbackRate(value:Float) {
+        rate=value.coerceIn(.75f,2f)
+        if(engineReady) tts?.setSpeechRate(rate)
+    }
     private var tts: TextToSpeech? = null
     private var engineReady = false
     private var items: List<Item> = emptyList()
@@ -134,6 +140,7 @@ class OfflineSpeaker(context: Context) {
             return
         }
 
+        engine.setSpeechRate(rate)
         items = rows
         itemIndex = 0
         itemOffset = 0
@@ -148,6 +155,7 @@ class OfflineSpeaker(context: Context) {
         // next item so continuous book playback does not depend on engine limits.
         for (index in startIndex.coerceAtLeast(0) until items.size) {
             val item = items[index]
+            if (index>0 && onBoundary(item.bookId,item.chapter)) { stop(); return }
             val offset = if (index == startIndex) firstOffset.coerceIn(0, item.text.length) else 0
             val text = item.text.substring(offset).trimStart()
             if (text.isEmpty()) continue

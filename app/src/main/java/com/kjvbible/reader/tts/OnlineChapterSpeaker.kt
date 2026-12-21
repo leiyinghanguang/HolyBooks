@@ -14,6 +14,29 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
     private val _state = MutableStateFlow(SpeechState(initialized = true))
     val state: StateFlow<SpeechState> = _state.asStateFlow()
 
+    internal var localFile: (String) -> String? = { null }
+    internal var onBoundary: (Int, Int) -> Boolean = { _, _ -> false }
+    private var rate=1f
+    private var restoreMs=0
+    internal fun offset():Pair<String,Int>? {
+        val current=player ?: return null
+        val item=items.getOrNull(itemIndex) ?: return null
+        return runCatching { item.url to current.currentPosition }.getOrNull()
+    }
+
+    internal fun playbackRate(value:Float) {
+        rate=value.coerceIn(.75f,2f)
+        if (state.value.playing) player?.let(::applyRate)
+    }
+    private fun applyRate(p: MediaPlayer) {
+        try {
+            p.playbackParams = android.media.PlaybackParams().setPitch(1f).setSpeed(rate)
+        } catch (_: IllegalArgumentException) {
+            // The device decoder can reject a requested rate. Preserve playback at its current speed.
+        } catch (_: IllegalStateException) {
+            // A concurrent transition may have released this item.
+        }
+    }
     private var items: List<OnlineChapter> = emptyList()
     private var itemIndex = 0
     private var source = "rock"
@@ -33,6 +56,7 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
             val position = current.currentPosition
             if (item.endMs != null && position >= item.endMs) {
                 val next = items.getOrNull(itemIndex + 1)
+                if (next!=null && onBoundary(next.bookId,next.chapter)) { stop(); return }
                 if (next != null && sharesRecordingBoundary(item, next)) {
                     // Continue the same file seamlessly when only the printed chapter changes.
                     itemIndex++
@@ -48,18 +72,21 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
             }
             val verse = spokenVerseAt(item.verseStartMs, position)
             if (verse != _state.value.verse) _state.value = _state.value.copy(verse = verse)
-            val delay = item.endMs?.let { (it - position).toLong().coerceIn(1L, PROGRESS_INTERVAL_MS) }
+            val delay = item.endMs?.let { ((it - position) / rate).toLong().coerceIn(1L, PROGRESS_INTERVAL_MS) }
             progressHandler.postDelayed(this, delay ?: PROGRESS_INTERVAL_MS)
         }
     }
 
+    internal fun resumeAt(ms:Int) { restoreMs=ms.coerceAtLeast(0) }
     fun play(
         chapters: List<OnlineChapter>,
         source: String,
         startVerse: Int? = null,
         onComplete: (() -> Unit)? = null,
     ) {
+        val resume=restoreMs
         stop()
+        restoreMs=resume
         if (chapters.isEmpty()) return
         items = chapters
         itemIndex = 0
@@ -72,6 +99,8 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
     private fun advance() {
         releasePlayer()
         itemIndex++
+        val next=items.getOrNull(itemIndex)
+        if (next!=null && onBoundary(next.bookId,next.chapter)) { stop(); return }
         if (itemIndex < items.size) {
             startCurrent()
         } else {
@@ -85,6 +114,7 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
         if (token != generation || media !== player) return
         progressHandler.removeCallbacks(prepareTimeout)
         media.start()
+        if (rate!=1f) applyRate(media)
         _state.value = _state.value.copy(
             loading = false,
             playing = true,
@@ -117,10 +147,14 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .build(),
             )
-            media.setDataSource(item.url)
+            media.setDataSource(localFile(item.url) ?: item.url)
             media.setOnPreparedListener { prepared ->
                 if (token != generation || prepared !== player) return@setOnPreparedListener
-                val seekMs = item.seekPosition(itemIndex, startVerse)
+                val initial = item.seekPosition(itemIndex, startVerse)
+                val seekMs = if (itemIndex==0 && restoreMs>=initial &&
+                    restoreMs < (item.endMs ?: prepared.duration) &&
+                    spokenVerseAt(item.verseStartMs,restoreMs)==startVerse) restoreMs else initial
+                restoreMs=0
                 if (seekMs > 0) {
                     prepared.setOnSeekCompleteListener { sought ->
                         if (token != generation || sought !== player) return@setOnSeekCompleteListener
@@ -163,6 +197,7 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
     fun resume() {
         if (!_state.value.paused) return
         player?.start()
+        player?.let(::applyRate)
         _state.value = _state.value.copy(playing = true, paused = false)
         progressHandler.post(progress)
     }
@@ -181,6 +216,7 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
         generation++
         progressHandler.removeCallbacks(prepareTimeout)
         releasePlayer()
+        restoreMs=0
         items = emptyList()
         itemIndex = 0
         startVerse = null

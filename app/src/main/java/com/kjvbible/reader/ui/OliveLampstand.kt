@@ -194,7 +194,7 @@ private val arms = Path().apply {
     }
 }
 
-private fun DrawScope.drawSevenLamps() {
+internal fun DrawScope.drawSevenLamps() {
     val glow = Offset(0f, 28f)
     drawCircle(
         Brush.radialGradient(listOf(Color(0x48FFC457), Color.Transparent), glow, 53f),

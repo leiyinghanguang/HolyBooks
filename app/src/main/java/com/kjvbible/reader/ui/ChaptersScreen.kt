@@ -245,7 +245,7 @@ private fun ChapterNumber(chapter: Int, modifier: Modifier, onClick: () -> Unit)
 }
 
 @Composable
-private fun BibleStoryCard(
+internal fun BibleStoryCard(
     story: BibleStory,
     language: String?,
     onClick: () -> Unit,
@@ -337,7 +337,7 @@ private fun rememberStoryImage(story: BibleStory): ImageBitmap? {
 }
 
 @Composable
-private fun StoryFullScreen(
+internal fun StoryFullScreen(
     story: BibleStory,
     language: String?,
     onDismiss: () -> Unit,

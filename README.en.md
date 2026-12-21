@@ -45,7 +45,13 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 - Verse numbers scale with the body text; Quran lists show surah numbers and numbered reader titles
 - Chinese Quran person names use Chinese Union Bible equivalents where a clear correspondence exists
 - Copy and share individual verses
-- Internet permission only for optional audio streaming
+- Optional parallel reading with a separate switch for alternating voices and verse repetition
+- Independent listening progress, recording previews, offline downloads, playback rate and sleep timer
+- Chapter plans, reference lookup, study guides, range highlights and illustrated verse cards
+- Manual JSON backup and merge for notes, highlights and bookmarks
+- Optional network access for selected editions, audio, previews and voice checks
+
+Debug builds use a separate preview app ID and keep their own data. See the [Android guide in Chinese](docs/reading-listening.md).
 
 ## Audio and offline speech
 
@@ -64,7 +70,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Version `0.7.26` (`versionCode = 51`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
+Preview `0.8.0` (`versionCode = 52`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 

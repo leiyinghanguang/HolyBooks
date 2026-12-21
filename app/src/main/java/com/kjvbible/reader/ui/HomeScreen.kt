@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -108,6 +111,8 @@ internal fun IndexPaper(content: @Composable BoxWithConstraintsScope.() -> Unit)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(vm: BibleViewModel) {
+    var panel by remember {mutableStateOf<Panel?>(null)}
+    panel?.let {ToolsPanel(vm,it){panel=null}}
     var showReadingSettings by remember { mutableStateOf(false) }
 
     val titleRes = when (vm.tab) {
@@ -133,6 +138,7 @@ fun HomeScreen(vm: BibleViewModel) {
                                 Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.reading_settings))
                             }
                         }
+                        IconButton({panel=Panel.Menu}) {Icon(Icons.Filled.MoreVert,stringResource(R.string.reader_tools))}
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface,
@@ -183,7 +189,7 @@ fun HomeScreen(vm: BibleViewModel) {
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when (vm.tab) {
-                0 -> ReadTab(vm)
+                0 -> ReadTab(vm) { panel=Panel.Plan }
                 1 -> SearchTab(vm)
                 else -> BookmarksTab(vm)
             }
@@ -191,17 +197,18 @@ fun HomeScreen(vm: BibleViewModel) {
     }
 
     if (showReadingSettings) {
-        ReadingSettingsDialog(vm = vm, onDismiss = { showReadingSettings = false })
+        ReadingSettingsDialog(vm = vm, onDismiss = { showReadingSettings = false },
+            open={showReadingSettings=false;panel=it})
     }
 }
 
 @Composable
-private fun ReadingSettingsDialog(vm: BibleViewModel, onDismiss: () -> Unit) {
+private fun ReadingSettingsDialog(vm: BibleViewModel, onDismiss: () -> Unit, open:(Panel)->Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.reading_settings)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     text = stringResource(R.string.reading_text_size),
                     style = MaterialTheme.typography.labelLarge,
@@ -257,6 +264,8 @@ private fun ReadingSettingsDialog(vm: BibleViewModel, onDismiss: () -> Unit) {
                         lineHeight = (vm.fontSize * 1.5f).sp,
                     ),
                 )
+                OptionRow(stringResource(R.string.parallel),icon=Panel.Parallel.icon){open(Panel.Parallel)}
+                OptionRow(stringResource(R.string.ui_language),icon=Panel.Language.icon){open(Panel.Language)}
             }
         },
         confirmButton = {
@@ -284,7 +293,7 @@ private fun AutoFitHomeTitle(text: String) {
 }
 
 @Composable
-private fun ReadTab(vm: BibleViewModel) {
+private fun ReadTab(vm: BibleViewModel, showPlan: () -> Unit) {
     val edition = vm.activeEdition ?: return
     val books = vm.books
     val oldTestament = books.filter { it.collectionId == 1 && it.sort <= 39 }
@@ -302,6 +311,26 @@ private fun ReadTab(vm: BibleViewModel) {
         ) {
             item(key = "edition") {
                 EditionCard(edition, books.size) { vm.openPicker() }
+            }
+            vm.tools.plan(edition.code)?.let { plan ->
+                item(key = "today") {
+                    val all = remember(books, plan) { plan.list(books) }
+                    val today = java.time.LocalDate.now().toEpochDay()
+                    val targets = plan.targets(all, today)
+                    val done = vm.tools.read(edition.code)
+                    val next = targets.firstOrNull { it.id !in done }
+                    val progress = stringResource(R.string.day_num, plan.day(all.size, today) + 1, plan.days)
+                    val subtitle = next?.let { vm.reference(it.book, it.chapter, 1).substringBeforeLast(":") }
+                    Box(frame.fillMaxWidth().padding(horizontal = 10.dp)) {
+                        OptionRow(stringResource(R.string.plan), selected = next == null,
+                            icon = Panel.Plan.icon, tip = listOfNotNull(progress, subtitle).joinToString(" · "), click = showPlan)
+                    }
+                }
+            }
+            vm.tools.listening(edition)?.let { position ->
+                item(key="listen-resume") {
+                    Box(frame.fillMaxWidth().padding(horizontal=10.dp)) {ContinueListening(vm,position)}
+                }
             }
             vm.continueReading?.takeIf { it.editionId == edition.id }?.let { target ->
                 item(key = "continue-reading") {

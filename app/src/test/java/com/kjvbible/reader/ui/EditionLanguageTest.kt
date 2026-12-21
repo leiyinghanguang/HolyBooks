@@ -22,6 +22,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -34,6 +35,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.runner.RunWith
@@ -54,6 +56,7 @@ class EditionLanguageTest {
     fun setUp() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         app.getSharedPreferences("reader_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        app.getSharedPreferences("reading_tools", Context.MODE_PRIVATE).edit().clear().commit()
         app.deleteDatabase("downloaded_bibles.db")
         vm = BibleViewModel(app)
         val deadline = System.currentTimeMillis() + 20_000
@@ -389,19 +392,173 @@ class EditionLanguageTest {
     }
 
     @Test
+    @Config(qualifiers = "zh-rCN-w390dp-h844dp-night-320dpi")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun chineseParallelViewCanBeClosedOnAPhone() {
+        selectEdition("cuv")
+        compose.runOnIdle { vm.openChapter(43, 3, 16) }
+        waitUntil("John 3 did not load") { vm.reader?.chapter == 3 }
+        compose.onNodeWithContentDescription("双语对照").performClick()
+        compose.onNodeWithText("King James Version").performScrollTo().performClick()
+        waitUntil("KJV did not load") { vm.reader?.secondary?.isNotEmpty() == true }
+        compose.waitForIdle()
+        val other = requireNotNull(vm.reader?.secondary).single { it.verse == 16 }
+        compose.onNodeWithText(other.text, substring = true).assertExists()
+        fun capture(name: String) {
+            val output = java.io.File("build/outputs/reading-previews").apply { mkdirs() }
+            val image = compose.runOnIdle {
+                val view = activity.window.decorView
+                android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+                    .also { view.draw(android.graphics.Canvas(it)) }
+            }
+            java.io.File(output, name + ".png").outputStream().use {
+                image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
+        capture("parallel")
+        compose.onNodeWithContentDescription("关闭对照").performClick()
+        compose.onNodeWithText(other.text, substring = true).assertDoesNotExist()
+        compose.onNodeWithText("神爱世人", substring = true).assertExists()
+        capture("single")
+    }
+
+    @Test
+    fun parallelButtonAndCloseKeepTheFocusedPassage() {
+        selectEdition("kjv")
+        compose.runOnIdle { vm.openChapter(43, 3, 16) }
+        waitUntil("John 3 did not load") { vm.reader?.chapter == 3 }
+        val primary = requireNotNull(vm.reader).primary.single { it.verse == 16 }
+        compose.onNodeWithText(primary.text, substring = true).assertExists()
+        compose.onNodeWithContentDescription("Single edition").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Parallel texts").performClick()
+        val chinese = vm.editions.single { it.code == "cuv" }
+        compose.onNodeWithText(chinese.displayName).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(chinese.code, vm.reader?.comparison?.code) }
+        waitUntil("Parallel verses did not load") { vm.reader?.secondary?.isNotEmpty() == true }
+        val alt = requireNotNull(vm.reader?.secondary).single { it.verse == 16 }
+        compose.onNodeWithText(alt.text, substring = true).assertExists()
+        compose.onNodeWithContentDescription("Single edition").performClick()
+        compose.onNodeWithText(alt.text, substring = true).assertDoesNotExist()
+        compose.onNodeWithText(primary.text, substring = true).assertExists()
+        compose.runOnIdle {
+            assertEquals(null, vm.reader?.comparison)
+            assertEquals(null, vm.reader?.secondary)
+            assertEquals(0, vm.tools.order(requireNotNull(vm.activeEdition)))
+        }
+    }
+
+    @Test
+    fun languageOverrideAndCompanionAreIndependent() {
+        selectEdition("quran_deepseek_zh")
+        compose.runOnIdle {
+            vm.tools.language("en")
+            vm.setCompare(vm.editions.single { it.code == "quran_ar" })
+            vm.openChapter(1002, 1, 255)
+        }
+        waitUntil("Al-Baqarah did not load") { vm.reader?.secondary?.isNotEmpty() == true }
+        compose.onNodeWithContentDescription("Reading tools").assertExists()
+        compose.onNodeWithContentDescription("Single edition").performClick()
+        compose.runOnIdle {
+            assertEquals("en", vm.tools.locale)
+            assertEquals(null, vm.reader?.secondary)
+            assertEquals("quran_deepseek_zh", vm.activeEdition?.code)
+        }
+    }
+
+    @Test
+    fun closingParallelWhileListeningKeepsRecordingPlaying() {
+        selectEdition("kjv")
+        compose.runOnIdle { vm.openChapter(43, 3, 16) }
+        waitUntil("John 3 did not load") { vm.reader?.chapter == 3 }
+        val track = vm.audioTracks(0).first()
+        val target = requireNotNull(vm.reader).primary.single { it.verse == 16 }
+        org.robolectric.shadows.ShadowMediaPlayer.addMediaInfo(
+            org.robolectric.shadows.util.DataSource.toDataSource(track.url),
+            org.robolectric.shadows.ShadowMediaPlayer.MediaInfo(900_000, 0),
+        )
+        compose.runOnIdle {
+            vm.setCompare(vm.editions.single { it.code == "cuv" })
+            vm.speakVerse(target)
+        }
+        waitUntil("Recording did not start") { vm.speechState.value.playing && vm.reader?.secondary != null }
+        val before = vm.speechState.value
+        assertTrue(before.remote)
+        assertEquals(16, before.verse)
+        compose.onNodeWithContentDescription("Single edition").performClick()
+        compose.runOnIdle {
+            assertNull(vm.reader?.comparison)
+            val now = vm.speechState.value
+            assertTrue(now.playing && now.remote)
+            assertEquals(before.verse, now.verse)
+            vm.speakChapter()
+        }
+        waitUntil("Recording did not pause") { vm.speechState.value.paused }
+        compose.runOnIdle {
+            val heard = requireNotNull(vm.tools.listening(requireNotNull(vm.activeEdition)))
+            assertEquals(track.url, heard.url)
+            assertTrue(heard.ms >= requireNotNull(track.verseStartMs[15]))
+            vm.stopSpeech()
+        }
+    }
+
+    @Test
+    fun recordingScopesAndToolSettingsFollowEdition() {
+        selectEdition("kjv")
+        compose.runOnIdle { vm.openChapter(43, 3, 16) }
+        waitUntil("John 3 did not load") { vm.reader?.chapter == 3 }
+        compose.runOnIdle {
+            assertEquals(1, vm.audioTracks(0).size)
+            assertEquals(21, vm.audioTracks(1).size)
+            assertEquals(1189, vm.audioTracks(2).size)
+            vm.speed(1.25f)
+            vm.sleep(15)
+            assertEquals(15, vm.sleepMinutes)
+            vm.sleep(0)
+            assertEquals(0, vm.sleepMinutes)
+            vm.selectAudioMode(AudioPlaybackMode.DEVICE)
+            assertTrue(vm.audioTracks(0).isEmpty())
+        }
+        selectEdition("quran_ar")
+        compose.runOnIdle {
+            assertEquals(114, vm.audioTracks(2).size)
+            assertEquals(1.25f, vm.tools.speed, .001f)
+        }
+        selectEdition("asv")
+        compose.runOnIdle { assertTrue(vm.audioTracks(2).isEmpty()) }
+    }
+
+    @Test
+    fun studyAndPlanUseTheCurrentChapter() {
+        selectEdition("kjv")
+        compose.runOnIdle {
+            vm.tools.plan("kjv", Plan(java.time.LocalDate.now().toEpochDay(), 365))
+            vm.openChapter(2, 26)
+        }
+        waitUntil("Exodus did not load") { vm.reader?.chapter == 26 }
+        compose.onNodeWithContentDescription("Reading tools").performClick()
+        compose.onNodeWithText("Mark as read").performScrollTo().performClick()
+        compose.runOnIdle { assertTrue("2:26" in vm.tools.read("kjv")) }
+        compose.onNodeWithText("Study guide").performScrollTo().performClick()
+        compose.onNodeWithText("Tabernacle").performScrollTo().performClick()
+        compose.onNodeWithText("1   Ark of the Covenant").performClick()
+        waitUntil("Study link did not open") { vm.reader?.chapter == 40 }
+        compose.runOnIdle { assertEquals(Screen.Reader(2,40,3), vm.screen) }
+    }
+
+    @Test
     fun readerControlsCollapseAndRestoreWithScrollDirection() {
         selectEdition("kjv")
         compose.runOnIdle { vm.openChapter(19, 119) }
         waitUntil("Psalm 119 did not load") { vm.reader?.chapter == 119 && vm.reader?.primary?.isNotEmpty() == true }
         compose.onNodeWithText("Psalms 119").assertExists()
-        compose.onNodeWithText("A+").assertExists()
+        compose.onNodeWithContentDescription("Parallel texts").assertExists()
         compose.onNodeWithContentDescription("Back").assertExists()
         val expandedBounds = compose.onNodeWithTag("readerTopBar").getUnclippedBoundsInRoot()
         val expandedHeight = expandedBounds.bottom - expandedBounds.top
 
         compose.onNodeWithTag("readerList").performScrollToIndex(20)
         compose.waitForIdle()
-        compose.onNodeWithText("A+").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Parallel texts").assertDoesNotExist()
         compose.onNodeWithContentDescription("Back").assertDoesNotExist()
         val collapsedBounds = compose.onNodeWithTag("readerTopBar").getUnclippedBoundsInRoot()
         val collapsedHeight = collapsedBounds.bottom - collapsedBounds.top
@@ -409,7 +566,7 @@ class EditionLanguageTest {
 
         compose.onNodeWithTag("readerList").performScrollToIndex(0)
         compose.waitForIdle()
-        compose.onNodeWithText("A+").assertExists()
+        compose.onNodeWithContentDescription("Parallel texts").assertExists()
         compose.onNodeWithContentDescription("Back").assertExists()
         val restoredBounds = compose.onNodeWithTag("readerTopBar").getUnclippedBoundsInRoot()
         assertTrue(restoredBounds.bottom - restoredBounds.top > collapsedHeight)

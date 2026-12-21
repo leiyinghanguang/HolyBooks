@@ -70,9 +70,11 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
     ) {
         val picker = remember(vm) { EditionPickerState() }
         EdgeNavigationHost(vm, allowForward = !picker.managing) { screen ->
-            // Before an edition is chosen the picker follows the phone language.
-            // Once an edition is active, its language drives both the picker and reader.
-            val locale = appLocale(vm.activeEdition?.language, phoneLocale)
+            val locale = when (val preference = vm.tools.locale) {
+                "auto" -> appLocale(vm.activeEdition?.language, phoneLocale)
+                "system" -> phoneLocale
+                else -> Locale.forLanguageTag(preference)
+            }
             ScreenLocale(locale) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),

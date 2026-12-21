@@ -95,7 +95,7 @@
 
     <string name="about_text">圣经版本：钦定本 KJV（1769）、美国标准本 ASV（1901）、世界英语圣经 WEB、杨氏直译本 YLT、和合本（1919）。均为公有领域（KJV 在英国受永久皇家版权限制）。\n\n古兰经：阿拉伯原文逐字取自 Tanzil Project（Uthmani，v1.1，CC BY 3.0，https://tanzil.net）。原文没有括号注释，应用也不添加。DeepSeek Flash 2 中文及 DS V4 Pro English 为项目所有者提供的独立译本，按提供的文本原样导入。译本表达经义，并非阿拉伯语原文。\n\nKJV、WEB 与和合本可从项目的 GitHub 音频仓库按章在线播放。KJV 可选 Kokoro AI 或轻音乐版，WEB 使用 David Williams 真人朗读，和合本可选磐石版、好牧人版和音乐版。播放时按各自的时间表逐节高亮，缺少时间的经节会跳过。在线播放失败会回退到设备已安装的离线 TTS。古兰经支持 MP3Quran 提供的 Saad Al-Ghamdi 阿拉伯语诵读。中英文译本可选择听阿拉伯语或用设备朗读译文。本应用无广告、无统计；网络权限仅用于可选音频及用户主动下载的经文版本。书签与笔记只保存在你的设备上。</string>
     <string name="choose_audio">选择音频来源</string>
-    <string name="audio_auto">自动（优先在线播放）</string>
+    <string name="audio_auto">自动选择录音</string>
     <string name="audio_rock">和合本 · 磐石版</string>
     <string name="audio_shepherd">和合本 · 好牧人版</string>
     <string name="audio_music">和合本 · 音乐版</string>

@@ -44,6 +44,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -88,6 +90,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -127,8 +130,8 @@ private fun ReaderTopBar(
     followEnabled: Boolean,
     onBack: () -> Unit,
     onSearch: () -> Unit,
-    onDecreaseFont: () -> Unit,
-    onIncreaseFont: () -> Unit,
+    onTools: () -> Unit,
+    onCompare: () -> Unit,
     onToggleFollow: () -> Unit,
 ) {
     val barHeight by animateDpAsState(
@@ -193,11 +196,11 @@ private fun ReaderTopBar(
                 exit = shrinkHorizontally() + fadeOut(),
             ) {
                 Row {
-                    IconButton(onClick = onDecreaseFont) {
-                        Text("A-", fontFamily = FontFamily.Serif, fontSize = 15.sp)
+                    IconButton(onClick=onCompare) {
+                        Icon(Icons.AutoMirrored.Filled.CompareArrows, stringResource(R.string.parallel))
                     }
-                    IconButton(onClick = onIncreaseFont) {
-                        Text("A+", fontFamily = FontFamily.Serif, fontSize = 18.sp)
+                    IconButton(onClick=onTools) {
+                        Icon(Icons.Filled.MoreVert, stringResource(R.string.reader_tools))
                     }
                 }
             }
@@ -244,6 +247,10 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
     var positioned by remember(target.bookId, target.chapter, target.focusVerse) { mutableStateOf(false) }
     var visibleVerse by remember(target.bookId, target.chapter, target.focusVerse) { mutableStateOf<Int?>(null) }
     var chromeVisible by remember(target.bookId, target.chapter) { mutableStateOf(true) }
+    var panel by remember { mutableStateOf<Panel?>(null) }
+    var rangeStart by remember(target) { mutableStateOf<Verse?>(null) }
+    panel?.let { ToolsPanel(vm,it){panel=null} }
+    rangeStart?.let { first -> if(ui!=null) MarkDialog(vm,ui,first){rangeStart=null} }
     var showAudioMode by remember { mutableStateOf(false) }
     val latestVisibleVerse by rememberUpdatedState(visibleVerse)
 
@@ -443,8 +450,8 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                         saveVisiblePosition()
                         vm.searchInChapter(target.bookId, target.chapter)
                     },
-                    onDecreaseFont = vm::decreaseFont,
-                    onIncreaseFont = vm::increaseFont,
+                    onTools = { panel=Panel.Menu },
+                    onCompare = { panel=Panel.Parallel },
                     onToggleFollow = vm::toggleSpeechFollow,
                 )
             },
@@ -484,6 +491,9 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                 modifier = Modifier.fillMaxSize().padding(padding),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                ui?.comparison?.let { other ->
+                    ComparisonBar(vm,ui,other)
+                }
                 revisionEntry?.let { saved ->
                     if (saved.verse == target.focusVerse || target.focusVerse == null) {
                         Surface(
@@ -522,8 +532,9 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                             }
                             items(ui.primary, key = { it.verse }) { verse ->
                                 QuranAyahRow(
+                                    markedColor = vm.tools.color(ui.edition.code,verse),
                                     verse = verse,
-                                    translation = translations[verse.verse]?.text,
+                                    translation = comparisonText(ui, translations[verse.verse]),
                                     fontSize = vm.fontSize,
                                     fontFamily = vm.readingFont.family,
                                     isSelected = selected?.verse == verse.verse,
@@ -537,6 +548,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                             item { Spacer(Modifier.height(120.dp)) }
                         }
                     } else {
+                        val translations = ui.secondary?.associateBy { it.verse }.orEmpty()
                         LazyColumn(
                             state = listState,
                             modifier = Modifier
@@ -552,6 +564,8 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                         ) {
                             items(ui.primary, key = { it.verse }) { verse ->
                                 VerseRow(
+                                    translation = comparisonText(ui, translations[verse.verse]),
+                                    markedColor = vm.tools.color(ui.edition.code,verse),
                                     verse = verse,
                                     fontSize = vm.fontSize,
                                     fontFamily = vm.readingFont.family,
@@ -591,6 +605,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                     Column(
                         modifier = Modifier
                             .navigationBarsPadding()
+                            .verticalScroll(rememberScrollState())
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -691,6 +706,10 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                             }) {
                                 Text(stringResource(R.string.share))
                             }
+                        }
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
+                            TextButton({rangeStart=current;selected=null}) {Text(stringResource(R.string.mark_range))}
+                            TextButton({panel=Panel.Study;selected=null}) {Text(stringResource(R.string.study))}
                         }
                     }
                 }
@@ -899,6 +918,7 @@ private fun VerseNumber(number: Int, fontSize: Int, modifier: Modifier) {
 
 @Composable
 private fun QuranAyahRow(
+    markedColor: Int,
     verse: Verse,
     translation: String?,
     fontSize: Int,
@@ -911,6 +931,7 @@ private fun QuranAyahRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .background(markerColor(markedColor),RoundedCornerShape(8.dp))
             .verseHighlight(isSpeaking, isSelected)
             .clickable(onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 10.dp),
@@ -936,22 +957,36 @@ private fun QuranAyahRow(
         }
         if (!translation.isNullOrBlank()) {
             Spacer(Modifier.height(6.dp))
-            Text(
-                text = translation,
-                modifier = Modifier.padding(start = numberWidth, end = 4.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = fontFamily,
-                    fontSize = fontSize.sp,
-                    lineHeight = (fontSize * 1.6f).sp,
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            ParallelVerse(translation, fontSize, fontFamily, Modifier.padding(start = numberWidth, end = 4.dp))
         }
     }
 }
 
 @Composable
+private fun ParallelVerse(text: String, fontSize: Int, family: FontFamily, modifier: Modifier = Modifier) {
+    val rule = MaterialTheme.colorScheme.tertiary.copy(alpha = .45f)
+    val sizeSp = (fontSize - 1).coerceAtLeast(13)
+    Text(
+        text = text,
+        modifier = modifier.fillMaxWidth().drawBehind {
+            val x = if (layoutDirection == LayoutDirection.Rtl) size.width else 0f
+            val inset = 4.dp.toPx()
+            drawLine(rule, Offset(x, inset), Offset(x, size.height - inset), 1.dp.toPx())
+        }.padding(start = 10.dp, bottom = 4.dp),
+        style = MaterialTheme.typography.bodyMedium.copy(
+            textDirection = TextDirection.Content,
+            fontFamily = family,
+            fontSize = sizeSp.sp,
+            lineHeight = (sizeSp * 1.62f).sp,
+        ),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
 private fun VerseRow(
+    translation: String?,
+    markedColor: Int,
     verse: Verse,
     fontSize: Int,
     fontFamily: FontFamily,
@@ -963,6 +998,7 @@ private fun VerseRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(markerColor(markedColor),RoundedCornerShape(8.dp))
             .verseHighlight(isSpeaking, isSelected)
             .clickable(onClick = onClick)
             .padding(horizontal = 9.dp, vertical = if (verse.paragraphStart) 10.dp else 4.dp),
@@ -972,16 +1008,23 @@ private fun VerseRow(
             fontSize = fontSize,
             modifier = Modifier.width(numberWidth).padding(top = (fontSize * 0.22f).dp),
         )
-        Text(
-            text = verse.text,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontFamily = fontFamily,
-                fontSize = fontSize.sp,
-                lineHeight = (fontSize * 1.7f).sp,
-            ),
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Justify,
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = verse.text,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    textDirection = TextDirection.Content,
+                    fontFamily = fontFamily,
+                    fontSize = fontSize.sp,
+                    lineHeight = (fontSize * 1.7f).sp,
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Justify,
+            )
+            if (!translation.isNullOrBlank()) {
+                Spacer(Modifier.height(6.dp))
+                ParallelVerse(translation, fontSize, fontFamily)
+            }
+        }
     }
 }
 
@@ -989,7 +1032,7 @@ internal fun verseNumberFontSize(fontSize: Int): Float = (fontSize * 0.68f).coer
 
 internal fun verseNumberColumnWidth(fontSize: Int): Float = (fontSize * 1.8f).coerceAtLeast(32f)
 
-private fun AudioPlaybackMode.label() = when (this) {
+internal fun AudioPlaybackMode.label() = when (this) {
     AudioPlaybackMode.AUTO -> R.string.audio_auto
     AudioPlaybackMode.ROCK -> R.string.audio_rock
     AudioPlaybackMode.SHEPHERD -> R.string.audio_shepherd
@@ -1006,7 +1049,7 @@ private fun AudioPlaybackMode.label() = when (this) {
 }
 
 @Composable
-private fun AudioModeDialog(
+internal fun AudioModeDialog(
     editionCode: String?,
     selected: AudioPlaybackMode,
     voices: Set<QuranVoice>,

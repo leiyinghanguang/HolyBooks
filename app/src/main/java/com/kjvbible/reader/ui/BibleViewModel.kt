@@ -1,6 +1,7 @@
 package com.kjvbible.reader.ui
 
 import android.app.Application
+import androidx.core.content.edit
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +10,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kjvbible.reader.R
 import com.kjvbible.reader.data.BibleRepository
+import com.kjvbible.reader.data.AudioShelf
+import com.kjvbible.reader.data.clip
 import com.kjvbible.reader.data.Book
 import com.kjvbible.reader.data.Bookmark
 import com.kjvbible.reader.data.ChapterRef
@@ -64,6 +67,7 @@ data class ReaderUi(
     val prev: ChapterRef?,
     val next: ChapterRef?,
     val bookmarked: Set<Int>,
+    val comparison: Edition? = null,
 )
 
 data class ContinueReading(
@@ -147,6 +151,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     fun bookName(book: Book): String = if (book.collectionId == 2) surahName(book) else book.displayName(
         activeEdition?.language ?: "en",
     )
+    internal val tools = ReaderTools(app)
     val speaker = OfflineSpeaker(app)
     private val onlineSpeaker = OnlineChapterSpeaker { handleOnlineAudioFailure() }
     private val speechBackend = MutableStateFlow(SpeechBackend.TTS)
@@ -168,18 +173,33 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     private val checking = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
     internal fun checkingVoices(code: String?) = checking[code] == true
 
-    // Opening a translation only reads local timing files. A network check requires a tap.
-    internal fun loadVoices(code: String, online: Boolean) {
+    private val autoChecked = mutableSetOf<String>()
+
+    internal fun preloadVoices(code: String) {
+        val checkNetwork = tools.discovery && autoChecked.add(code)
+        loadVoices(code, online = checkNetwork, notify = false)
+    }
+
+    internal fun loadVoices(code: String, online: Boolean, notify: Boolean = true) {
         val missing = QuranVoice.entries.filter { it.edition == code && it !in recordings }
         if (missing.isEmpty() || checkingVoices(code)) return
         if (online) checking[code] = true
         viewModelScope.launch {
             try {
-                missing.map { voice -> async {
-                    val chapters = voicePacks.load(voice, allowNetwork = online)
-                    if (chapters.isNotEmpty()) recordings[voice] = chapters
-                } }.awaitAll()
-                if (online && activeEdition?.code == code && missing.none { it in recordings }) {
+                missing
+                    .map { voice ->
+                        async {
+                            val chapters = voicePacks.load(voice, allowNetwork = online)
+                            if (chapters.isNotEmpty()) recordings[voice] = chapters
+                        }
+                    }
+                    .awaitAll()
+                if (
+                    notify &&
+                        online &&
+                        activeEdition?.code == code &&
+                        missing.none { it in recordings }
+                ) {
                     audioNoticeRes = R.string.audio_no_new_voices
                 }
             } finally {
@@ -187,16 +207,19 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
     val remoteCatalog = RemoteBibleCatalog(app)
     var remoteDownload by mutableStateOf<RemoteEditionDownload?>(null)
         private set
     var lastInstalledEditionCode by mutableStateOf<String?>(null)
         private set
-    private var bibleAudioMode by mutableStateOf(AudioPlaybackMode.fromId(repo.audioMode))
+    private val bibleModes = androidx.compose.runtime.mutableStateMapOf<String, AudioPlaybackMode>()
     private val quranModes = androidx.compose.runtime.mutableStateMapOf<String, AudioPlaybackMode>()
     val audioMode: AudioPlaybackMode
         get() {
-            val edition = activeEdition?.takeIf { it.isQuran } ?: return bibleAudioMode
+            val edition = activeEdition ?: return AudioPlaybackMode.AUTO
+            if (!edition.isQuran) return bibleModes[edition.code] ?:
+                AudioPlaybackMode.fromId(tools.preferences.getString("voice.${edition.code}", repo.audioMode))
             return quranModes[edition.code] ?: quranPlaybackMode(
                 edition.code, repo.quranAudioMode(edition.code), availableVoices,
             )
@@ -279,7 +302,305 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     private var mediaTransition = false
     private var mediaTransitionJob: Job? = null
 
+
+    internal val shelf = AudioShelf(app)
+    private var timer: Job? = null
+    internal var sleepMinutes by mutableIntStateOf(0)
+        private set
+
+    private var finalChapter: Pair<Int, Int>? = null
+    private var studyQueue = false
+    private var failover: (() -> Unit)? = null
+    private var pendingResume: Listening? = null
+
+    private fun stopAtBoundary(book: Int, chapter: Int): Boolean {
+        if (sleepMinutes != -1) return false
+        val end = finalChapter
+        if (end == null || end == (book to chapter)) return false
+        sleep(0)
+        return true
+    }
+
+    internal fun sleep(minutes: Int) {
+        timer?.cancel()
+        sleepMinutes = minutes
+        val state = speechState.value
+        finalChapter =
+            if (minutes == -1) {
+                val b = state.bookId ?: reader?.book?.id
+                val c = state.chapter ?: reader?.chapter
+                if (b != null && c != null) b to c else null
+            } else null
+        if (minutes > 0)
+            timer =
+                viewModelScope.launch {
+                    val end = android.os.SystemClock.elapsedRealtime() + minutes * 60_000L
+                    while (true) {
+                        val left = end - android.os.SystemClock.elapsedRealtime()
+                        if (left <= 0) break
+                        sleepMinutes = ((left + 59999) / 60000).toInt()
+                        delay(minOf(10000L, left))
+                    }
+                    sleepMinutes = 0
+                    stopSpeech()
+                }
+    }
+
+    internal fun speed(rate: Float) {
+        tools.playbackRate(rate)
+        onlineSpeaker.playbackRate(rate)
+        speaker.playbackRate(rate)
+    }
+
+    private fun rememberSpeech(state: SpeechState) {
+        if (!state.playing && !state.paused) return
+        val e = activeEdition ?: return
+        val book = state.bookId ?: return
+        val ch = state.chapter ?: return
+        val ref = Passage(book, ch, state.verse ?: 1)
+        val offset = if (state.remote && !studyQueue) onlineSpeaker.offset() else null
+        tools.save(
+            e,
+            Listening(
+                ref,
+                audioMode.id,
+                offset?.second ?: 0,
+                offset?.first.orEmpty(),
+                e.contentRevision,
+            ),
+        )
+    }
+
+    internal fun continueListening() {
+        val e = activeEdition ?: return
+        val saved = tools.listening(e) ?: return
+        if (books.none { it.id == saved.ref.book && saved.ref.chapter in 1..it.chapters }) return
+        openChapter(saved.ref.book, saved.ref.chapter, saved.ref.verse)
+        pendingResume = saved
+    }
+
+    internal fun setCompare(other: Edition?) {
+        val e = activeEdition ?: return
+        if (other != null && (other.id == e.id || e.collectionId != other.collectionId)) return
+        tools.compare(e, other)
+        val current = reader ?: return
+        if (current.edition.id != e.id || current.comparison?.id == other?.id) return
+        reader = current.copy(secondary = null, comparison = other)
+        if (other != null)
+            viewModelScope.launch {
+                if (other.isQuran) preloadVoices(other.code)
+                val rows = repo.chapter(other.primaryVersionId, current.book.id, current.chapter)
+                val now = reader ?: return@launch
+                if (
+                    now.edition.id == e.id &&
+                        now.book.id == current.book.id &&
+                        now.chapter == current.chapter &&
+                        now.comparison?.id == other.id
+                )
+                    reader = now.copy(secondary = rows)
+            }
+    }
+
+    internal fun jump(p: Passage, beforeOpen: () -> Unit = {}, missing: () -> Unit) {
+        val e = activeEdition ?: return
+        viewModelScope.launch {
+            val exists =
+                repo.chapter(e.primaryVersionId, p.book, p.chapter).any {
+                    it.verse == p.verse && it.text.isNotBlank()
+                }
+            if (activeEdition?.id != e.id) return@launch
+            if (exists) {
+                beforeOpen()
+                openChapter(p.book, p.chapter, p.verse)
+            } else missing()
+        }
+    }
+
+    internal fun sourceFor(e: Edition): String? {
+        val mode =
+            if (e.id == activeEdition?.id) audioMode
+            else if (e.isQuran)
+                quranPlaybackMode(e.code, repo.quranAudioMode(e.code), availableVoices)
+            else
+                AudioPlaybackMode.fromId(
+                    tools.preferences.getString("voice." + e.code, repo.audioMode)
+                )
+        if (mode == AudioPlaybackMode.DEVICE) return null
+        return when (e.code) {
+            "kjv" -> if (mode == AudioPlaybackMode.KJV_MUSIC) "kjv_music" else "kjv"
+            "web" -> "web"
+            "cuv" -> cuvAudioCatalog.sourceKey(mode.id)
+            else -> if (e.isQuran) mode.id else null
+        }
+    }
+
+    private fun tracks(
+        e: Edition,
+        source: String,
+        book: Int,
+        chapter: Int,
+        verse: Int? = null,
+    ): List<OnlineChapter> {
+        return when {
+            !e.isQuran -> playbackPlan.chapters(source, book, chapter, verse)
+            source == "ghamdi" -> quranAudioCatalog.chapters(book)
+            else ->
+                recordings.entries
+                    .firstOrNull { it.key.key == source && it.key.edition == e.code }
+                    ?.value
+                    .orEmpty()
+                    .dropWhile { it.bookId != book }
+        }
+    }
+
+    internal fun downloadAudio(scope: Int, remove: Boolean = false, clear: Boolean = false) {
+        if (clear) {
+            shelf.change(viewModelScope, emptyList(), clear = true)
+            return
+        }
+        val audio = audioTracks(scope)
+        if (audio.isNotEmpty()) shelf.change(viewModelScope, audio, remove)
+    }
+
+    internal fun audioTracks(scope: Int): List<OnlineChapter> {
+        val e = activeEdition ?: return emptyList()
+        val source = sourceFor(e) ?: return emptyList()
+        val b = if (scope == 2) books.firstOrNull()?.id else reader?.book?.id
+        val c = if (scope == 0) reader?.chapter ?: return emptyList() else 1
+        val items =
+            tracks(e, source, b ?: return emptyList(), c).takeWhile {
+                scope == 2 || (it.bookId == b && (scope == 1 || it.chapter == c))
+            }
+        return items.filter { it.deviceVerses == null && it.url.isNotBlank() }.distinctBy { it.url }
+    }
+
+    private fun beginPractice(e: Edition, book: Int, ch: Int, start: Int = 1): Boolean {
+        val other = tools.companion(e, editions)
+        if ((other == null || tools.order(e) == 0) && tools.repeat(e) == 1) return false
+        stopSpeech()
+        studyQueue = true
+        val gen = speechLoadGeneration
+        practiceChapter(e, book, ch, start, gen)
+        return true
+    }
+
+    private fun practiceChapter(e: Edition, book: Int, ch: Int, start: Int, gen: Int) {
+        if (gen != speechLoadGeneration) return
+        if (stopAtBoundary(book, ch)) {
+            stopSpeech()
+            return
+        }
+        holdMediaServiceDuringTransition()
+        viewModelScope.launch {
+            val primary = repo.chapter(e.primaryVersionId, book, ch).filter { it.verse >= start }
+            val other = tools.companion(e, editions)
+            val secondary =
+                other
+                    ?.let { repo.chapter(it.primaryVersionId, book, ch).associateBy { it.verse } }
+                    .orEmpty()
+            if (gen != speechLoadGeneration) return@launch
+            val tracksByEdition = mutableMapOf<Int, List<OnlineChapter>>()
+            var index = 0
+            var step = 0
+            var otherUnavailable = false
+            val queue = ArrayDeque<Pair<Edition, Verse>>()
+            fun next() {
+                if (gen != speechLoadGeneration) return
+                failover = null
+                // Closing the panel must also discard the other voice queued for this verse.
+                val enabled =
+                    tools.companion(e, editions)?.id.takeIf {
+                        tools.order(e) != 0 && !otherUnavailable
+                    }
+                queue.removeAll { it.first.id != e.id && it.first.id != enabled }
+                while (queue.isEmpty() && index < primary.size) {
+                    val verse = primary[index++]
+                    val companion = other?.takeIf { enabled == it.id }
+                    queue.addAll(
+                        practiceSteps(
+                            e,
+                            verse,
+                            companion,
+                            secondary[verse.verse],
+                            tools.order(e),
+                            tools.repeat(e),
+                        )
+                    )
+                }
+                if (queue.isEmpty()) {
+                    val target = neighbor(book, ch, 1)
+                    if (target == null) {
+                        stopSpeech()
+                        if (sleepMinutes == -1) sleep(0)
+                    } else practiceChapter(e, target.bookId, target.chapter, 1, gen)
+                    return
+                }
+                val (edition, verse) = queue.removeFirst()
+                val currentStep = ++step
+                val source =
+                    sourceFor(edition)?.takeUnless {
+                        it == "ghamdi" &&
+                            edition.code != "quran_ar" &&
+                            tools.order(e) != 0 &&
+                            other != null
+                    }
+                val segment =
+                    source?.let {
+                        tracksByEdition
+                            .getOrPut(edition.id) {
+                                tracks(edition, it, book, ch).takeWhile { item ->
+                                    item.bookId == book && item.chapter == ch
+                                }
+                            }
+                            .firstNotNullOfOrNull { item -> item.clip(verse.verse) }
+                    }
+                fun advance() {
+                    viewModelScope.launch {
+                        kotlinx.coroutines.yield()
+                        if (gen == speechLoadGeneration && currentStep == step) next()
+                    }
+                }
+                fun offline() {
+                    if (gen != speechLoadGeneration) return
+                    failover = null
+                    onlineSpeaker.stop()
+                    speechBackend.value = SpeechBackend.TTS
+                    speaker.speakSupplement(listOf(verse), edition.ttsLanguage) { success ->
+                        if (gen == speechLoadGeneration) {
+                            if (success) advance()
+                            else {
+                                audioNoticeRes = R.string.speech_language_missing
+                                if (edition.id != e.id) {
+                                    otherUnavailable = true
+                                    advance()
+                                } else stopSpeech()
+                            }
+                        }
+                    }
+                }
+                if (segment == null) offline()
+                else {
+                    speechBackend.value = SpeechBackend.ONLINE
+                    failover = {
+                        audioNoticeRes = R.string.online_audio_fallback
+                        offline()
+                    }
+                    onlineSpeaker.play(listOf(segment), source, verse.verse, ::advance)
+                }
+            }
+            next()
+        }
+    }
+
     init {
+        onlineSpeaker.localFile = shelf::resolve
+        onlineSpeaker.onBoundary = ::stopAtBoundary
+        speaker.onBoundary = ::stopAtBoundary
+        onlineSpeaker.playbackRate(tools.speed)
+        speaker.playbackRate(tools.speed)
+        viewModelScope.launch {
+            while(true) { delay(5_000); if(speechState.value.playing) rememberSpeech(speechState.value) }
+        }
         viewModelScope.launch {
             try {
                 editions = repo.editions()
@@ -292,6 +613,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                 allBooks = repo.books()
                 val saved = editions.firstOrNull { it.id == repo.editionId }
                 activeEdition = saved
+                if (saved?.isQuran == true) loadVoices(saved.code, false)
                 editionBooks = saved?.let { repo.booksForEdition(it) }.orEmpty()
                 screen = if (saved == null) Screen.Picker else Screen.Home
                 bookmarks = repo.bookmarks()
@@ -347,6 +669,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         setEditionVisible(edition, true)
         repo.editionId = edition.id
         activeEdition = edition
+        if (edition.isQuran) preloadVoices(edition.code)
         editionBooks = if (edition.primaryVersionId < 1_000) {
             allBooks.filter { it.collectionId == edition.collectionId }
         } else {
@@ -515,7 +838,10 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun loadChapter(bookId: Int, chapter: Int) {
         val edition = activeEdition ?: return
-        if (edition.isQuran) loadVoices(edition.code, online = false)
+        if (edition.isQuran) {
+            preloadVoices(edition.code)
+            tools.companion(edition,editions)?.let { preloadVoices(it.code) }
+        }
         val token = ++loadToken
         reader = null
         error = null
@@ -523,9 +849,14 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val book = books.firstOrNull { it.id == bookId } ?: return@launch
                 val primary = repo.chapter(edition.primaryVersionId, bookId, chapter)
-                val secondary = edition.secondaryVersionId?.let { repo.chapter(it, bookId, chapter) }
                 val bismillah = if (edition.primaryVersionId == 6) repo.bismillah(bookId) else null
                 val marked = repo.bookmarkIds(edition.code, bookId, chapter)
+                var compare: Edition?
+                var secondary: List<Verse>?
+                do {
+                    compare = tools.companion(edition, editions)
+                    secondary = compare?.let { repo.chapter(it.primaryVersionId, bookId, chapter) }
+                } while (token == loadToken && compare != tools.companion(edition, editions))
                 if (token != loadToken) return@launch
                 reader = ReaderUi(
                     edition = edition,
@@ -533,11 +864,28 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                     chapter = chapter,
                     primary = primary,
                     secondary = secondary,
+                    comparison = compare,
                     bismillah = bismillah,
                     prev = neighbor(bookId, chapter, -1),
                     next = neighbor(bookId, chapter, 1),
                     bookmarked = marked,
                 )
+                val pos=pendingResume
+                if (pos!=null && pos.ref.book==bookId && pos.ref.chapter==chapter) {
+                    pendingResume=null
+                    if(edition.isQuran) {
+                        val voice=QuranVoice.entries.find { it.key==pos.source && it.edition==edition.code }
+                        if(voice!=null && voice !in recordings) {
+                            val rows=voicePacks.load(voice,false)
+                            if(rows.isNotEmpty()) recordings[voice]=rows
+                        }
+                    }
+                    if (token!=loadToken) return@launch
+                    if(!beginPractice(edition,bookId,chapter,pos.ref.verse) &&
+                        !(canUseOnlineAudio(edition) && startOnlineChapter(edition,bookId,chapter,pos.ref.verse,pos))) {
+                        startOfflineChapter(edition,bookId,chapter,null,pos.ref.verse)
+                    }
+                }
             } catch (c: CancellationException) {
                 throw c
             } catch (t: Throwable) {
@@ -647,6 +995,73 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ------------------------------------------------------------- bookmarks
+
+    internal var transferBusy by mutableStateOf(false)
+        private set
+
+    internal var transferResult by mutableStateOf<Int?>(null)
+
+    internal fun transfer(uri: android.net.Uri, kind: Int) {
+        if (transferBusy || uri.scheme != "content") return
+        transferBusy = true
+        transferResult = null
+        viewModelScope.launch {
+            try {
+                val resolver = application.contentResolver
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    fun write(data: ByteArray) {
+                        val out = resolver.openOutputStream(uri, "wt") ?: error("Cannot write")
+                        out.use { it.write(data) }
+                    }
+                    var old: ByteArray? = null
+                    if (kind != 0) {
+                        old =
+                            resolver.openInputStream(uri)?.use {
+                                com.kjvbible.reader.data.Archive.read(it)
+                            } ?: error("Cannot read")
+                        repo.importStudy(old, tools.preferences)
+                    }
+                    if (kind != 1) {
+                        val data = repo.exportStudy(tools.preferences)
+                        if (kind == 2 && old != null) {
+                            val copy =
+                                android.util.AtomicFile(
+                                    java.io.File(application.noBackupFilesDir, "before-sync.json")
+                                )
+                            val dst = copy.startWrite()
+                            try {
+                                dst.write(old)
+                                copy.finishWrite(dst)
+                            } catch (e: Exception) {
+                                copy.failWrite(dst)
+                                throw e
+                            }
+                        }
+                        try {
+                            write(data)
+                        } catch (e: Exception) {
+                            if (old != null)
+                                runCatching { write(old) }.exceptionOrNull()?.let(e::addSuppressed)
+                            throw e
+                        }
+                    }
+                }
+                transferResult = R.string.backup_ok
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                transferResult = R.string.backup_error
+            } finally {
+                transferBusy = false
+                tools.refresh()
+                refreshBookmarks()
+                reader?.let { cur ->
+                    val ids = repo.bookmarkIds(cur.edition.code, cur.book.id, cur.chapter)
+                    if (reader === cur) reader = cur.copy(bookmarked = ids)
+                }
+            }
+        }
+    }
 
     fun refreshBookmarks() {
         viewModelScope.launch { bookmarks = repo.bookmarks() }
@@ -844,6 +1259,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
             if (speechBackend.value == SpeechBackend.ONLINE) onlineSpeaker.pause() else speaker.pause()
         } else if (state.paused && state.chapterMode) {
             if (speechBackend.value == SpeechBackend.ONLINE) onlineSpeaker.resume() else speaker.resume()
+        } else if (beginPractice(ui.edition,ui.book.id,ui.chapter)) {
+            return
         } else if (canUseOnlineAudio(ui)) {
             if (!startOnlineChapter(ui)) {
                 startOfflineChapter(ui.edition, ui.book.id, ui.chapter, ui.bismillah)
@@ -868,28 +1285,17 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         bookId: Int,
         chapter: Int,
         startVerse: Int? = null,
+        resume: Listening? = null,
     ): Boolean {
-        val mode = audioMode
-        val source = when (edition.code) {
-            "kjv" -> if (mode == AudioPlaybackMode.KJV_MUSIC) "kjv_music" else "kjv"
-            "web" -> "web"
-            "cuv" -> cuvAudioCatalog.sourceKey(mode.id)
-            else -> if (edition.isQuran) mode.id else return false
-        }
-        val chapters = when {
-            !edition.isQuran -> playbackPlan.chapters(source, bookId, chapter, startVerse)
-            mode == AudioPlaybackMode.GHAMDI -> quranAudioCatalog.chapters(bookId)
-            else -> {
-                val voice = availableVoices.find { it.key == source && it.edition == edition.code } ?: return false
-                recordings[voice].orEmpty().dropWhile { it.bookId != bookId }
-            }
-        }
+        val source = sourceFor(edition) ?: return false
+        val chapters = tracks(edition,source,bookId,chapter,startVerse)
         val first = chapters.firstOrNull() ?: return false
         if (first.bookId != bookId || first.chapter != chapter) return false
         if (startVerse != null && first.deviceVerses == null &&
             first.verseStartMs.getOrNull(startVerse - 1) == null
         ) return false
         stopSpeech()
+        if(resume!=null && resume.source==audioMode.id && resume.url==first.url) onlineSpeaker.resumeAt(resume.ms)
         playQueue(edition, source, chapters, startVerse, speechLoadGeneration)
         return true
     }
@@ -904,6 +1310,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         if (generation != speechLoadGeneration || activeEdition?.id != edition.id || chapters.isEmpty()) return
         val first = chapters.first()
+        if (stopAtBoundary(first.bookId,first.chapter)) { stopSpeech(); return }
         val range = first.deviceVerses
         if (range == null) {
             val gap = chapters.indexOfFirst { it.deviceVerses != null }
@@ -935,6 +1342,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun handleOnlineAudioFailure() {
         if (speechBackend.value != SpeechBackend.ONLINE) return
+        failover?.let { it(); return }
         val failed = onlineSpeaker.state.value
         val edition = activeEdition ?: return
         val startVerse = onlineSpeaker.fallbackVerse()
@@ -973,6 +1381,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun startChapterSpeech(bookId: Int, chapter: Int) {
         val edition = activeEdition ?: return
+        if (beginPractice(edition,bookId,chapter)) return
         if (canUseOnlineAudio(edition) && startOnlineChapter(edition, bookId, chapter)) return
         val request = ++speechLoadGeneration
         speechBackend.value = SpeechBackend.TTS
@@ -1003,6 +1412,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                 return
             }
         }
+        if (beginPractice(ui.edition,ui.book.id,ui.chapter,verse.verse)) return
         if (canUseOnlineAudio(ui) && startOnlineChapter(ui, verse.verse)) return
         startBookSpeechFrom(ui, verse.verse)
     }
@@ -1085,6 +1495,10 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         }
 
         clearMediaTransition()
+        if(state.playing && sleepMinutes==-1 && finalChapter==null) {
+            state.bookId?.let { b -> state.chapter?.let { c -> finalChapter=b to c } }
+        }
+        rememberSpeech(state)
         mediaServiceStarted = true
         val bookId = state.bookId ?: reader?.book?.id
         val chapter = state.chapter ?: reader?.chapter
@@ -1107,6 +1521,10 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun stopSpeech() {
+        rememberSpeech(if(speechBackend.value==SpeechBackend.ONLINE) onlineSpeaker.state.value else speaker.state.value)
+        pendingResume=null
+        failover=null
+        studyQueue=false
         clearMediaTransition()
         speechLoadGeneration++
         speechBackend.value = SpeechBackend.TTS
@@ -1148,8 +1566,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
             quranModes[edition.code] = mode
             repo.saveQuranAudioMode(edition.code, mode.id)
         } else {
-            bibleAudioMode = mode
-            repo.audioMode = mode.id
+            bibleModes[edition?.code ?: return] = mode
+            tools.preferences.edit { putString("voice.${edition.code}", mode.id) }
         }
     }
 
@@ -1162,6 +1580,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        rememberSpeech(speechState.value)
         clearMediaTransition()
         stopManagedMediaService()
         speechLoadGeneration++

@@ -50,7 +50,7 @@ private val storiesByBook: Map<Int, List<BibleStory>> = listOf(
     BibleStory(31, 2, "bible_stories/0031.webp", "5-12", 0.77778f, "天使击杀埃及人长子", "Angel kills Egyptian firstborn son", "الملاك يقتل الابن المصري البكر"),
     BibleStory(32, 2, "bible_stories/0032.webp", "5-12", 0.77778f, "法老认输", "Pharaoh surrenders", "فرعون يستسلم"),
     BibleStory(33, 2, "bible_stories/0033.webp", "14", 1.24138f, "法老和他的部下全都葬身海底", "Pharaoh and his men were all buried under the sea", "ودُفن فرعون ورجاله تحت البحر"),
-    BibleStory(34, 2, "bible_stories/0034.webp", "16", 0.77778f, "摩西举杖开泉，百姓们欢呼着取水解渴", "Moses raised his staff to open a spring, and the people cheered and drew water to quench their thirst.", "ورفع موسى عصاه ليفتح نبعًا، ففرح الشعب واستقوا ماءً ليروي عطشهم."),
+    BibleStory(34, 2, "bible_stories/0034.webp", "17", 0.77778f, "摩西举杖开泉，百姓们欢呼着取水解渴", "Moses raised his staff to open a spring, and the people cheered and drew water to quench their thirst.", "ورفع موسى عصاه ليفتح نبعًا، ففرح الشعب واستقوا ماءً ليروي عطشهم."),
     BibleStory(36, 2, "bible_stories/0036.webp", "19-20", 0.77778f, "摩西捧着法版下西奈山", "Moses descended from Mount Sinai holding the tablets of the law", "نزل موسى من جبل سيناء حاملاً لوحي الشريعة"),
     BibleStory(37, 4, "bible_stories/0037.webp", "11-16", 0.77778f, "展示从迦南地采摘的果实", "Displaying fruits picked from the land of Canaan", "عرض الثمار المقطوفة من أرض كنعان"),
     BibleStory(38, 4, "bible_stories/0038.webp", "11-16", 0.80556f, "大地忽然裂口，吞没了叛逆者", "The earth suddenly opened and swallowed up the rebels", "انفتحت الأرض فجأة وابتلعت المتمردين"),
@@ -257,3 +257,11 @@ private val storiesByBook: Map<Int, List<BibleStory>> = listOf(
     .groupBy { it.bookId }
 
 internal fun bibleStoriesForBook(bookId: Int): List<BibleStory> = storiesByBook[bookId].orEmpty()
+
+internal fun storiesAt(book:Int,chapter:Int) = bibleStoriesForBook(book).filter { story ->
+    story.chapters.split(',').any { field ->
+        val parts=field.trim().split('-')
+        val start=parts.first().toIntOrNull() ?: return@any false
+        chapter in start..(parts.last().toIntOrNull() ?: start)
+    }
+}

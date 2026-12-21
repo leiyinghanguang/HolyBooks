@@ -24,8 +24,8 @@ android {
         applicationId = "com.kjvbible.reader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 51
-        versionName = "0.7.26"
+        versionCode = 52
+        versionName = "0.8.0"
         resourceConfigurations += listOf("en", "zh-rCN", "zh-rTW", "ar")
     }
 
@@ -41,6 +41,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
