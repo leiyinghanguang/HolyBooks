@@ -103,6 +103,16 @@ class EditionLanguageTest {
     @Test
     @Config(qualifiers = "en-w1024dp-h768dp-160dpi")
     fun tabletShowsBothShelvesAtTheSameHeight() {
+        assertAlignedShelves()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w900dp-h768dp-160dpi")
+    fun decoratedShelvesStayAlignedNearHeaderBreakpoint() {
+        assertAlignedShelves()
+    }
+
+    private fun assertAlignedShelves() {
         compose.onNodeWithTag("shelfColumns").assertExists()
         val bible = compose.onNodeWithTag("editionCard-kjv").getUnclippedBoundsInRoot()
         val quran = compose.onNodeWithTag("editionCard-quran_ar").getUnclippedBoundsInRoot()

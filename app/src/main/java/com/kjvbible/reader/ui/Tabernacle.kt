@@ -105,8 +105,7 @@ internal fun ShelfFinial(modifier: Modifier, reverse: Boolean, color: Color) {
 internal fun ShelfBanner(teal: Boolean, title: String, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val wide = maxWidth > 400.dp
-        val valance = if (teal) null else ImageBitmap.imageResource(R.drawable.bible_valance)
-        ClothPanel(teal, squareBottom = true, valance = valance) {
+        ClothPanel(teal, squareBottom = true, wingBands = !teal) {
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = if (wide) 67.dp else 54.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -222,7 +221,7 @@ internal fun WovenEdge(modifier: Modifier, teal: Boolean) {
     })
 }
 
-/** The rails are part of the shelf so they scroll and resize with its edition rows. */
+/** Frame the rows below the continuous horizontal trim of the shelf banner. */
 @Composable
 internal fun Modifier.bibleCurtains(): Modifier {
     val cloth = ImageBitmap.imageResource(R.drawable.bible_curtain)
@@ -266,7 +265,7 @@ internal fun ClothPanel(
     modifier: Modifier = Modifier,
     squareBottom: Boolean = false,
     oliveBranches: Boolean = false,
-    valance: ImageBitmap? = null,
+    wingBands: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -281,9 +280,6 @@ internal fun ClothPanel(
                     val w = size.width
                     val h = size.height
                     val band = hemHeight.toPx()
-                    val panel = IntSize(w.roundToInt(), (h - band).roundToInt())
-                    // Keep the full width of the embroidery and the dark centre behind the title.
-                    val cropHeight = valance?.let { (it.width * (h - band) / w).roundToInt().coerceIn(1, it.height) }
                     val velvet = if (teal) {
                         listOf(Color(0xFF0B3339), Color(0xFF1C6063), Color(0xFF0B3339))
                     } else {
@@ -306,14 +302,8 @@ internal fun ClothPanel(
                     val line = 1.dp.toPx()
                     onDrawBehind {
                         drawRect(fabric)
-                        if (valance != null && cropHeight != null) {
-                            drawImage(
-                                valance, srcOffset = IntOffset(0, (valance.height - cropHeight) / 2),
-                                srcSize = IntSize(valance.width, cropHeight), dstSize = panel,
-                            )
-                        } else if (!teal) {
-                            drawRect(folds)
-                        }
+                        if (!teal) drawRect(folds)
+                        if (wingBands) drawWingBands(outer, inner, h - band)
                         drawRect(shadow)
                         drawRect(LinenTexture)
                         if (field != null && lace != null) {

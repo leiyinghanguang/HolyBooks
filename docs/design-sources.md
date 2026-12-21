@@ -29,3 +29,7 @@ The trees extend beyond both sides of the Bible index. Only the inner branches a
 ## Android 0.7.24
 
 The Bible shelf in the Android edition picker pairs two textiles. The red and gold scrollwork behind its columns (`drawable-nodpi/bible_valance.jpg`) was generated from the project owner's tabernacle reference. Each narrow side curtain repeats one long-wing motif from the owner's selected cloth (`drawable-nodpi/bible_curtain.png`). Both are artistic interpretations. They scroll with the shelf. The olive branches and lampstand on the Bible index, the chapter selector and the Quran shelf keep their previous designs.
+
+## Android 0.7.25
+
+The Bible shelf retains its full-width horizontal trim, with a narrow curtain hanging from each end below the trim. Behind the columns, `WovenWings.kt` draws four small round motifs per vertical band. Each has four wings, blue and purple threads and an interlaced centre. The pattern is an artistic interpretation of the owner's close-up reference, inspired by Exodus 26 and Ezekiel 10. It replaces the floral textile from 0.7.24.
