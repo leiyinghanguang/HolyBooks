@@ -70,7 +70,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Preview `0.8.0` (`versionCode = 52`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
+Version `0.8.0` (`versionCode = 52`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 

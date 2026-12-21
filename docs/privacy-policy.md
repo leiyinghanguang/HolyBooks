@@ -1,6 +1,6 @@
 # Privacy Policy — Bible & Quran
 
-Android 0.8.0 preview · December 21, 2026
+Android 0.8.0 · December 21, 2026
 
 Bible & Quran ("the app") is a scripture reader with offline text and optional online chapter audio. We do not collect, sell, or share any personal data.
 
