@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.height
@@ -658,6 +660,73 @@ class EditionLanguageTest {
             vm.openChapter(1, 3)
             assertFalse(vm.canGoForward)
         }
+    }
+
+    @Test
+    @Config(qualifiers = "en-w390dp-h844dp-notnight-320dpi")
+    fun themeTapAfterBackWorksAndKeepsForwardHistory() {
+        compose.onNodeWithTag("editionCard-kjv").performTouchInput { click() }
+        compose.runOnIdle {
+            assertEquals(Screen.Home, vm.screen)
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
+        compose.runOnIdle {
+            assertEquals(Screen.Picker, vm.screen)
+            assertTrue(vm.canGoForward)
+        }
+
+        // A semantics click bypasses hit testing and would miss an overlay intercepting the tap.
+        compose.onNodeWithTag("libraryTheme").performTouchInput { click() }
+        compose.runOnIdle { assertEquals(true, vm.darkTheme) }
+        compose.onNodeWithContentDescription("Switch to light theme").performTouchInput { click() }
+        compose.runOnIdle {
+            assertNull(vm.darkTheme)
+            assertTrue(vm.canGoForward)
+        }
+        compose.onNodeWithTag("navigationRoot").performTouchInput {
+            swipeLeft(startX = right - 8f, endX = right - 220f, durationMillis = 250)
+        }
+        compose.runOnIdle { assertEquals(Screen.Home, vm.screen) }
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w360dp-h640dp-night-320dpi")
+    fun rightEdgeStillScrollsAfterBackInDarkMode() {
+        selectEdition("cuv")
+        compose.runOnIdle { vm.back() }
+        compose.onNodeWithTag("libraryTheme").performTouchInput { click() }
+        compose.runOnIdle { assertEquals(false, vm.darkTheme) }
+
+        val root = compose.onNodeWithTag("navigationRoot")
+        root.performTouchInput {
+            swipeLeft(startX = center.x, endX = 20f, durationMillis = 250)
+            swipeLeft(startX = right - 8f, endX = right - 70f, durationMillis = 250)
+        }
+        compose.runOnIdle { assertEquals(Screen.Picker, vm.screen) }
+
+        val card = compose.onNodeWithTag("editionCard-asv")
+        val before = card.getUnclippedBoundsInRoot().top
+        root.performTouchInput {
+            swipe(Offset(right - 8f, center.y + 120f), Offset(right - 8f, center.y - 120f), 600)
+        }
+        assertTrue(card.getUnclippedBoundsInRoot().top < before)
+        compose.runOnIdle {
+            assertEquals(Screen.Picker, vm.screen)
+            assertTrue(vm.canGoForward)
+        }
+    }
+
+    @Test
+    fun toolsTapAfterBackFromChaptersStillOpensMenu() {
+        selectEdition("kjv")
+        compose.runOnIdle { vm.openBook(1) }
+        compose.runOnIdle { vm.back() }
+        compose.runOnIdle {
+            assertEquals(Screen.Home, vm.screen)
+            assertTrue(vm.canGoForward)
+        }
+        compose.onNodeWithContentDescription("Reading tools").performTouchInput { click() }
+        compose.onNodeWithText("Listening settings").assertExists()
     }
 
     @Test

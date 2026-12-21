@@ -1,6 +1,6 @@
-# Holy Books 安卓 0.8.0
+# Holy Books 安卓 0.8.1
 
-在 [GitHub 发布页](https://github.com/leiyinghanguang/HolyBooks/releases/tag/v0.8.0) 下载 HolyBooks-0.8.0.apk。已安装 0.7.26 的 GitHub 版用户可直接覆盖升级，请保留原应用。
+在 [GitHub 发布页](https://github.com/leiyinghanguang/HolyBooks/releases/tag/v0.8.1) 下载 HolyBooks-0.8.1.apk。已安装 0.7.26 或 0.8.0 的 GitHub 版用户可直接覆盖升级，请保留原应用。
 
 如果另外装过「圣经阅读·预览」，该应用的数据单独保存。需要迁移预览版的书签、笔记和颜色标记时，先从预览版导出备份，再在正式版中导入。
 
