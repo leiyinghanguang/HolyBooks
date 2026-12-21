@@ -217,6 +217,24 @@ class EditionLanguageTest {
     }
 
     @Test
+    fun changeVersionReturnsToPickerRootAndOnlyManagementHasABackArrow() {
+        selectEdition("kjv")
+        compose.onNodeWithText("Change version / language").performTouchInput { click() }
+        compose.onNodeWithContentDescription("Back").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(Screen.Picker, vm.screen)
+            assertFalse(vm.canGoBack)
+            assertTrue(vm.canGoForward)
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
+        compose.onNodeWithTag("manageEditions").performTouchInput { click() }
+        compose.onNodeWithContentDescription("Back").performTouchInput { click() }
+        compose.onNodeWithTag("editionList").assertExists()
+        compose.onNodeWithContentDescription("Back").assertDoesNotExist()
+        compose.runOnIdle { assertFalse(vm.canGoBack) }
+    }
+
+    @Test
     fun managingFromHomeKeepsCurrentCardInPlaceAndBackReturnsToPicker() {
         selectEdition("kjv")
         compose.runOnIdle { vm.openPicker() }
@@ -614,8 +632,8 @@ class EditionLanguageTest {
             assertEquals(Screen.Home, vm.screen)
             vm.openPicker()
             assertEquals(Screen.Picker, vm.screen)
-            assertEquals(true, vm.canGoBack)
-            vm.back()
+            assertFalse(vm.canGoBack)
+            vm.forward()
             assertEquals(Screen.Home, vm.screen)
             vm.openBook(1)
             assertEquals(Screen.Chapters(1), vm.screen)

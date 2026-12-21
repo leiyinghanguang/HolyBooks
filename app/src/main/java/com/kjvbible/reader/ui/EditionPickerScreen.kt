@@ -191,8 +191,8 @@ internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState) 
                             }
                         },
                         navigationIcon = {
-                            if (managing || vm.canGoBack) {
-                                IconButton(onClick = { if (managing) state.finish() else vm.back() }) {
+                            if (managing) {
+                                IconButton(onClick = state::finish) {
                                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                                 }
                             }
@@ -530,7 +530,7 @@ private fun EditionRow(
     recentlyDownloaded: Boolean = false,
     framed: Boolean = false,
 ) {
-    val selected = edition.id == vm.activeEdition?.id
+    val selected = edition.id == vm.selectedEditionId
     val visible = !managing || edition.code !in vm.hiddenEditionCodes
     val locked = managing && visible && !vm.canHideEdition(edition)
     val colors = MaterialTheme.colorScheme

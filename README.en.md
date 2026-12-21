@@ -28,7 +28,8 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 
 - Edition-specific English, Simplified Chinese, Traditional Chinese and Arabic interfaces
 - A clearly marked translate icon and edition/language switcher on the reading home screen
-- The edition picker starts in the phone's default language (English, Simplified Chinese, Traditional Chinese or Arabic; other languages fall back to English). After an edition is selected, both the picker and reader follow that edition's language. Section headings use only the active language instead of bilingual labels, with no globe icon before them, while edition names keep their native names. No copyright/source subtitles or footer text in the picker.
+- Each cold launch opens the edition picker and highlights the last selection. Returning from the background keeps the current screen.
+- In automatic language mode, the edition picker starts in the phone's default language (English, Simplified Chinese, Traditional Chinese or Arabic; other languages fall back to English). After an edition is selected, both the picker and reader follow that edition's language. Section headings use only the active language instead of bilingual labels, with no globe icon before them, while edition names keep their native names. No copyright/source subtitles or footer text in the picker.
 - Full-text search, including Chinese character search and Arabic normalization
 - Offline chapter and verse reading using installed Android text-to-speech voices
 - Optional online chapter audio: verse highlighting for both KJV recordings, David Williams' WEB narration and three Chinese Union recordings

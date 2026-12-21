@@ -242,6 +242,9 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         get() = editions.filterNot { it.code in hiddenEditionCodes }
     var activeEdition by mutableStateOf<Edition?>(null)
         private set
+    // A saved choice highlights the shelf without opening a book or changing the launch language.
+    private val lastEditionId = repo.editionId
+    val selectedEditionId: Int get() = activeEdition?.id ?: lastEditionId
 
     var allBooks by mutableStateOf<List<Book>>(emptyList())
         private set
@@ -607,17 +610,11 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                 hiddenEditionCodes = normalizedHiddenEditionCodes(
                     editions = editions,
                     hiddenCodes = hiddenEditionCodes,
-                    activeEditionId = repo.editionId,
+                    activeEditionId = selectedEditionId,
                 )
                 repo.hiddenEditionCodes = hiddenEditionCodes
                 allBooks = repo.books()
-                val saved = editions.firstOrNull { it.id == repo.editionId }
-                activeEdition = saved
-                if (saved?.isQuran == true) loadVoices(saved.code, false)
-                editionBooks = saved?.let { repo.booksForEdition(it) }.orEmpty()
-                screen = if (saved == null) Screen.Picker else Screen.Home
                 bookmarks = repo.bookmarks()
-                continueReading = saved?.let { resolveContinueReading(it) }
                 ready = true
             } catch (t: Throwable) {
                 error = t.message ?: t.javaClass.simpleName
@@ -638,7 +635,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     fun canHideEdition(edition: Edition): Boolean =
         canHideEdition(
             edition = edition,
-            activeEditionId = activeEdition?.id,
+            activeEditionId = selectedEditionId,
             visibleCount = visibleEditions.count(),
         )
 
@@ -658,9 +655,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openPicker() {
-        pauseSearch()
-        stopSpeech()
-        if (screen !is Screen.Picker) navigate(Screen.Picker)
+        if (screen != Screen.Picker) backTo(Screen.Picker)
     }
 
     fun selectEdition(edition: Edition) {
@@ -809,13 +804,17 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun back() {
-        val previous = backStack.lastOrNull() ?: return
-        if (screen == Screen.Home && tab == 1) pauseSearch()
+        backStack.lastOrNull()?.let(::backTo)
+    }
+
+    private fun backTo(previous: Screen) {
+        if (previous == Screen.Picker || (screen == Screen.Home && tab == 1)) pauseSearch()
         stopSpeech()
         loadToken++
         reader = null
         forwardStack = forwardStack + screen
-        backStack = backStack.dropLast(1)
+        // Change version and system Back both return to the same library root.
+        backStack = if (previous == Screen.Picker) emptyList() else backStack.dropLast(1)
         navigationMotion = NavigationMotion.BACK
         if (previous is Screen.Reader) readerRequestVersion++
         screen = previous
