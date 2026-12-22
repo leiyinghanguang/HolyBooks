@@ -219,6 +219,27 @@ class ReaderToolsTest {
     }
 
     @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun newJerusalemIsTheIllustrationForTheClosingChapters() = runBlocking {
+        val story = bibleStoriesForBook(66).last()
+        assertEquals("New Jerusalem", story.title("en"))
+        assertEquals("bible_stories/0236.webp", story.assetPath)
+        assertEquals(listOf(21, 22), (1..22).filter { story in storiesAt(66, it) })
+        for (chapter in 21..22) {
+            assertEquals(listOf(story), storiesAt(66, chapter))
+        }
+        assertEquals("Final judgment", storiesAt(66, 20).single().title("en"))
+
+        val text = repo.chapter(companion.primaryVersionId, 66, 21).single { it.verse == 10 }.text
+        val card = requireNotNull(verseBitmap(app, text, "启示录 21:10 · CUV", R.string.painting, story.assetPath))
+        java.io.File("build/outputs/reading-previews").apply { mkdirs() }
+            .resolve("new-jerusalem-card.png").outputStream().use {
+                card.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            }
+        assertEquals(1080, card.width)
+    }
+
+    @Test
     fun guideLinksOpenAvailablePassages() = runBlocking {
         for (type in listOf("history", "route", "tent", "family", "quran")) {
             val rows = guideEntries("zh-CN", type)

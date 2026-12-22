@@ -246,12 +246,12 @@ private val storiesByBook: Map<Int, List<BibleStory>> = listOf(
     BibleStory(228, 44, "bible_stories/0228.webp", "13-28", 0.77778f, "焚烧邪书", "Burn evil books", "حرق الكتب الشريرة"),
     BibleStory(229, 44, "bible_stories/0229.webp", "13-28", 0.80556f, "保罗被捕", "Paul was arrested", "تم القبض على بول"),
     BibleStory(230, 44, "bible_stories/0230.webp", "13-28", 0.80556f, "船只失事", "Shipwreck", "حطام سفينة"),
-    BibleStory(231, 66, "bible_stories/0231.webp", "1, 6, 12-13, 18, 20-21", 0.80556f, "约翰在海岛上", "John on the island", "يوحنا في الجزيرة"),
-    BibleStory(232, 66, "bible_stories/0232.webp", "1, 6, 12-13, 18, 20-21", 0.77778f, "羔羊揭开第四个印", "The Lamb opens the fourth seal", "الخروف يفتح الختم الرابع"),
-    BibleStory(233, 66, "bible_stories/0233.webp", "1, 6, 12-13, 18, 20-21", 0.77778f, "米迦勒战恶龙", "Michael fights the dragon", "مايكل يحارب التنين"),
-    BibleStory(234, 66, "bible_stories/0234.webp", "1, 6, 12-13, 18, 20-21", 0.77778f, "大巴比伦倾倒了！", "Babylon the Great has fallen!", "لقد سقطت بابل العظيمة!"),
-    BibleStory(235, 66, "bible_stories/0235.webp", "1, 6, 12-13, 18, 20-21", 0.77778f, "最后的审判", "Final judgment", "الحكم النهائي"),
-    BibleStory(236, 66, "bible_stories/0236.webp", "1, 6, 12-13, 18, 20-21", 0.77778f, "新耶路撒冷", "New Jerusalem", "القدس الجديدة"),
+    BibleStory(231, 66, "bible_stories/0231.webp", "1", 0.80556f, "约翰在海岛上", "John on the island", "يوحنا في الجزيرة"),
+    BibleStory(232, 66, "bible_stories/0232.webp", "6", 0.77778f, "羔羊揭开第四个印", "The Lamb opens the fourth seal", "الخروف يفتح الختم الرابع"),
+    BibleStory(233, 66, "bible_stories/0233.webp", "12-13", 0.77778f, "米迦勒战恶龙", "Michael fights the dragon", "مايكل يحارب التنين"),
+    BibleStory(234, 66, "bible_stories/0234.webp", "18", 0.77778f, "大巴比伦倾倒了！", "Babylon the Great has fallen!", "لقد سقطت بابل العظيمة!"),
+    BibleStory(235, 66, "bible_stories/0235.webp", "20", 0.77778f, "最后的审判", "Final judgment", "الحكم النهائي"),
+    BibleStory(236, 66, "bible_stories/0236.webp", "21-22", 0.77778f, "新耶路撒冷", "New Jerusalem", "القدس الجديدة"),
 )
     .filter { it.bookId > 0 }
     .groupBy { it.bookId }

@@ -3,6 +3,7 @@ package com.kjvbible.reader.ui
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
+import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.geometry.Offset
@@ -11,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -75,8 +77,8 @@ class EditionLanguageTest {
         activity.setContent { BibleApp(vm) }
     }
 
-    private fun render(region: Rect?): Bitmap = compose.runOnIdle {
-        val view = activity.window.decorView
+    private fun render(region: Rect?, window: Window = activity.window): Bitmap = compose.runOnIdle {
+        val view = window.decorView
         val width = region?.width?.toInt() ?: view.width
         val height = region?.height?.toInt() ?: view.height
         Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
@@ -86,9 +88,9 @@ class EditionLanguageTest {
         }
     }
 
-    private fun capture(name: String, region: Rect? = null) {
+    private fun capture(name: String, region: Rect? = null, window: Window = activity.window) {
         val output = java.io.File("build/outputs/reading-previews").apply { mkdirs() }
-        val image = render(region)
+        val image = render(region, window)
         java.io.File(output, name + ".png").outputStream().use {
             image.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
@@ -938,6 +940,30 @@ class EditionLanguageTest {
         compose.onNodeWithText("The Opening").assertExists()
         compose.onNodeWithContentDescription(description, useUnmergedTree = true).assertDoesNotExist()
         tips.assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w390dp-h844dp-night-320dpi")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun newJerusalemOpensFromTheRevelationGallery() {
+        selectEdition("cuv")
+        compose.runOnIdle { vm.openBook(66) }
+        val title = "新耶路撒冷"
+        compose.onNodeWithTag("chapterList").performScrollToNode(hasText(title))
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithContentDescription(title, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("第 21-22 章", useUnmergedTree = true).assertExists()
+        capture("new-jerusalem-gallery")
+        compose.onNodeWithText(title).performClick()
+        val close = activity.getString(com.kjvbible.reader.R.string.close)
+        compose.onNodeWithContentDescription(close).assertExists()
+        compose.onAllNodesWithContentDescription(title, useUnmergedTree = true).assertCountEquals(2)
+        val dialog = requireNotNull(org.robolectric.shadows.ShadowDialog.getLatestDialog())
+        capture("new-jerusalem-viewer", window = requireNotNull(dialog.window))
+        compose.onNodeWithContentDescription(close).performClick()
+        compose.onNodeWithContentDescription(close).assertDoesNotExist()
     }
 
     @Test

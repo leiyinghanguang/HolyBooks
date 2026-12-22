@@ -79,7 +79,7 @@ Release packages use `upload-keystore.jks` from the private repository **[HolyBo
 
 This private repository is the signing-key location for release builds. Never commit private keys, passwords or local signing configuration to the main `HolyBooks` repository or public documentation. After every release build, use `apksigner verify --print-certs` to confirm that the APK certificate matches `upload_certificate.pem` from the backup repository.
 
-Android packages `app/src/main/assets/library.db.xz` (about 9.05 MB). On a fresh install, an animated book accompanies offline extraction and search indexing. A previously installed version 7 library is reused. All 234 illustrations remain available offline as WebP images with a maximum long edge of 512 pixels.
+Android packages `app/src/main/assets/library.db.xz` (about 9.05 MB). On a fresh install, an animated book accompanies offline extraction and search indexing. A previously installed version 7 library is reused. All 234 illustrations are available offline in WebP format. New Jerusalem retains its original dimensions of 1106 × 1422 pixels. The other illustrations have a maximum long edge of 512 pixels.
 
 The full gzip library, `library.db.bin`, remains available for iOS and content tools. Gradle excludes it from the APK and app bundle. The original Arabic and both supplied translations are preserved verbatim.
 
