@@ -13,6 +13,7 @@ import com.kjvbible.reader.data.LibrarySetup
 import com.kjvbible.reader.ui.theme.KjvTheme
 import java.io.File
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +28,7 @@ class LibraryOpeningTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     @Test
-    fun openingTurnsPagesAndSwitchesFromBytesToIndexing() {
+    fun altarBurnsWhileUnpackingAndIndexing() {
         val host = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = host.get()
         val stage = mutableStateOf<LibrarySetup>(LibrarySetup.Unpacking(42))
@@ -52,11 +53,16 @@ class LibraryOpeningTest {
         }
         compose.mainClock.advanceTimeBy(32)
         compose.onNodeWithTag("librarySetup").assertExists()
-        compose.onNodeWithText("正在解压离线经文 · 42%").assertExists()
-        compose.onNodeWithText("万王之王是上帝的话语").assertExists()
-        val start = capture("start")
+        val altar = compose.onNodeWithTag("bronzeAltar").fetchSemanticsNode().boundsInRoot
+        val motto = compose.onNodeWithText("万王之王是上帝的话语").fetchSemanticsNode().boundsInRoot
+        val progress = compose.onNodeWithText("正在解压离线经文 · 42%").fetchSemanticsNode().boundsInRoot
+        assertTrue(motto.bottom <= altar.top && altar.bottom <= progress.top)
+        fun fire(name: String) = Bitmap.createBitmap(
+            capture(name), altar.left.toInt(), altar.top.toInt(), altar.width.toInt(), (altar.height * .4f).toInt(),
+        )
+        val start = fire("start")
         compose.mainClock.advanceTimeBy(480)
-        assertFalse(start.sameAs(capture("night")))
+        assertFalse(start.sameAs(fire("night")))
         compose.runOnIdle {
             night.value = false
             stage.value = LibrarySetup.Indexing
@@ -65,6 +71,7 @@ class LibraryOpeningTest {
         compose.onNodeWithText("正在建立全文搜索索引…").assertExists()
         compose.onNodeWithText("万王之王是上帝的话语").assertExists()
         compose.onNodeWithText("正在解压离线经文 · 42%").assertDoesNotExist()
+        compose.onNodeWithTag("bronzeAltar").assertExists()
         capture("light")
         host.pause().stop().destroy()
     }

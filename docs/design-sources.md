@@ -37,3 +37,7 @@ The Bible shelf retains its full-width horizontal trim, with a narrow curtain ha
 ## Android 0.7.26
 
 The Bible book list and chapter selector reuse the four-wing textile and narrow curtains from the edition shelf. The taller book banner has muted stitching behind its olive branches and seven lamps. Both lists draw the curtains on each scrolling row below the horizontal trim. The chapter hem ends above the story gallery so illustrations retain their full width.
+
+## Android opening illustration
+
+The owner’s close-up of the bronze altar inspired the lower viewpoint, upper bronze panels, diamond lattice below the waist, rings and utensils. The arrangement is an artistic interpretation of Exodus 27:1–8. `BronzeAltar.kt` draws the scene and the moving fire in Compose. The first run shows it while unpacking and indexing. Subsequent cold launches show a small version alongside the title only while the motto is visible. The illustration adds no network request, video asset or start-up delay.

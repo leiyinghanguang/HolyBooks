@@ -186,12 +186,18 @@ internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState, 
                                 )
                             } else {
                                 Column {
-                                    Text(
-                                        text = stringResource(R.string.picker_library),
-                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = stringResource(R.string.picker_library),
+                                            modifier = Modifier.weight(1f, fill = false),
+                                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        AnimatedVisibility(visible = showMotto, exit = fadeOut(tween(240))) {
+                                            BronzeAltar(Modifier.padding(start = 8.dp).width(46.dp), compact = true)
+                                        }
+                                    }
                                     AnimatedVisibility(
                                         visible = showMotto,
                                         exit = fadeOut(tween(240)) + shrinkVertically(tween(280)),

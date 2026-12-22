@@ -105,9 +105,11 @@ class EditionLanguageTest {
         compose.onNodeWithText("万王之王是上帝的话语").assertExists()
         val first = compose.onNodeWithTag("editionCard-kjv")
         val initial = first.getUnclippedBoundsInRoot()
+        compose.onNodeWithTag("bronzeAltar").assertExists()
         capture("opening-picker")
         compose.mainClock.advanceTimeBy(3600)
         compose.onNodeWithText("万王之王是上帝的话语").assertDoesNotExist()
+        compose.onNodeWithTag("bronzeAltar").assertDoesNotExist()
         assertEquals(initial, first.getUnclippedBoundsInRoot())
         compose.mainClock.autoAdvance = true
     }
@@ -195,6 +197,7 @@ class EditionLanguageTest {
         compose.runOnIdle { vm.openPicker() }
         compose.onNodeWithText("Choose edition").assertExists()
         compose.onNodeWithText("The King of kings is the Word of God").assertDoesNotExist()
+        compose.onNodeWithTag("bronzeAltar").assertDoesNotExist()
         compose.onNodeWithText("Bible").assertExists()
         compose.onNodeWithText("Manage editions").performClick()
         compose.onNodeWithText("Search editions or languages").assertExists()
