@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-
-    <path android:fillColor="#E8BD78" android:pathData="M54 22 L56 29 L63 31 L56 33 L54 40 L52 33 L45 31 L52 29 Z" />
-    <path android:fillColor="#FFF9E9" android:pathData="M25 36 Q40 35 52 44 L52 76 Q42 69 25 69 Z" />
-    <path android:fillColor="#F1E0BD" android:pathData="M83 36 Q68 35 56 44 L56 76 Q66 69 83 69 Z" />
-    <path android:fillColor="#E8BD78" android:pathData="M25 72 Q41 72 52 80 L52 83 Q41 76 25 76 Z M83 72 Q67 72 56 80 L56 83 Q67 76 83 76 Z" />
-</vector>
+<!-- Shift the book slightly upward to balance the bookmark inside circular masks. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="24%"
+    android:insetTop="23%"
+    android:insetRight="24%"
+    android:insetBottom="25%">
+    <bitmap
+        android:filter="true"
+        android:gravity="fill"
+        android:mipMap="true"
+        android:src="@drawable/gilded_book" />
+</inset>

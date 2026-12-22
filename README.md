@@ -1,4 +1,4 @@
-# Holy Books · 圣经与古兰经阅读朗读版
+# <img src="docs/holy-books.png" alt="" width="44" height="44" align="absmiddle"> Holy Books · 圣经与古兰经阅读朗读版
 
 **[English README](README.en.md)** · [经典经文文本](texts/) · [Android APK 下载](https://github.com/leiyinghanguang/HolyBooks/releases/latest)
 

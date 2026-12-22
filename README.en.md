@@ -1,4 +1,4 @@
-# Holy Books — Bible & Quran Reader with Audio
+# <img src="docs/holy-books.png" alt="" width="44" height="44" align="absmiddle"> Holy Books — Bible & Quran Reader with Audio
 
 [简体中文说明](README.md) · [Readable scripture texts](texts/) · [Download Android APK](https://github.com/leiyinghanguang/HolyBooks/releases/latest)
 

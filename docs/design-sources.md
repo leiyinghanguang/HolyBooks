@@ -1,5 +1,7 @@
 # Visual sources and placement
 
+The adaptive launcher pairs an AI-illustrated ivory book, gilt edges, a ribbon and a four-point star with a burgundy radial gradient. The illustration is a 224 px WebP at xxxhdpi. The themed icon uses a separately drawn vector with gaps between the pages. Both marks fit within the 66 dp safe circle. The repository thumbnail and the 512 px store icon use the same composition.
+
 The reference for 0.7.16 is the image of the tabernacle entrance in [何春勋《神吩咐造会幕（二）》](https://cclife.org/View/Article/9007), alongside the close-up supplied by the project owner. The wine-red fabric, incised gold posts, cool feet and tall folded border are an interpretation of the illustration. The geometry is original Compose drawing code. The app embeds no photographs or screenshots from the article.
 
 The Bible library and edition covers carry the full cloth panel. The chapter grid and reading view use a thin woven edge beneath the heading. The lampstand remains on the Bible edition cover. The ten short marks on the two tablets are a small emblem on each Bible binding. The text pages do not repeat the emblem. The Quran collection uses a separate teal palette and geometric border.

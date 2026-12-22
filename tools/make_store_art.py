@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """
-Generate placeholder Play Store art without any third-party libraries:
-    docs/play-assets/icon-512.png            512x512, 32-bit PNG
+Generate the placeholder Play Store feature graphic without third-party libraries:
     docs/play-assets/feature-graphic-1024x500.png
 
-The design mirrors res/drawable/ic_launcher_foreground.xml (open book + cross).
-Replace with real artwork before publishing if you like.
+The launcher and the 512px store icon use separate gilded artwork.
 """
 import os
 import struct
@@ -14,7 +12,6 @@ import zlib
 BROWN = (78, 52, 46)
 BROWN_DARK = (60, 39, 34)
 CREAM = (245, 231, 200)
-CREAM_DARK = (233, 211, 168)
 GOLD = (201, 168, 118)
 INK = (107, 74, 47)
 PAPER = (251, 246, 236)
@@ -97,7 +94,7 @@ class Canvas:
 
 
 def draw_book(canvas, cx, cy, size, palette):
-    """Open book + cross, centred on (cx, cy), total width roughly `size`."""
+    """Open book with a ribbon bookmark, centred on (cx, cy)."""
     left, right = cx - size / 2, cx + size / 2
     top, bottom = cy - size * 0.42, cy + size * 0.42
     mid = size * 0.02
@@ -125,12 +122,6 @@ def draw_book(canvas, cx, cy, size, palette):
 
 def main():
     root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "play-assets")
-
-    icon_palette = {"page_left": CREAM, "page_right": CREAM_DARK, "spine": GOLD, "ink": BROWN_DARK}
-    c = Canvas(1024, 1024, BROWN)
-    draw_book(c, 512, 512, 420, icon_palette)
-    c.downscale(2)
-    c.save(os.path.join(root, "icon-512.png"))
 
     feature_palette = {"page_left": BROWN, "page_right": BROWN_DARK, "spine": GOLD, "ink": CREAM}
     f = Canvas(2048, 1000, PAPER)

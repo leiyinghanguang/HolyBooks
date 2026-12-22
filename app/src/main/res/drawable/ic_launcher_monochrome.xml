@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Cutouts between pages remain visible when the launcher applies one tint. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,27 C56,36 56,36 64,39 C56,41 56,42 54,50 C52,42 52,41 44,39 C52,36 52,36 54,27 Z" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.7"
+        android:pathData="M40,31 L45,35 M36,37 L41,39 M36,43 L42,43.5 M68,31 L63,35 M72,37 L67,39 M72,43 L66,43.5" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M33,47 Q47,46 52.6,54 L52.6,69 Q45,62 29,64 Z M75,47 Q61,46 55.4,54 L55.4,69 Q63,62 79,64 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M28,66.8 Q44,65 52.6,72.2 L52.6,76 Q44,69 27,70.6 Z M80,66.8 Q64,65 55.4,72.2 L55.4,76 Q58,73.8 61,72.9 L61,80 L64,77.4 L67,79.3 L67,71.1 Q73,69.9 81,70.6 Z" />
+</vector>
