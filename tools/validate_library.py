@@ -4,19 +4,52 @@ import gzip
 import hashlib
 import io
 import json
+import lzma
 from pathlib import Path
 import sqlite3
-import sys
 import xml.etree.ElementTree as ET
 
 
-def validate(root: Path) -> None:
+def validate_android(asset: Path, original: sqlite3.Connection) -> None:
+    """Verify the Android deliverable against the complete indexed library."""
+    db = sqlite3.connect(":memory:")
+    try:
+        db.deserialize(lzma.decompress(asset.read_bytes(), memlimit=16 * 1024 * 1024))
+        assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        assert db.execute("PRAGMA user_version").fetchone() == original.execute("PRAGMA user_version").fetchone()
+        for name, in original.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'verses_fts%' "
+            "AND name NOT LIKE 'sqlite_%'"
+        ):
+            query = f'SELECT * FROM "{name}" ORDER BY rowid'
+            rows = zip(original.execute(query), db.execute(query), strict=True)
+            assert all(old == new for old, new in rows), f"Android content differs in {name}"
+
+        ddl = original.execute("SELECT sql FROM sqlite_master WHERE name='verses_fts'").fetchone()[0]
+        db.execute(ddl)
+        db.execute("INSERT INTO verses_fts(verses_fts) VALUES ('rebuild')")
+        db.commit()
+        assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        search = "SELECT rowid FROM verses_fts WHERE verses_fts MATCH ? ORDER BY rowid"
+        for word in ("God", "Jesus", "光", "神", "الرحمن", "الله", "heaven"):
+            expected = original.execute(search, (word,)).fetchall()
+            assert expected and db.execute(search, (word,)).fetchall() == expected, word
+        print("Android XZ content, integrity and multilingual search results: PASS")
+    finally:
+        db.close()
+
+
+def validate(root: Path, packaged_only: bool = False) -> None:
     root = root.resolve()
     sources = root / ".sources"
     asset = root / "app/src/main/assets/library.db.bin"
     database = sqlite3.connect(":memory:")
     database.deserialize(gzip.decompress(asset.read_bytes()))
     assert database.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    validate_android(asset.with_suffix(".xz"), database)
+    if packaged_only:
+        database.close()
+        return
     assert database.execute("PRAGMA user_version").fetchone()[0] == 7
     assert database.execute("SELECT value FROM meta WHERE key='content_version'").fetchone()[0] == "7"
     assert database.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 180
@@ -87,7 +120,7 @@ def validate(root: Path) -> None:
 
     for version_id, query in [(6, '"الله"*'), (9, '"上 帝"'), (8, '"God"*')]:
         count = database.execute(
-            "SELECT COUNT(*) FROM verses_fts f JOIN verses v ON v.id=f.rowid "
+            "SELECT COUNT(*) FROM verses_fts f CROSS JOIN verses v ON v.id=f.rowid "
             "WHERE v.version_id=? AND f.search_text MATCH ?", (version_id, query)
         ).fetchone()[0]
         assert count > 0, f"Search returned no results for version {version_id}"
@@ -110,13 +143,13 @@ def validate(root: Path) -> None:
     # 50-row pages must equal the unrestricted result stream, including after
     # the former hard limit at row 200.
     ordered_where = (
-        "FROM verses_fts f JOIN verses v ON v.id=f.rowid JOIN books b ON b.id=v.book_id "
+        "FROM verses_fts f CROSS JOIN verses v ON v.id=f.rowid JOIN books b ON b.id=v.book_id "
         "WHERE f.search_text MATCH ? AND v.version_id=? "
         "ORDER BY v.id"
     )
     def paged_ids(match: str, version_id: int) -> list[tuple[int, int, int, int]]:
         count = database.execute(
-            "SELECT COUNT(*) FROM verses_fts f JOIN verses v ON v.id=f.rowid "
+            "SELECT COUNT(*) FROM verses_fts f CROSS JOIN verses v ON v.id=f.rowid "
             "WHERE f.search_text MATCH ? AND v.version_id=?", (match, version_id)
         ).fetchone()[0]
         result = []
@@ -207,4 +240,10 @@ def validate(root: Path) -> None:
 
 
 if __name__ == "__main__":
-    validate(Path(sys.argv[1] if len(sys.argv) > 1 else "."))
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", nargs="?", default=".", type=Path)
+    parser.add_argument("--packaged-only", action="store_true", help="Compare APK data to the gzip library without source texts")
+    args = parser.parse_args()
+    validate(args.root, args.packaged_only)

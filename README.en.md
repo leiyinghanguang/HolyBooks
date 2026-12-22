@@ -71,7 +71,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Version `0.8.1` (`versionCode = 54`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
+Version `0.8.2` (`versionCode = 55`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 
@@ -79,7 +79,9 @@ Release packages use `upload-keystore.jks` from the private repository **[HolyBo
 
 This private repository is the signing-key location for release builds. Never commit private keys, passwords or local signing configuration to the main `HolyBooks` repository or public documentation. After every release build, use `apksigner verify --print-certs` to confirm that the APK certificate matches `upload_certificate.pem` from the backup repository.
 
-The project ships the offline library at `app/src/main/assets/library.db.bin`. It is roughly 20.3 MB compressed and 67.5 MB uncompressed. The original Arabic text is unchanged; the supplied Chinese and English translations are retained verbatim.
+Android packages `app/src/main/assets/library.db.xz` (about 9.05 MB). On a fresh install, an animated book accompanies offline extraction and search indexing. A previously installed version 7 library is reused. All 234 illustrations remain available offline as WebP images with a maximum long edge of 512 pixels.
+
+The full gzip library, `library.db.bin`, remains available for iOS and content tools. Gradle excludes it from the APK and app bundle. The original Arabic and both supplied translations are preserved verbatim.
 
 ## iOS status
 
@@ -99,7 +101,9 @@ python tools/validate_library.py .
 
 The validator compares every Arabic verse with Tanzil, checks every verse of both supplied translations against the source files, verifies stable edition codes and revision metadata, compares every 50-row search page with the complete ordered result, and verifies SQLite integrity. Historical fingerprints are used only to identify old snapshots; the retired DS V4 Pro Chinese translation is not a selectable edition.
 
-When regenerating content, update `ASSET_CONTENT_VERSION` on Android and `bundledVersion` on iOS. Library schema 7 records stable edition codes, revision dates and notes. Internal version id 7 remains permanently retired for `quran_ds_zh`; the current Flash 2 text uses id 9. Bookmark state, note text and saved verse snapshots live in the separate user database and migrate in one transaction without clearing the old records.
+Use Python 3.11 or later to rebuild both library assets. Run `python tools/validate_library.py . --packaged-only` to compare the two files and check the rebuilt search results without the original source files.
+
+When the content changes, update `user_version` and `content_version` in the builder, `LibraryInstaller.VERSION` on Android and `bundledVersion` on iOS. Library schema 7 records stable edition codes, revision dates and notes. Internal version id 7 remains permanently retired for `quran_ds_zh`; the current Flash 2 text uses id 9. Bookmark state, note text and saved verse snapshots live in the separate user database and migrate in one transaction without clearing the old records.
 
 ## Rights and release signing
 

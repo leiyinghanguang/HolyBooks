@@ -53,6 +53,9 @@
     <string name="search_progress_counting">已找到 %1$d 条，继续搜索中…</string>
     <string name="load_more">加载更多</string>
     <string name="search_failed">搜索未能完成，请重试。</string>
+    <string name="library_unpacking">正在解压离线经文 · %1$d%%</string>
+    <string name="library_indexing">正在建立全文搜索索引…</string>
+    <string name="library_failed">离线经文准备失败，请检查手机剩余空间后重试。</string>
     <string name="retry">重试</string>
     <string name="continue_reading">继续阅读</string>
     <string name="continue_reading_position">上次读到：%1$s</string>

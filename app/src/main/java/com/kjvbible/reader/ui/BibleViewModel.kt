@@ -19,6 +19,7 @@ import com.kjvbible.reader.data.CuvAudioCatalog
 import com.kjvbible.reader.data.Edition
 import com.kjvbible.reader.data.SearchHit
 import com.kjvbible.reader.data.LastRead
+import com.kjvbible.reader.data.LibrarySetup
 import com.kjvbible.reader.data.KjvAudioCatalog
 import com.kjvbible.reader.data.OnlineChapter
 import com.kjvbible.reader.data.PlaybackPlan
@@ -135,7 +136,9 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     private enum class SpeechBackend { TTS, ONLINE }
 
-    private val repo = BibleRepository(app)
+    private val setup = MutableStateFlow<LibrarySetup?>(null)
+    internal val librarySetup: StateFlow<LibrarySetup?> = setup
+    private val repo = BibleRepository(app) { setup.value = it }
     private val application = app
     fun surahName(book: Book): String {
         val edition = activeEdition
@@ -604,6 +607,21 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             while(true) { delay(5_000); if(speechState.value.playing) rememberSpeech(speechState.value) }
         }
+        loadLibrary()
+        viewModelScope.launch {
+            speechState.collect(::syncSpeechMedia)
+        }
+        viewModelScope.launch {
+            SpeechMediaCommandBus.commands.collect(::handleSpeechMediaCommand)
+        }
+    }
+
+    internal fun retryLibrary() {
+        if (!ready && error != null) loadLibrary()
+    }
+
+    private fun loadLibrary() {
+        error = null
         viewModelScope.launch {
             try {
                 editions = repo.editions()
@@ -616,15 +634,13 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                 allBooks = repo.books()
                 bookmarks = repo.bookmarks()
                 ready = true
-            } catch (t: Throwable) {
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (t: Exception) {
                 error = t.message ?: t.javaClass.simpleName
+            } finally {
+                setup.value = null
             }
-        }
-        viewModelScope.launch {
-            speechState.collect(::syncSpeechMedia)
-        }
-        viewModelScope.launch {
-            SpeechMediaCommandBus.commands.collect(::handleSpeechMediaCommand)
         }
     }
 

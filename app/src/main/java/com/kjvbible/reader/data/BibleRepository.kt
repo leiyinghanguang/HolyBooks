@@ -6,10 +6,8 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.os.CancellationSignal
 import androidx.core.content.edit
-import java.io.File
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.util.zip.GZIPInputStream
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
@@ -18,13 +16,16 @@ import kotlinx.coroutines.withContext
 
 /**
  * Two databases:
- *  - library.db is shipped gzipped inside assets, expanded once and opened read-only.
+ *  - library.db is unpacked and indexed once, then opened read-only.
  *  - user.db holds bookmarks and notes so content updates never touch user data.
  */
-class BibleRepository(private val context: Context) {
+class BibleRepository(
+    private val context: Context,
+    onSetup: (LibrarySetup) -> Unit = {},
+) {
 
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    private val contentDelegate = lazy { openContent() }
+    private val contentDelegate = lazy { LibraryInstaller.open(context, prefs, onSetup) }
     private val content: SQLiteDatabase by contentDelegate
     private val userHelperDelegate = lazy { UserDb(context.applicationContext) }
     private val userHelper: SQLiteOpenHelper by userHelperDelegate
@@ -40,31 +41,6 @@ class BibleRepository(private val context: Context) {
     }
 
     // ---------------------------------------------------------------- content
-
-    private fun openContent(): SQLiteDatabase {
-        val file = context.getDatabasePath(CONTENT_DB)
-        val installed = prefs.getInt(KEY_CONTENT_VERSION, 0)
-        val valid = file.exists() && file.length() > MIN_CONTENT_BYTES && installed == ASSET_CONTENT_VERSION
-
-        if (!valid) {
-            val dir = file.parentFile ?: error("Database directory unavailable")
-            dir.mkdirs()
-            val tmp = File(dir, "$CONTENT_DB.tmp")
-            context.assets.open("$CONTENT_DB.bin").use { raw ->
-                GZIPInputStream(raw).use { gz ->
-                    tmp.outputStream().use { out -> gz.copyTo(out) }
-                }
-            }
-            if (file.exists() && !file.delete()) error("Cannot replace content database")
-            if (!tmp.renameTo(file)) {
-                tmp.copyTo(file, overwrite = true)
-                tmp.delete()
-            }
-            prefs.edit { putInt(KEY_CONTENT_VERSION, ASSET_CONTENT_VERSION) }
-        }
-
-        return SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
-    }
 
     suspend fun editions(): List<Edition> = io {
         val bundled = content.rawQuery(
@@ -283,8 +259,10 @@ class BibleRepository(private val context: Context) {
         return SearchFilter(where, args)
     }
 
+    // Start with the FTS hits in both queries. Otherwise SQLite can repeat MATCH for each
+    // verse in the edition instead of looking up the matching row IDs once.
     private fun searchCountSync(filter: SearchFilter, signal: CancellationSignal? = null): Int = content.rawQuery(
-        "SELECT COUNT(*) FROM verses_fts f JOIN verses v ON v.id = f.rowid ${filter.where}",
+        "SELECT COUNT(*) FROM verses_fts f CROSS JOIN verses v ON v.id = f.rowid ${filter.where}",
         filter.args.toTypedArray(),
         signal,
     ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
@@ -299,7 +277,7 @@ class BibleRepository(private val context: Context) {
         val safeLimit = limit.coerceIn(1, 200)
         return content.rawQuery(
             "SELECT v.id, v.book_id, b.name, b.name_zh, v.chapter, v.verse, v.text " +
-                "FROM verses_fts f JOIN verses v ON v.id = f.rowid " +
+                "FROM verses_fts f CROSS JOIN verses v ON v.id = f.rowid " +
                 "JOIN books b ON b.id = v.book_id ${filter.where} ORDER BY f.rowid LIMIT ? OFFSET ?",
             (filter.args + listOf(safeLimit.toString(), safeOffset.toString())).toTypedArray(),
             signal,
@@ -850,14 +828,10 @@ class BibleRepository(private val context: Context) {
 
     private companion object {
         const val PREFS = "reader_prefs"
-        const val CONTENT_DB = "library.db"
         const val USER_DB = "user.db"
-        const val ASSET_CONTENT_VERSION = 7
-        const val MIN_CONTENT_BYTES = 40L * 1024 * 1024
         const val DEFAULT_FONT_SIZE = 18
         const val SEARCH_PAGE_SIZE = 50
 
-        const val KEY_CONTENT_VERSION = "content_version"
         const val KEY_DARK_THEME = "dark_theme"
         const val KEY_FONT_SIZE = "font_size"
         const val KEY_FONT_FAMILY = "font_family"

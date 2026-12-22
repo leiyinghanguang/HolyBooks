@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build the multi-edition offline library (app/src/main/assets/library.db.gz).
+Build the multi-edition offline library (library.db.bin for iOS/tools and library.db.xz for Android).
 
 Sources (put them in .sources/):
   eng-kjv_vpl.txt        eBible.org, public domain
@@ -24,6 +24,7 @@ reworded in the Arabic text or the two supplied translations.
 import gzip
 import hashlib
 import json
+import lzma
 import os
 import re
 import sqlite3
@@ -292,6 +293,33 @@ def export_quran_text(out_dir: str, surahs, ayahs, bismillah):
 
 
 # ---------------------------------------------------------------------- build
+
+def write_android_library(gz_path: str) -> None:
+    """Keep all text. Android creates the derived full-text search index once."""
+    with gzip.open(gz_path, "rb") as source:
+        db = sqlite3.connect(":memory:")
+        try:
+            db.deserialize(source.read())
+            db.execute("DROP TABLE verses_fts")
+            # Return scratch pages to the filesystem when Android commits the FTS rebuild.
+            db.execute("PRAGMA auto_vacuum=FULL")
+            db.execute("VACUUM")
+            if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise ValueError("Invalid compact library")
+            compact = db.serialize()
+        finally:
+            db.close()
+
+    # Preset 6 uses an 8 MiB dictionary, under the Android decoder's 16 MiB limit.
+    payload = lzma.compress(compact, format=lzma.FORMAT_XZ, preset=6)
+    if lzma.decompress(payload) != compact:
+        raise ValueError("XZ library verification failed")
+    target = os.path.splitext(gz_path)[0] + ".xz"
+    with open(target + ".tmp", "wb") as out:
+        out.write(payload)
+    os.replace(target + ".tmp", target)
+    print(f"android: {len(compact)} bytes, XZ: {len(payload)} bytes")
+
 
 def build(src: str, out_dir: str) -> None:
     os.makedirs(out_dir, exist_ok=True)
@@ -568,6 +596,7 @@ def build(src: str, out_dir: str) -> None:
                 break
             out.write(chunk)
     print(f"gz: {os.path.getsize(gz_path) / 1024 / 1024:.2f} MB")
+    write_android_library(gz_path)
 
     if os.path.exists(db_path):
         os.remove(db_path)

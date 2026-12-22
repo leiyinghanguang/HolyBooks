@@ -4,15 +4,17 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,11 +24,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kjvbible.reader.R
 import com.kjvbible.reader.ui.theme.KjvTheme
 import java.util.Locale
 
@@ -83,23 +87,30 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
                 ) {
                     SacredBackdrop(reading = screen is Screen.Reader) {
                         when {
-                        vm.error != null -> Box(
-                            modifier = Modifier.fillMaxSize().padding(32.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(vm.error.orEmpty(), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-                        }
-
-                        !vm.ready -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
-                        }
-
-                        else -> when (screen) {
-                            Screen.Picker -> EditionPickerScreen(vm, picker)
-                            Screen.Home -> HomeScreen(vm)
-                            is Screen.Chapters -> ChaptersScreen(vm, screen.bookId)
-                            is Screen.Reader -> ReaderScreen(vm, screen)
-                        }
+                            vm.error != null -> Box(
+                                modifier = Modifier.fillMaxSize().padding(32.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = if (vm.ready) vm.error.orEmpty() else stringResource(R.string.library_failed),
+                                        color = MaterialTheme.colorScheme.error,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                    if (!vm.ready) {
+                                        Button(onClick = vm::retryLibrary, modifier = Modifier.padding(top = 16.dp)) {
+                                            Text(stringResource(R.string.retry))
+                                        }
+                                    }
+                                }
+                            }
+                            !vm.ready -> vm.librarySetup.collectAsState().value?.let { LibraryOpening(it) }
+                            else -> when (screen) {
+                                Screen.Picker -> EditionPickerScreen(vm, picker)
+                                Screen.Home -> HomeScreen(vm)
+                                is Screen.Chapters -> ChaptersScreen(vm, screen.bookId)
+                                is Screen.Reader -> ReaderScreen(vm, screen)
+                            }
                         }
                     }
                 }

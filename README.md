@@ -4,7 +4,9 @@
 
 纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 3 个古兰经独立版本**。经文、搜索、书签和离线 TTS 完全离线；KJV、WEB 与和合本可选 GitHub 在线章节音频，古兰经可选 MP3Quran 的 Saad Al-Ghamdi 阿拉伯语诵读。无广告、无统计、无账号。
 
-[安卓 0.8.1 使用指南](docs/reading-listening.md)涵盖可关闭的对照阅读、听经进度、离线录音、阅读计划、研读、经文图片及备份。调试版可与正式版并存，两者数据独立。
+[安卓 0.8.2 使用指南](docs/reading-listening.md)涵盖可关闭的对照阅读、听经进度、离线录音、阅读计划、研读、经文图片及备份。调试版可与正式版并存，两者数据独立。
+
+首次安装会显示翻书动画和解压进度，随后建立全文搜索索引，全程无需联网。已有第 7 版经文库的设备会直接复用。234 张故事插图均保留在离线包内，长边最多 512 像素。
 
 ## 版本与资源
 
@@ -83,7 +85,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-当前版本为 `0.8.1`（`versionCode = 54`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+当前版本为 `0.8.2`（`versionCode = 55`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ### Release 出包签名
 
@@ -103,7 +105,8 @@ Release 包统一使用私有仓库 **[HolyBooks-signing-backup](https://github.
 
 ```text
 app/src/main/
-  assets/library.db.bin              压缩离线经文库（约 20.3 MB，解压约 67.5 MB）
+  assets/library.db.xz               安卓离线经文库（约 9.05 MB，首次启动在本地建立搜索索引）
+  assets/library.db.bin              供 iOS 和内容工具使用的完整 gzip 库，安卓打包时排除
   assets/cuv_audio_manifest.json     固定提交的和合本章节 URL 清单
   assets/kjv_audio_manifest.json     固定提交的 KJV 章节 URL 与逐节时间清单
   assets/web_audio_manifest.json     已完整核验的 WEB Release 章节 URL 清单
@@ -166,7 +169,9 @@ python tools/validate_library.py .
 - 验证三种语言的全文检索索引，并将每页 50 条的翻页结果与完整排序结果逐项比对；
 - 检查 SQLite 完整性。
 
-若重新生成经文，请同步修改 Android 的 `ASSET_CONTENT_VERSION` 和 iOS 的 `bundledVersion`，已安装用户才能重新解压新库。经文库版本 7 保存稳定译本 code、内容修订号、修订日期和说明；内部版本号 7 只属于已停用的 `quran_ds_zh`，不再复用，当前 Flash 2 使用新内部版本号 9。`texts/history/` 只用于核对历史指纹，不增加可选译本。
+重建经文库需要 Python 3.11 或以上版本，构建器会同时生成 gzip 和 XZ 两份文件。没有 `.sources/` 时可以运行 `python tools/validate_library.py . --packaged-only`，逐行比对两份库并校验重建后的搜索结果。
+
+如果经文内容改变，请同步修改构建器的 `user_version` 和 `content_version`、Android 的 `LibraryInstaller.VERSION` 和 iOS 的 `bundledVersion`，以便已安装用户获取更新。经文库版本 7 保存稳定译本 code、内容修订号、修订日期和说明；内部版本号 7 只属于已停用的 `quran_ds_zh`，不再复用，当前 Flash 2 使用新内部版本号 9。`texts/history/` 只用于核对历史指纹，不增加可选译本。
 
 用户数据库独立迁移：书签收藏状态、笔记和保存时经文快照分别保留。Android 的 `SQLiteOpenHelper` 与 iOS 的 `BEGIN IMMEDIATE` 事务在失败时回滚；重复启动不会再次写入。旧的数字译本 7 会按当前文本、历史指纹和保存时间核实来源，不能核实时显示“历史译本 · 来源待确认”。旧库不会被清空、卸载或重建。
 

@@ -54,6 +54,9 @@
     <string name="search_progress_counting">Found %1$d so far...</string>
     <string name="load_more">Load more</string>
     <string name="search_failed">Search could not be completed. Please try again.</string>
+    <string name="library_unpacking">Unpacking offline texts · %1$d%%</string>
+    <string name="library_indexing">Preparing full-text search…</string>
+    <string name="library_failed">Could not prepare the offline library. Check available storage and try again.</string>
     <string name="retry">Retry</string>
     <string name="continue_reading">Continue reading</string>
     <string name="continue_reading_position">Last position: %1$s</string>

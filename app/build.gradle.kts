@@ -24,8 +24,8 @@ android {
         applicationId = "com.kjvbible.reader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 54
-        versionName = "0.8.1"
+        versionCode = 55
+        versionName = "0.8.2"
         resourceConfigurations += listOf("en", "zh-rCN", "zh-rTW", "ar")
     }
 
@@ -61,6 +61,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    androidResources {
+        // The full gzip library still feeds iOS and the content tooling.
+        ignoreAssetsPatterns.add("library.db.bin")
+        noCompress.add("xz")
+    }
+
     buildFeatures {
         compose = true
     }
@@ -89,6 +95,7 @@ dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2025.09.00")
     implementation(composeBom)
 
+    implementation("org.tukaani:xz:1.10")
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")

@@ -53,6 +53,9 @@
     <string name="search_progress_counting">已找到 %1$d 條，繼續搜尋中…</string>
     <string name="load_more">載入更多</string>
     <string name="search_failed">搜尋未能完成，請重試。</string>
+    <string name="library_unpacking">正在解壓縮離線經文 · %1$d%%</string>
+    <string name="library_indexing">正在建立全文搜尋索引…</string>
+    <string name="library_failed">無法準備離線經文，請檢查裝置的剩餘空間後重試。</string>
     <string name="retry">重試</string>
     <string name="continue_reading">繼續閱讀</string>
     <string name="continue_reading_position">上次讀到：%1$s</string>
