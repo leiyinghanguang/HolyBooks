@@ -71,7 +71,7 @@ private fun DrawScope.wingRound() {
     }
 }
 
-private val wingTile by lazy {
+internal val wingTile by lazy {
     val tile = ImageBitmap(192, 192)
     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(tile), Size(192f, 192f)) { wingRound() }
     tile

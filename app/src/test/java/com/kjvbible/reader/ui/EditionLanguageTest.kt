@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -475,6 +476,88 @@ class EditionLanguageTest {
         capture("revelation-day")
         compose.runOnIdle { vm.setDarkTheme(true) }
         capture("revelation-night")
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w390dp-h844dp-night-320dpi")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun incenseRisesAtTheStartOfEachPassageAndScrollsAway() {
+        selectEdition("cuv")
+        val altar = compose.onNodeWithTag("incenseAltar")
+        val list = compose.onNodeWithTag("readerList")
+        fun open(book: Int, chapter: Int, verse: Int) {
+            compose.runOnIdle { vm.openChapter(book, chapter, verse) }
+            waitUntil("Chapter did not open") {
+                compose.mainClock.advanceTimeBy(32)
+                vm.reader?.book?.id == book && vm.reader?.chapter == chapter
+            }
+            compose.mainClock.advanceTimeBy(600)
+            compose.waitForIdle()
+            val reader = requireNotNull(vm.reader)
+            val first = reader.primary.single { it.hasIncenseAltarHeading() }
+            assertEquals(verse, first.verse)
+            assertEquals(verse - 1, readerTargetItemIndex(reader, verse))
+            assertEquals(verse, readerVerseAtItemIndex(reader, verse - 1))
+            val heading = altar.fetchSemanticsNode().boundsInRoot
+            val text = compose.onNodeWithText(first.text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertTrue(heading.top >= list.fetchSemanticsNode().boundsInRoot.top && heading.bottom <= text.top)
+            compose.onNodeWithTag("mercySeat").assertDoesNotExist()
+            compose.onNodeWithTag("bronzeAltar").assertDoesNotExist()
+            compose.onNodeWithText("万王之王是上帝的话语").assertDoesNotExist()
+        }
+
+        // Start the transition with a manual clock. The test auto-clock cancels infinite animations.
+        compose.mainClock.autoAdvance = false
+        open(2, 30, 1)
+        compose.mainClock.advanceTimeBy(96)
+        val box = altar.fetchSemanticsNode().boundsInRoot
+        val plume = Rect(box.center.x - 65, box.top, box.center.x + 65, box.top + box.height * .36f)
+        val metal = Rect(box.center.x - 42, box.top + box.height * .68f, box.center.x + 42, box.bottom)
+        val still = render(metal)
+        val before = render(plume)
+        compose.mainClock.advanceTimeBy(920)
+        assertFalse(before.sameAs(render(plume)))
+        assertTrue(still.sameAs(render(metal)))
+        capture("incense-exodus")
+        compose.mainClock.autoAdvance = true
+        list.performScrollToIndex(5)
+        altar.assertDoesNotExist()
+        compose.mainClock.autoAdvance = false
+        open(66, 8, 3)
+        capture("incense-revelation-night")
+        compose.runOnIdle { vm.setDarkTheme(false) }
+        compose.mainClock.advanceTimeBy(640)
+        compose.waitForIdle()
+        capture("incense-revelation")
+        compose.mainClock.autoAdvance = true
+        list.performScrollToIndex(3)
+        altar.assertIsNotDisplayed()
+    }
+
+    @Test
+    fun incenseStaysWithTheHighlightedVerseInParallelReading() {
+        selectEdition("kjv")
+        compose.runOnIdle { vm.openChapter(66, 8, 3) }
+        waitUntil("Revelation did not open") { vm.reader?.chapter == 8 }
+        val third = requireNotNull(vm.reader).primary.single { it.verse == 3 }
+        val track = vm.audioTracks(0).first()
+        org.robolectric.shadows.ShadowMediaPlayer.addMediaInfo(
+            org.robolectric.shadows.util.DataSource.toDataSource(track.url),
+            org.robolectric.shadows.ShadowMediaPlayer.MediaInfo(900_000, 0),
+        )
+        compose.runOnIdle {
+            vm.setCompare(vm.editions.single { it.code == "cuv" })
+            vm.speakVerse(third)
+        }
+        waitUntil("Parallel playback did not start") {
+            vm.speechState.value.playing && vm.reader?.secondary != null
+        }
+        compose.onNodeWithTag("incenseAltar").assertExists()
+        compose.onNodeWithText(third.text).assertExists()
+        val parallel = requireNotNull(vm.reader?.secondary).single { it.verse == 3 }
+        compose.onNodeWithText(parallel.text).assertExists()
+        assertTrue(isSpeechVerse(vm.speechState.value, 66, 8, 3))
+        compose.runOnIdle { vm.stopSpeech() }
     }
 
     @Test
