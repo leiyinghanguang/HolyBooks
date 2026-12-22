@@ -45,3 +45,7 @@ The owner’s close-up of the bronze altar inspired the lower viewpoint, upper b
 ## Android incense altar
 
 The incense altar introduces Exodus 30:1 and Revelation 8:3–4. Its square top, four horns, gold moulding and two rings follow Exodus 30:1–6. The altar sits directly on the reading page. The smoke rises in its own layer, with a warm grey tint on light pages and a pale gold tint on dark pages. This ornament stays in the first verse's existing list item so audio, search results and parallel translations keep their verse positions.
+
+## Android 0.8.6
+
+The Bible chapter banner places the lampstand opposite the table of showbread, with the incense altar between them. The arrangement draws on Exodus 40:22–26. The table carries twelve loaves in two stacks of six, with a dish of frankincense on each stack. The 13 dp row scrolls with the book title. Only the seven flames and rising smoke move.
