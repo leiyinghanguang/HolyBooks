@@ -1,10 +1,18 @@
 package com.kjvbible.reader.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -23,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -33,19 +42,39 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kjvbible.reader.R
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.random.Random
 
 /** Zechariah 4:2–3. One lampstand, seven lights and an olive tree on either side. */
 @Composable
 internal fun GoldenLampstand() {
     val description = stringResource(R.string.olive_lampstand)
-    Canvas(
+    val clock = rememberInfiniteTransition(label = "Oil lamps")
+    val phase by clock.animateFloat(
+        initialValue = 0f,
+        targetValue = (2 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(4_800, easing = LinearEasing)),
+        label = "Flame movement",
+    )
+    val flame = remember { Path() }
+    Box(
         Modifier.widthIn(max = 96.dp).fillMaxWidth().aspectRatio(1f)
             .semantics { contentDescription = description },
     ) {
-        scale(size.width / 104f, size.height / 104f, Offset.Zero) {
-            translate(left = 52f) { drawSevenLamps() }
+        Canvas(Modifier.matchParentSize()) {
+            inLampSpace { lampstandBody() }
         }
+        // Read the clock only in the moving layer. The wall and goldwork stay put.
+        Canvas(Modifier.matchParentSize().graphicsLayer()) {
+            inLampSpace { drawFlames(phase, flame) }
+        }
+    }
+}
+
+private inline fun DrawScope.inLampSpace(draw: DrawScope.() -> Unit) {
+    scale(size.width / 104f, size.height / 104f, Offset.Zero) {
+        translate(left = 52f) { draw() }
     }
 }
 
@@ -213,7 +242,14 @@ private val lampWall by lazy {
             0f to Color.Transparent, .19f to Color.White, .81f to Color.White, 1f to Color.Transparent,
         )
         drawRect(Brush.horizontalGradient(*edge), blendMode = BlendMode.DstIn)
-        drawRect(Brush.verticalGradient(*edge), blendMode = BlendMode.DstIn)
+        // Follow the perspective of the boards as the gold fades into the cloth.
+        drawRect(
+            Brush.linearGradient(
+                0f to Color.Transparent, .19f to Color.White, .66f to Color.White, .86f to Color.Transparent,
+                start = Offset.Zero, end = Offset(24f, 416f),
+            ),
+            blendMode = BlendMode.DstIn,
+        )
         drawRect(
             Brush.radialGradient(.65f to Color.White, 1f to Color.Transparent, radius = 260f),
             blendMode = BlendMode.DstIn,
@@ -253,7 +289,7 @@ private fun DrawScope.reflectedWall() {
                 .80f to Color(0xFF864207), 1f to Color(0x353D1E08),
                 startX = x, endX = x + width,
             ),
-            topLeft = Offset(x, 0f), size = Size(width, 68f), alpha = .86f,
+            topLeft = Offset(x, 0f), size = Size(width, wall.height), alpha = .86f,
         )
     }
     drawRect(
@@ -269,7 +305,7 @@ private fun DrawScope.reflectedWall() {
             .88f to Color(0x7EFFE065), 1f to Color(0xC7A05E12),
             startY = 20f, endY = 71f,
         ),
-        topLeft = Offset(0f, 20f), size = Size(104f, 52f),
+        topLeft = Offset(0f, 20f), size = Size(104f, wall.height - 20f),
     )
 
     // Broken highlights on the gilding, strongest where the boards meet the sill.
@@ -283,15 +319,6 @@ private fun DrawScope.reflectedWall() {
         }
     }
 
-    // A low, dark plinth separates the reflections from the red floor.
-    val base = contour("M0 72 L104 66 V104 H0Z")
-    drawPath(base, Color(0xFF611B1A))
-    val footing = contour("M0 72 L104 66 V81 L0 86Z")
-    drawPath(footing, Brush.horizontalGradient(
-        listOf(Color(0xFF151415), Color(0xFF3C3A38), Color(0xFF17161A)), 0f, 104f,
-    ))
-    drawLine(light, Offset(0f, 72f), Offset(104f, 66f), .75f, alpha = .8f)
-    drawLine(Color(0xFF160E0B), Offset(0f, 86f), Offset(104f, 81f), 1.1f)
     val grain = Random(37)
     repeat(2) { layer ->
         val flecks = Path().apply {
@@ -393,28 +420,73 @@ private fun DrawScope.lampBase() {
 
 private val oilBowl = contour("M-5.1 0 Q-4.3 5.7 0 6.4 Q4.3 5.7 5.1 0 Q0 2.7 -5.1 0Z")
 private val bowlGold = chasedGold(5.1f)
-private val fire = contour("M0 -.5 C-5.6 -3.2 .3 -8.4 .4 -11 C.7 -7.3 6 -3 .1 -.5Z")
-private val wickLight = contour("M0 -.4 Q-2.6 -1.8 0 -6.4 Q2.7 -1.8 0 -.4Z")
 private val flameGlow = Brush.radialGradient(
-    listOf(Color(0xFFFFCA42), Color(0x6CFFB02B), Color.Transparent),
-    center = Offset(0f, -4f), radius = 10.5f,
+    listOf(Color(0xFFFFCB40), Color(0x78FFAE2B), Color.Transparent),
+    center = Offset.Zero, radius = 10.25f,
 )
 private val flameGold = Brush.verticalGradient(
-    listOf(Color(0xFFFFB334), Color(0xFFFFF193), Color(0xFFFFC247)), -11f, 0f,
+    0f to Color(0xFFFF9820), .42f to Color(0xFFFFDD56),
+    .76f to Color(0xFFFFF294), 1f to Color(0xFFFF9A22),
+    startY = -13f, endY = 0f,
 )
 
+private fun DrawScope.drawFlames(phase: Float, flame: Path) {
+    // A shared draft and different harmonics at each wick meet smoothly at 2π.
+    val draft = .78f * sin(phase * 2f)
+    for (lamp in -3..3) {
+        val p = lamp * 2.4f
+        val tip = draft + 1.55f * sin(5f * phase + p) + .9f * sin(11f * phase - 1.8f * p)
+        val bend = .36f * tip + .7f * sin(8f * phase + 1.4f * p)
+        val burn = .48f * sin(7f * phase - p) + .32f * sin(13f * phase + 1.6f * p) +
+            .20f * sin(23f * phase + .7f * p)
+        val h = 10.8f + 3f * burn
+        val w = 2.85f - .36f * burn + .22f * sin(9f * phase + p)
+        translate(lamp * LampPitch, RimY) {
+            translate(.35f * bend, -4.6f - .65f * burn) {
+                scale(1f + .1f * burn, pivot = Offset.Zero) {
+                    drawCircle(flameGlow, 10.25f, Offset.Zero, alpha = .78f + .2f * burn)
+                }
+            }
+            drawOval(
+                glint, Offset(-2.7f + .36f * bend, -.55f), Size(5.4f, 1.2f),
+                alpha = .5f + .3f * burn,
+            )
+
+            // Both contours stay anchored at the wick while the tip trails the rising oil flame.
+            flame.reset()
+            flame.moveTo(0f, -.18f)
+            flame.cubicTo(-1.3f * w, -.1f * h, bend - w, -.46f * h, bend - .58f * w, -.62f * h)
+            flame.cubicTo(bend - .22f * w, -.76f * h, tip - .2f * w, -.86f * h, tip, -h)
+            flame.cubicTo(tip + .16f * w, -.84f * h, bend + .22f * w, -.76f * h, bend + .58f * w, -.62f * h)
+            flame.cubicTo(bend + w, -.46f * h, 1.3f * w, -.1f * h, 0f, -.18f)
+            flame.close()
+            drawPath(flame, flameGold)
+
+            flame.reset()
+            flame.moveTo(0f, -.18f)
+            flame.cubicTo(-.75f * w, -.12f * h, -.4f * w, -.34f * h, bend, -.62f * h)
+            flame.cubicTo(.4f * w, -.34f * h, .75f * w, -.12f * h, 0f, -.18f)
+            flame.close()
+            drawPath(flame, Color(0xFFFFFFEE))
+        }
+    }
+}
+
 private fun DrawScope.oilLamp() {
-    drawCircle(flameGlow, 10.5f, Offset(0f, -4f))
     drawPath(oilBowl, umber, style = Stroke(1f))
     drawPath(oilBowl, bowlGold)
     drawOval(glint, Offset(-5.35f, -1.65f), Size(10.7f, 3.3f))
     drawOval(Color(0xFF944213), Offset(-4.3f, -.96f), Size(8.6f, 1.96f))
     drawLine(glint, Offset(-2.1f, 5.9f), Offset(2.1f, 5.9f), .92f, StrokeCap.Round)
-    drawPath(fire, flameGold)
-    drawPath(wickLight, Color(0xFFFFFFEA))
 }
 
+// Exported verse cards use a single, repeatable frame.
 internal fun DrawScope.drawSevenLamps() {
+    lampstandBody()
+    drawFlames(0f, Path())
+}
+
+private fun DrawScope.lampstandBody() {
     val glow = Offset(0f, 28f)
     drawCircle(
         Brush.radialGradient(listOf(Color(0x48FFC457), Color.Transparent), glow, 53f),

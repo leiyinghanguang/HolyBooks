@@ -2,9 +2,11 @@ package com.kjvbible.reader.ui
 
 import android.app.Application
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.click
@@ -73,21 +75,22 @@ class EditionLanguageTest {
         activity.setContent { BibleApp(vm) }
     }
 
-    private fun capture(name: String, region: androidx.compose.ui.geometry.Rect? = null) {
-        val output = java.io.File("build/outputs/reading-previews").apply { mkdirs() }
-        val image = compose.runOnIdle {
-            val view = activity.window.decorView
-            val width = region?.width?.toInt() ?: view.width
-            val height = region?.height?.toInt() ?: view.height
-            android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
-                .also {
-                    val canvas = android.graphics.Canvas(it)
-                    if (region != null) canvas.translate(-region.left, -region.top)
-                    view.draw(canvas)
-                }
+    private fun render(region: Rect?): Bitmap = compose.runOnIdle {
+        val view = activity.window.decorView
+        val width = region?.width?.toInt() ?: view.width
+        val height = region?.height?.toInt() ?: view.height
+        Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+            val canvas = android.graphics.Canvas(it)
+            if (region != null) canvas.translate(-region.left, -region.top)
+            view.draw(canvas)
         }
+    }
+
+    private fun capture(name: String, region: Rect? = null) {
+        val output = java.io.File("build/outputs/reading-previews").apply { mkdirs() }
+        val image = render(region)
         java.io.File(output, name + ".png").outputStream().use {
-            image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            image.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
 
@@ -799,7 +802,10 @@ class EditionLanguageTest {
     @Config(qualifiers = "zh-rCN-w390dp-h844dp-night-480dpi")
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     fun lampstandIsCenteredAndKeepsItsFootprintAcrossThemes() {
+        // Take control before the lamps enter composition, or the test clock skips infinite animations.
+        compose.mainClock.autoAdvance = false
         selectEdition("cuv")
+        compose.mainClock.advanceTimeBy(1200)
         val description = activity.getString(com.kjvbible.reader.R.string.olive_lampstand)
         fun bounds() = compose.onNodeWithContentDescription(description, useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
@@ -810,6 +816,25 @@ class EditionLanguageTest {
         assertEquals((list.left + list.right).value, (lamp.left + lamp.right).value, 1f)
         assertTrue(lamp.bottom < compose.onNodeWithTag("bookNumber-1", useUnmergedTree = true)
             .getUnclippedBoundsInRoot().top)
+        val area = compose.onNodeWithContentDescription(description, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val first = render(area)
+        compose.mainClock.advanceTimeBy(352)
+        val second = render(area)
+        fun unchanged(x: Int, y: Int, width: Int, height: Int) =
+            Bitmap.createBitmap(first, x, y, width, height)
+                .sameAs(Bitmap.createBitmap(second, x, y, width, height))
+
+        // Check each flame above the rim, then the entire stand below the halos.
+        val width = first.width / 10
+        for (i in -3..3) {
+            val x = first.width / 2 + i * (first.width / 8) - width / 2
+            assertFalse("Flame $i is still", unchanged(x, 0, width, first.height / 6))
+        }
+        val y = first.height / 4
+        assertTrue("Lampstand moved", unchanged(0, y, first.width, first.height - y))
+        assertEquals(lamp, bounds())
+        compose.mainClock.autoAdvance = true
         capture("lampstand-night")
         capture("lampstand-header", compose.onNodeWithContentDescription(description)
             .fetchSemanticsNode().boundsInRoot)
