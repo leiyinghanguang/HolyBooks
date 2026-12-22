@@ -8,15 +8,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas as GraphicsCanvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
@@ -25,9 +27,13 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kjvbible.reader.R
+import kotlin.random.Random
 
 /** Zechariah 4:2–3. One lampstand, seven lights and an olive tree on either side. */
 @Composable
@@ -194,40 +200,117 @@ private fun chasedGold(radius: Float) = Brush.horizontalGradient(
     startX = -radius, endX = radius,
 )
 
-private val fieldCenter = Offset(0f, 52f)
-private val recess = Path().apply { addOval(Rect(fieldCenter, 47f)) }
-private val reflectedGold = Brush.verticalGradient(
-    0f to Color(0x43FFD870), .19f to Color(0x98EF992F), .49f to Color(0x942D0F08),
-    .83f to Color(0x85521B0D), 1f to Color(0x15FFB83E), startY = 4f, endY = 100f,
-)
-private val border = Brush.verticalGradient(
-    0f to Color(0x12FFDE82), .45f to Color(0xD4FFDD83), 1f to Color(0x34FFC260),
-    startY = 6f, endY = 98f,
-)
-
-// Angled reflections of the gold-clad boards. Build the geometry just once.
-private val panelJoints = Path()
-private val panelFaces = Path().apply {
-    for (i in -3..3) {
-        val left = (i - .5f) * LampPitch
-        val foot = left * .82f
-        moveTo(left, 4f)
-        lineTo(left + LampPitch, 4f)
-        lineTo(foot, 100f)
-        close()
-        panelJoints.moveTo(left, 4f)
-        panelJoints.lineTo(foot, 100f)
+// Bake the wall on its own transparent surface, so its feathered edges cannot
+// mask the surrounding cloth or the verse card. Both use the same 104-unit drawing.
+private val lampWall by lazy {
+    val bitmap = ImageBitmap(416, 416)
+    CanvasDrawScope().draw(
+        Density(1f), LayoutDirection.Ltr, GraphicsCanvas(bitmap), Size(416f, 416f),
+    ) {
+        scale(4f, 4f, Offset.Zero) { reflectedWall() }
+        drawRect(LinenTexture)
+        val edge = arrayOf(
+            0f to Color.Transparent, .19f to Color.White, .81f to Color.White, 1f to Color.Transparent,
+        )
+        drawRect(Brush.horizontalGradient(*edge), blendMode = BlendMode.DstIn)
+        drawRect(Brush.verticalGradient(*edge), blendMode = BlendMode.DstIn)
+        drawRect(
+            Brush.radialGradient(.65f to Color.White, 1f to Color.Transparent, radius = 260f),
+            blendMode = BlendMode.DstIn,
+        )
     }
+    bitmap
 }
 
-private fun DrawScope.lampSurround() {
-    drawPath(recess, reflectedGold)
-    clipPath(recess) {
-        drawPath(panelFaces, Color(0x17FFCC66))
-        drawPath(panelJoints, Color(0x32FFCF6E), style = Stroke(.45f))
+private fun DrawScope.reflectedWall() {
+    val wall = Size(104f, 104f)
+    val light = Color(0xFFFFE581)
+    val shadow = Color(0xFF4A200A)
+    drawRect(
+        Brush.linearGradient(
+            0f to Color(0xFFFFD348), .26f to Color(0xFFF4BA31),
+            .60f to Color(0xFFAD741A), 1f to Color(0xFF582409),
+            start = Offset(18f, 3f), end = Offset(96f, 69f),
+        ),
+        size = wall,
+    )
+
+    // The seams converge towards the bright end of the room on the left.
+    for (row in 0..12) {
+        val y = 4f + row * 4.4f
+        val far = Offset(0f, y)
+        val near = Offset(104f, y * 1.53f + 1.2f)
+        drawLine(shadow, far, near, .8f, alpha = .35f)
+        translate(top = .65f) { drawLine(light, far, near, .54f, alpha = .53f) }
     }
-    drawPath(recess, border, style = Stroke(.65f))
-    drawCircle(border, 49.3f, fieldCenter, alpha = .56f, style = Stroke(.45f))
+    val uprights = floatArrayOf(2f, 12f, 23f, 36f, 51f, 69f, 90f)
+    for ((index, x) in uprights.withIndex()) {
+        val width = 5.6f + index * .8f
+        drawRect(
+            Brush.horizontalGradient(
+                0f to Color(0x863C1704), .15f to Color(0xFFF6C452),
+                .26f to Color(0xFFFFE184), .68f to Color(0xFFC4831D),
+                .80f to Color(0xFF864207), 1f to Color(0x353D1E08),
+                startX = x, endX = x + width,
+            ),
+            topLeft = Offset(x, 0f), size = Size(width, 68f), alpha = .86f,
+        )
+    }
+    drawRect(
+        Brush.radialGradient(
+            listOf(Color(0xF4FFF686), Color(0xA1FFE033), Color.Transparent),
+            center = Offset(19f, 22f), radius = 49f,
+        ),
+        size = wall,
+    )
+    drawRect(
+        Brush.verticalGradient(
+            0f to Color.Transparent, .57f to Color(0x37442007),
+            .88f to Color(0x7EFFE065), 1f to Color(0xC7A05E12),
+            startY = 20f, endY = 71f,
+        ),
+        topLeft = Offset(0f, 20f), size = Size(104f, 52f),
+    )
+
+    // Broken highlights on the gilding, strongest where the boards meet the sill.
+    for (x in floatArrayOf(22f, 38f, 68f)) {
+        val spot = Offset(x, 61f - .08f * x)
+        scale(1.12f, .57f, spot) {
+            drawCircle(
+                Brush.radialGradient(listOf(Color(0xD1FFFF96), Color.Transparent), spot, 14f),
+                14f, spot,
+            )
+        }
+    }
+
+    // A low, dark plinth separates the reflections from the red floor.
+    val base = contour("M0 72 L104 66 V104 H0Z")
+    drawPath(base, Color(0xFF611B1A))
+    val footing = contour("M0 72 L104 66 V81 L0 86Z")
+    drawPath(footing, Brush.horizontalGradient(
+        listOf(Color(0xFF151415), Color(0xFF3C3A38), Color(0xFF17161A)), 0f, 104f,
+    ))
+    drawLine(light, Offset(0f, 72f), Offset(104f, 66f), .75f, alpha = .8f)
+    drawLine(Color(0xFF160E0B), Offset(0f, 86f), Offset(104f, 81f), 1.1f)
+    val grain = Random(37)
+    repeat(2) { layer ->
+        val flecks = Path().apply {
+            repeat(650) {
+                val x = grain.nextFloat() * 104f
+                val y = grain.nextFloat() * 86f
+                moveTo(x, y)
+                relativeLineTo(grain.nextFloat() * 1.45f, grain.nextFloat() * .8f)
+            }
+        }
+        drawPath(flecks, if (layer == 0) Color(0x39FFF5C0) else Color(0x310E0904), style = Stroke(.52f))
+    }
+    drawRect(
+        Brush.radialGradient(
+            listOf(Color.Transparent, Color(0x2A552305), Color(0x87431809)),
+            center = Offset(49f, 48f), radius = 71f,
+        ),
+        size = wall,
+    )
 }
 
 private val armMetal = Brush.verticalGradient(
@@ -337,7 +420,7 @@ internal fun DrawScope.drawSevenLamps() {
         Brush.radialGradient(listOf(Color(0x48FFC457), Color.Transparent), glow, 53f),
         radius = 53f, center = glow,
     )
-    lampSurround()
+    drawImage(lampWall, dstOffset = IntOffset(-52, 0), dstSize = IntSize(104, 104))
     lampBase()
     drawLine(umber, Offset(0f, 22f), Offset(0f, 81f), 4.2f)
     drawLine(shaftGold, Offset(0f, 22f), Offset(0f, 81f), 3.4f)
