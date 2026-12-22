@@ -204,6 +204,7 @@ internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState, 
                                     ) {
                                         Text(
                                             text = stringResource(R.string.launch_motto),
+                                            modifier = Modifier.revealMotto(),
                                             color = MaterialTheme.colorScheme.tertiary,
                                             style = MaterialTheme.typography.bodyMedium.copy(
                                                 fontFamily = FontFamily.Serif, lineHeight = 18.sp,
@@ -416,7 +417,7 @@ private fun EditionShelf(
             Column(
                 Modifier.fillMaxWidth()
                     .border(1.dp, edge, RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
-                    .then(if (quran) Modifier.padding(horizontal = 5.dp) else Modifier.bibleCurtains())
+                    .then(if (quran) Modifier.padding(horizontal = 5.dp) else Modifier.bibleCurtains(moving = true))
                     .padding(bottom = 5.dp)
                     .border(.6.dp, colors.outlineVariant, RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
                     .padding(horizontal = if (quran) 9.dp else 1.dp, vertical = 6.dp),
@@ -588,7 +589,7 @@ private fun EditionRow(
     } else {
         Modifier
             .testTag(if (selected) "selectedEditionGlow-${edition.code}" else "edition-${edition.code}")
-            .clickable(role = Role.Button) { vm.selectEdition(edition) }
+            .clickable(role = Role.Button) { if (vm.screen == Screen.Picker) vm.selectEdition(edition) }
     }
     val highlightBorder = if (highlight.value > 0f) {
         Modifier.border(2.dp, colors.primary.copy(alpha = highlight.value), RoundedCornerShape(4.dp))
@@ -605,7 +606,11 @@ private fun EditionRow(
                 .padding(horizontal = 7.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            EditionBinding(edition, Modifier.testTag("editionBadge-${edition.code}").hiddenEditionMist(visible))
+            EditionBinding(
+                edition,
+                Modifier.testTag("editionBadge-${edition.code}").hiddenEditionMist(visible)
+                    .liftBinding(!managing && selected && vm.screen == Screen.Home),
+            )
             // Recover the room taken by the curtains without shrinking titles or the tap target.
             Spacer(Modifier.width(if (framed) 9.dp else 14.dp))
             Column(modifier = Modifier.weight(1f)) {

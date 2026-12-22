@@ -35,7 +35,13 @@ fun EdgeNavigationHost(vm: BibleViewModel, allowForward: Boolean, content: @Comp
         AnimatedContent(
             targetState = vm.screen,
             modifier = Modifier.fillMaxSize(),
-            transitionSpec = { pageTransform(vm.navigationMotion) },
+            transitionSpec = {
+                // Start loading immediately. Leave the outgoing binding or number in place
+                // for the short foil stroke before sliding the two pages together.
+                val foil = (initialState == Screen.Picker && targetState == Screen.Home) ||
+                    (initialState is Screen.Chapters && targetState is Screen.Reader)
+                pageTransform(vm.navigationMotion, if (foil) FOIL_MS else 0)
+            },
             label = "pageNavigation",
         ) { target ->
             content(target)
@@ -79,12 +85,12 @@ private fun Modifier.forwardFromRightEdge(vm: BibleViewModel, enabled: Boolean):
     }
 }
 
-private fun pageTransform(motion: NavigationMotion): ContentTransform = when (motion) {
+private fun pageTransform(motion: NavigationMotion, hold: Int): ContentTransform = when (motion) {
     NavigationMotion.BACK ->
         slideInHorizontally(animationSpec = tween(PAGE_ANIMATION_MS)) { -it } togetherWith
             slideOutHorizontally(animationSpec = tween(PAGE_ANIMATION_MS)) { it }
 
     NavigationMotion.FORWARD ->
-        slideInHorizontally(animationSpec = tween(PAGE_ANIMATION_MS)) { it } togetherWith
-            slideOutHorizontally(animationSpec = tween(PAGE_ANIMATION_MS)) { -it }
+        slideInHorizontally(animationSpec = tween(PAGE_ANIMATION_MS, delayMillis = hold)) { it } togetherWith
+            slideOutHorizontally(animationSpec = tween(PAGE_ANIMATION_MS, delayMillis = hold)) { -it }
 }

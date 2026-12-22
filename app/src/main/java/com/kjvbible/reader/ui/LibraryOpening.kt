@@ -53,7 +53,7 @@ internal fun LibraryOpening(stage: LibrarySetup) {
             }
             Text(
                 text = stringResource(R.string.launch_motto),
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).revealMotto(),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = ScriptureFont, fontSize = 18.sp, lineHeight = 27.sp,
                     lineBreak = LineBreak.Heading,

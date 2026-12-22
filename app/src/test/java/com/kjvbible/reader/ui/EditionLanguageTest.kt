@@ -107,11 +107,67 @@ class EditionLanguageTest {
         val first = compose.onNodeWithTag("editionCard-kjv")
         val initial = first.getUnclippedBoundsInRoot()
         compose.onNodeWithTag("bronzeAltar").assertExists()
+        val line = compose.onNodeWithText("万王之王是上帝的话语").fetchSemanticsNode().boundsInRoot
+        val start = render(line)
+        compose.mainClock.advanceTimeBy(720)
+        assertFalse("Motto never faded in", start.sameAs(render(line)))
         capture("opening-picker")
         compose.mainClock.advanceTimeBy(3600)
         compose.onNodeWithText("万王之王是上帝的话语").assertDoesNotExist()
         compose.onNodeWithTag("bronzeAltar").assertDoesNotExist()
         assertEquals(initial, first.getUnclippedBoundsInRoot())
+        compose.mainClock.autoAdvance = true
+    }
+
+    @Test
+    @Config(qualifiers = "en-w390dp-h844dp-night-320dpi")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun bindingAndChapterRespondBeforeNavigationAndOnlyNewBookmarksDrop() {
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(800)
+        val cover = compose.onNodeWithTag("editionBadge-kjv", useUnmergedTree = true)
+        val bounds = cover.fetchSemanticsNode().boundsInRoot
+        val still = render(bounds)
+        compose.onNodeWithText("King James Version").performClick()
+        compose.mainClock.advanceTimeBy(112)
+        assertEquals(Screen.Home, vm.screen)
+        assertFalse(still.sameAs(render(bounds)))
+        capture("binding-foil")
+        compose.mainClock.advanceTimeBy(600)
+        compose.onNodeWithText("Genesis").performClick()
+        compose.mainClock.advanceTimeBy(600)
+        val chapter = compose.onNodeWithTag("chapterNumber-1")
+        val frame = chapter.fetchSemanticsNode().boundsInRoot
+        val before = render(frame)
+        chapter.performClick()
+        compose.mainClock.advanceTimeBy(112)
+        assertEquals(Screen.Reader(1, 1), vm.screen)
+        assertFalse(before.sameAs(render(frame)))
+        capture("chapter-foil")
+        compose.mainClock.advanceTimeBy(640)
+        waitUntil("Genesis did not load") { vm.reader?.chapter == 1 }
+        val first = requireNotNull(vm.reader).primary.first()
+        fun openMenu() {
+            compose.mainClock.advanceTimeBy(100)
+            compose.onNodeWithText(first.text).performClick()
+            compose.mainClock.advanceTimeBy(300)
+        }
+        openMenu()
+        compose.onNodeWithText("Bookmark").performClick()
+        compose.mainClock.advanceTimeBy(64)
+        waitUntil("Bookmark was not saved") { vm.reader?.bookmarked?.contains(1) == true }
+        compose.mainClock.advanceTimeBy(600)
+        val ribbon = compose.onNodeWithTag("bookmarkRibbon")
+        ribbon.assertExists()
+        capture("bookmark-ribbon")
+        compose.mainClock.advanceTimeBy(1200)
+        ribbon.assertDoesNotExist()
+        openMenu()
+        compose.onNodeWithText("Remove bookmark").performClick()
+        compose.mainClock.advanceTimeBy(64)
+        waitUntil("Bookmark was not removed") { vm.reader?.bookmarked?.contains(1) == false }
+        compose.mainClock.advanceTimeBy(550)
+        ribbon.assertDoesNotExist()
         compose.mainClock.autoAdvance = true
     }
 
@@ -544,6 +600,8 @@ class EditionLanguageTest {
     }
 
     @Test
+    @Config(qualifiers = "en-w390dp-h844dp-night-320dpi")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     fun incenseStaysWithTheHighlightedVerseInParallelReading() {
         selectEdition("kjv")
         compose.runOnIdle { vm.openChapter(66, 8, 3) }
@@ -566,7 +624,11 @@ class EditionLanguageTest {
         val parallel = requireNotNull(vm.reader?.secondary).single { it.verse == 3 }
         compose.onNodeWithText(parallel.text).assertExists()
         assertTrue(isSpeechVerse(vm.speechState.value, 66, 8, 3))
+        compose.onNodeWithTag("verseLight").assertExists()
+        capture("reading-light")
         compose.runOnIdle { vm.stopSpeech() }
+        waitUntil("Playback did not stop") { !vm.speechState.value.playing }
+        compose.onNodeWithTag("verseLight").assertDoesNotExist()
     }
 
     @Test
@@ -704,6 +766,7 @@ class EditionLanguageTest {
             vm.speakChapter()
         }
         waitUntil("Recording did not pause") { vm.speechState.value.paused }
+        compose.onNodeWithTag("verseLight").assertExists()
         compose.runOnIdle {
             val heard = requireNotNull(vm.tools.listening(requireNotNull(vm.activeEdition)))
             assertEquals(track.url, heard.url)
@@ -978,8 +1041,11 @@ class EditionLanguageTest {
             .getUnclippedBoundsInRoot().top)
         val area = compose.onNodeWithContentDescription(description, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
+        val bough = Rect(list.left.value * 3f + 8f, area.top, list.left.value * 3f + 102f, area.bottom)
+        val branch = render(bough)
         val first = render(area)
         compose.mainClock.advanceTimeBy(352)
+        assertFalse("Olive branch is still", branch.sameAs(render(bough)))
         val second = render(area)
         fun unchanged(x: Int, y: Int, width: Int, height: Int) =
             Bitmap.createBitmap(first, x, y, width, height)
@@ -991,6 +1057,7 @@ class EditionLanguageTest {
             val x = first.width / 2 + i * (first.width / 8) - width / 2
             assertFalse("Flame $i is still", unchanged(x, 0, width, first.height / 6))
         }
+        assertFalse("Gold wall is still", unchanged(0, 0, first.width / 18, first.height / 5))
         val y = first.height / 4
         assertTrue("Lampstand moved", unchanged(0, y, first.width, first.height - y))
         assertEquals(lamp, bounds())

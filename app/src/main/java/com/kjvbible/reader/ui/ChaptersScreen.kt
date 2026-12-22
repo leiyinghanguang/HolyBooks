@@ -174,7 +174,10 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
                         val bottom = if (row.last() == chapters.size) 9.dp else 0.dp
                         Row(frame.fillMaxWidth().padding(top = 9.dp, bottom = bottom)) {
                             row.forEach { chapter ->
-                                ChapterNumber(chapter, Modifier.weight(1f)) { vm.openChapter(bookId, chapter) }
+                                val opening = vm.screen as? Screen.Reader
+                                ChapterNumber(chapter, Modifier.weight(1f), opening?.bookId == bookId && opening.chapter == chapter) {
+                                    if (vm.screen == Screen.Chapters(bookId)) vm.openChapter(bookId, chapter)
+                                }
                             }
                             val empty = columns - row.size
                             if (empty > 0) Spacer(Modifier.weight(empty.toFloat()))
@@ -222,7 +225,7 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
 }
 
 @Composable
-private fun ChapterNumber(chapter: Int, modifier: Modifier, onClick: () -> Unit) {
+private fun ChapterNumber(chapter: Int, modifier: Modifier, opening: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
@@ -235,6 +238,7 @@ private fun ChapterNumber(chapter: Int, modifier: Modifier, onClick: () -> Unit)
         Box(
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(3.dp)
                 .border(1.dp, colors.outlineVariant, RoundedCornerShape(2.dp))
+                .traceChapterEdge(opening)
                 .padding(vertical = 6.dp),
             contentAlignment = Alignment.Center,
         ) {

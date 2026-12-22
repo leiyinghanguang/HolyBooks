@@ -388,15 +388,14 @@ private fun DrawScope.altarFire(t: Float, path: Path, compact: Boolean) {
             scale(1f, .15f, center) { drawCircle(heart, 106f, center, alpha = .24f) }
         }
     }
-    if (!compact) {
-        for (i in 1..17) {
-            val age = (t * (3 + i % 3) / (2 * PI).toFloat() + i * .618f) % 1f
-            val x = 96f + (i * 47 % 148) + age * 13f * sin(t * 5 + i)
-            val y = 100f - age * (52f + i % 5 * 10f)
-            drawLine(
-                if (i % 3 == 0) glint else ember, Offset(x, y), Offset(x + .8f, y - 1.8f),
-                strokeWidth = 1.35f, cap = StrokeCap.Round, alpha = sin(age * PI.toFloat()),
-            )
-        }
+    // Two or three full ascents per loop. Each coal dies out before it wraps.
+    for (i in 1..(if (compact) 6 else 15)) {
+        val age = (t * (2 + i % 2) / (2 * PI).toFloat() + i * .618f) % 1f
+        val x = 96f + (i * 47 % 148) + age * 12f * sin(t * 2 + i)
+        val y = 100f - age * (52f + i % 5 * 10f)
+        drawLine(
+            if (i % 3 == 0) glint else ember, Offset(x, y), Offset(x + .8f, y - 1.8f),
+            strokeWidth = if (compact) 5f else 1.9f, cap = StrokeCap.Round, alpha = sin(age * PI.toFloat()),
+        )
     }
 }

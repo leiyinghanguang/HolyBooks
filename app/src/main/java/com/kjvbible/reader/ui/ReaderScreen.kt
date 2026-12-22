@@ -75,6 +75,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -89,6 +91,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalContext
@@ -236,6 +239,8 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
     val book = vm.allBooks.firstOrNull { it.id == target.bookId }
     val requestedEdition = vm.activeEdition
     val listState = rememberLazyListState()
+    val verseHeights = remember(edition?.id, target.bookId, target.chapter) { mutableStateMapOf<Int, Int>() }
+    var pendingRibbon by remember(edition?.id, target.bookId, target.chapter) { mutableStateOf<Int?>(null) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val speech by vm.speechState.collectAsState()
@@ -532,6 +537,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                             }
                             items(ui.primary, key = { it.verse }) { verse ->
                                 QuranAyahRow(
+                                    modifier = Modifier.onSizeChanged { verseHeights[verse.verse] = it.height },
                                     markedColor = vm.tools.color(ui.edition.code,verse),
                                     verse = verse,
                                     translation = comparisonText(ui, translations[verse.verse]),
@@ -571,6 +577,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                     }
                                 }
                                 VerseRow(
+                                    modifier = Modifier.onSizeChanged { verseHeights[verse.verse] = it.height },
                                     translation = comparisonText(ui, translations[verse.verse]),
                                     markedColor = vm.tools.color(ui.edition.code,verse),
                                     verse = verse,
@@ -585,6 +592,21 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                 )
                             }
                             item { Spacer(Modifier.height(120.dp)) }
+                        }
+                    }
+                    if (ui != null) {
+                        val spoken = speech.verse
+                        if (spoken != null && isSpeechVerse(speech, ui.book.id, ui.chapter, spoken)) {
+                            key(ui.edition.id, ui.book.id, ui.chapter) {
+                                VerseLight(listState, spoken, verseHeights, Modifier.matchParentSize())
+                            }
+                        }
+                        pendingRibbon?.let { verse ->
+                            if (verse in ui.bookmarked) key(verse) {
+                                BookmarkRibbon(Modifier.align(Alignment.TopEnd).padding(end = 5.dp)) {
+                                    pendingRibbon = null
+                                }
+                            }
                         }
                     }
                 }
@@ -690,6 +712,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             TextButton(onClick = {
+                                pendingRibbon = if (marked) null else current.verse
                                 vm.toggleBookmark(current)
                                 selected = null
                             }) {
@@ -891,9 +914,9 @@ private fun Bismillah(text: String, fontSize: Int, fontFamily: FontFamily) {
 private fun Modifier.verseHighlight(speaking: Boolean, selected: Boolean): Modifier {
     if (!speaking && !selected) return this
     val colors = MaterialTheme.colorScheme
-    val paper = if (speaking) colors.tertiaryContainer else colors.primaryContainer
-    val mark = if (speaking) colors.tertiary else colors.primary
-    return background(paper, RoundedCornerShape(8.dp)).drawBehind {
+    if (speaking) return background(colors.tertiaryContainer, RoundedCornerShape(8.dp))
+    val mark = colors.primary
+    return background(colors.primaryContainer, RoundedCornerShape(8.dp)).drawBehind {
         val inset = 2.dp.toPx()
         val x = if (layoutDirection == LayoutDirection.Rtl) size.width - inset else inset
         val y = minOf(8.dp.toPx(), size.height / 4)
@@ -925,6 +948,7 @@ private fun VerseNumber(number: Int, fontSize: Int, modifier: Modifier) {
 
 @Composable
 private fun QuranAyahRow(
+    modifier: Modifier,
     markedColor: Int,
     verse: Verse,
     translation: String?,
@@ -936,7 +960,7 @@ private fun QuranAyahRow(
 ) {
     val numberWidth = numberGutter(fontSize)
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(markerColor(markedColor),RoundedCornerShape(8.dp))
             .verseHighlight(isSpeaking, isSelected)
@@ -992,6 +1016,7 @@ private fun ParallelVerse(text: String, fontSize: Int, family: FontFamily, modif
 
 @Composable
 private fun VerseRow(
+    modifier: Modifier,
     translation: String?,
     markedColor: Int,
     verse: Verse,
@@ -1003,7 +1028,7 @@ private fun VerseRow(
 ) {
     val numberWidth = numberGutter(fontSize)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(markerColor(markedColor),RoundedCornerShape(8.dp))
             .verseHighlight(isSpeaking, isSelected)

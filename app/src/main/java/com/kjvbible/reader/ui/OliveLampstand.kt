@@ -63,9 +63,25 @@ internal fun GoldenLampstand() {
             .semantics { contentDescription = description },
     ) {
         Canvas(Modifier.matchParentSize()) {
+            inLampSpace { lampBackdrop() }
+        }
+        // The light spreads across the wall behind each wick. Keep the chased
+        // cups, stem and branches on an opaque layer in front of the reflection.
+        Canvas(Modifier.matchParentSize().graphicsLayer()) {
+            inLampSpace {
+                for (lamp in -3..3) {
+                    val flicker = lampBurn(phase, lamp * 2.4f)
+                    translate(lamp * LampPitch, RimY - 6f) {
+                        scale(1.12f, .66f, Offset.Zero) {
+                            drawCircle(wallGlow, 21f, Offset.Zero, alpha = .46f + .23f * flicker)
+                        }
+                    }
+                }
+            }
+        }
+        Canvas(Modifier.matchParentSize()) {
             inLampSpace { lampstandBody() }
         }
-        // Read the clock only in the moving layer. The wall and goldwork stay put.
         Canvas(Modifier.matchParentSize().graphicsLayer()) {
             inLampSpace { drawFlames(phase, flame) }
         }
@@ -430,6 +446,13 @@ private val flameGold = Brush.verticalGradient(
     startY = -13f, endY = 0f,
 )
 
+private val wallGlow = Brush.radialGradient(
+    listOf(Color(0xFFFFEB96), Color(0x65FFC65C), Color.Transparent), center = Offset.Zero, radius = 21f,
+)
+
+private fun lampBurn(phase: Float, p: Float): Float =
+    .48f * sin(7f * phase - p) + .32f * sin(13f * phase + 1.6f * p) + .20f * sin(23f * phase + .7f * p)
+
 internal fun DrawScope.drawFlames(phase: Float, flame: Path, sideView: Boolean = false) {
     // A shared draft and different harmonics at each wick meet smoothly at 2π.
     val draft = .78f * sin(phase * 2f)
@@ -437,8 +460,7 @@ internal fun DrawScope.drawFlames(phase: Float, flame: Path, sideView: Boolean =
         val p = lamp * 2.4f
         val tip = draft + 1.55f * sin(5f * phase + p) + .9f * sin(11f * phase - 1.8f * p)
         val bend = .36f * tip + .7f * sin(8f * phase + 1.4f * p)
-        val burn = .48f * sin(7f * phase - p) + .32f * sin(13f * phase + 1.6f * p) +
-            .20f * sin(23f * phase + .7f * p)
+        val burn = lampBurn(phase, p)
         val h = 10.8f + 3f * burn
         val w = 2.85f - .36f * burn + .22f * sin(9f * phase + p)
         val wick = if (sideView) chapterWicks[lamp + 3] else Offset(lamp * LampPitch, RimY)
@@ -483,17 +505,21 @@ private fun DrawScope.oilLamp() {
 
 // Exported verse cards use a single, repeatable frame.
 internal fun DrawScope.drawSevenLamps() {
+    lampBackdrop()
     lampstandBody()
     drawFlames(0f, Path())
 }
 
-private fun DrawScope.lampstandBody() {
+private fun DrawScope.lampBackdrop() {
     val glow = Offset(0f, 28f)
     drawCircle(
         Brush.radialGradient(listOf(Color(0x48FFC457), Color.Transparent), glow, 53f),
         radius = 53f, center = glow,
     )
     drawImage(lampWall, dstOffset = IntOffset(-52, 0), dstSize = IntSize(104, 104))
+}
+
+private fun DrawScope.lampstandBody() {
     lampBase()
     drawLine(umber, Offset(0f, 22f), Offset(0f, 81f), 4.2f)
     drawLine(shaftGold, Offset(0f, 22f), Offset(0f, 81f), 3.4f)

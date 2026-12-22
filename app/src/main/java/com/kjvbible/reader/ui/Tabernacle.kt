@@ -1,11 +1,17 @@
 package com.kjvbible.reader.ui
 
 import android.graphics.Bitmap
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -17,9 +23,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -31,6 +39,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -44,6 +54,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Density
+import kotlin.math.sin
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -106,7 +118,7 @@ internal fun ShelfFinial(modifier: Modifier, reverse: Boolean, color: Color) {
 internal fun ShelfBanner(teal: Boolean, title: String, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val wide = maxWidth > 400.dp
-        ClothPanel(teal, squareBottom = true) {
+        ClothPanel(teal, squareBottom = true, glint = !teal) {
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = if (wide) 67.dp else 54.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -224,8 +236,11 @@ internal fun WovenEdge(modifier: Modifier, teal: Boolean) {
 
 /** Frame the rows below the continuous horizontal trim of the shelf banner. */
 @Composable
-internal fun Modifier.bibleCurtains(width: Dp = 18.dp): Modifier {
+internal fun Modifier.bibleCurtains(width: Dp = 18.dp, moving: Boolean = false): Modifier {
     val cloth = ImageBitmap.imageResource(R.drawable.bible_curtain)
+    val breeze = if (moving) rememberInfiniteTransition(label = "Silk").animateFloat(
+        0f, 6.2831855f, infiniteRepeatable(tween(8200, easing = LinearEasing)), label = "Silk folds",
+    ) else null
     return drawWithCache {
         val rail = width.roundToPx()
         val height = size.height.roundToInt()
@@ -242,13 +257,19 @@ internal fun Modifier.bibleCurtains(width: Dp = 18.dp): Modifier {
         onDrawBehind {
             repeat(2) { side ->
                 scale(if (side == 0) 1f else -1f, 1f) {
-                    for (i in 0 until repeats) {
-                        val y = i * height / repeats
-                        drawImage(
-                            cloth, srcOffset = origin, srcSize = motif,
-                            dstOffset = IntOffset(0, y),
-                            dstSize = IntSize(rail, (i + 1) * height / repeats - y),
-                        )
+                    clipRect(right = rail.toFloat()) {
+                        for (i in 0 until repeats) {
+                            val y = i * height / repeats
+                            val swell = if (breeze == null) 1f else
+                                1.034f + .033f * sin(breeze.value + side * .9f - i * .48f)
+                            scale(swell, 1f, Offset.Zero) {
+                                drawImage(
+                                    cloth, srcOffset = origin, srcSize = motif,
+                                    dstOffset = IntOffset(0, y),
+                                    dstSize = IntSize(rail, (i + 1) * height / repeats - y),
+                                )
+                            }
+                        }
                     }
                     drawRect(fold, size = Size(rail.toFloat(), size.height))
                     drawRect(Gold, Offset(rail - edge, 0f), Size(edge, size.height))
@@ -265,6 +286,7 @@ internal fun ClothPanel(
     modifier: Modifier = Modifier,
     squareBottom: Boolean = false,
     oliveBranches: Boolean = false,
+    glint: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -296,8 +318,8 @@ internal fun ClothPanel(
                     val trim = if (teal) null else hem(w, band * .8f)
                     val field = if (teal) rosettes(w, h, 78.dp.toPx(), fade = true) else null
                     val lace = if (teal) rosettes(w, band, 22.dp.toPx(), fade = false) else null
-                    val outer = w * .04f + 6.dp.toPx()
-                    val inner = outer + (w * .09f - 12.dp.toPx()).coerceIn(21.dp.toPx(), 44.dp.toPx())
+                    val outer = outerPost(w)
+                    val inner = innerPost(w)
                     val line = 1.dp.toPx()
                     onDrawBehind {
                         drawRect(fabric)
@@ -317,9 +339,7 @@ internal fun ClothPanel(
                             translate(top = h - band * .8f) {
                                 drawPath(trim, Flax, alpha = .8f, style = Stroke(1.05.dp.toPx()))
                             }
-                            if (oliveBranches) {
-                                drawOliveCanopies(inset.toPx(), h - band)
-                            } else {
+                            if (!oliveBranches) {
                                 for (x in listOf(outer, inner, w - inner, w - outer)) post(x)
                             }
                         }
@@ -327,12 +347,54 @@ internal fun ClothPanel(
                             drawLine(Color(0xFFBD924F), Offset(0f, y), Offset(w, y), line)
                         }
                     }
-                }
-                .padding(start = inset, end = inset, top = 7.dp, bottom = 7.dp + hemHeight),
+                },
         ) {
-            CompositionLocalProvider(LocalContentColor provides Flax) { content() }
+            if (oliveBranches && !teal) {
+                val breeze by rememberInfiniteTransition(label = "Olives").animateFloat(
+                    0f, 6.2831855f, infiniteRepeatable(tween(8800, easing = LinearEasing)), label = "Olive boughs",
+                )
+                Box(Modifier.matchParentSize().padding(bottom = hemHeight).clipToBounds()) {
+                    Canvas(Modifier.matchParentSize().graphicsLayer {
+                        transformOrigin = TransformOrigin(.5f, 1f)
+                        rotationZ = .78f * sin(breeze) + .17f * sin(3f * breeze)
+                    }) { drawOliveCanopies(inset.toPx(), size.height) }
+                }
+            } else if (glint) {
+                PillarGlint(Modifier.matchParentSize())
+            }
+            Box(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = 7.dp, bottom = 7.dp + hemHeight)) {
+                CompositionLocalProvider(LocalContentColor provides Flax) { content() }
+            }
         }
     }
+}
+
+private fun Density.outerPost(w: Float) = w * .04f + 6.dp.toPx()
+private fun Density.innerPost(w: Float) =
+    outerPost(w) + (w * .09f - 12.dp.toPx()).coerceIn(21.dp.toPx(), 44.dp.toPx())
+
+@Composable
+private fun PillarGlint(modifier: Modifier) {
+    val sweep by rememberInfiniteTransition(label = "Gold").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(9800, easing = LinearEasing)), label = "Column reflection",
+    )
+    Spacer(modifier.graphicsLayer().drawWithCache {
+        val w = size.width
+        val columns = floatArrayOf(outerPost(w), innerPost(w), w - innerPost(w), w - outerPost(w))
+        val r = 5.dp.toPx()
+        val shine = Brush.linearGradient(
+            listOf(Color.Transparent, Color(0x85FFFFCF), Color.Transparent), Offset(0f, -3 * r), Offset(r, 3 * r),
+        )
+        onDrawBehind {
+            val t = sweep
+            if (t in 0.15f..0.31f) {
+                columns.forEachIndexed { i, x ->
+                    val y = (t - .15f - i * .011f) * 8f * (size.height + 8 * r) - 4 * r
+                    translate(x, y) { drawRect(shine, Offset(-r, -4 * r), Size(2 * r, 8 * r)) }
+                }
+            }
+        }
+    })
 }
 
 private fun DrawScope.post(x: Float) {
