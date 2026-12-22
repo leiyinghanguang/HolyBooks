@@ -73,12 +73,18 @@ class EditionLanguageTest {
         activity.setContent { BibleApp(vm) }
     }
 
-    fun capture(name: String) {
+    private fun capture(name: String, region: androidx.compose.ui.geometry.Rect? = null) {
         val output = java.io.File("build/outputs/reading-previews").apply { mkdirs() }
         val image = compose.runOnIdle {
             val view = activity.window.decorView
-            android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
-                .also { view.draw(android.graphics.Canvas(it)) }
+            val width = region?.width?.toInt() ?: view.width
+            val height = region?.height?.toInt() ?: view.height
+            android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+                .also {
+                    val canvas = android.graphics.Canvas(it)
+                    if (region != null) canvas.translate(-region.left, -region.top)
+                    view.draw(canvas)
+                }
         }
         java.io.File(output, name + ".png").outputStream().use {
             image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
@@ -787,6 +793,29 @@ class EditionLanguageTest {
             assertEquals(NavigationMotion.FORWARD, vm.navigationMotion)
             assertTrue(vm.canGoForward)
         }
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w390dp-h844dp-night-480dpi")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun lampstandIsCenteredAndKeepsItsFootprintAcrossThemes() {
+        selectEdition("cuv")
+        val description = activity.getString(com.kjvbible.reader.R.string.olive_lampstand)
+        fun bounds() = compose.onNodeWithContentDescription(description, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val lamp = bounds()
+        val list = compose.onNodeWithTag("bookList").getUnclippedBoundsInRoot()
+        assertEquals(96f, lamp.width.value, .5f)
+        assertEquals(96f, lamp.height.value, .5f)
+        assertEquals((list.left + list.right).value, (lamp.left + lamp.right).value, 1f)
+        assertTrue(lamp.bottom < compose.onNodeWithTag("bookNumber-1", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot().top)
+        capture("lampstand-night")
+        capture("lampstand-header", compose.onNodeWithContentDescription(description)
+            .fetchSemanticsNode().boundsInRoot)
+        compose.runOnIdle { vm.setDarkTheme(false) }
+        assertEquals(lamp, bounds())
+        capture("lampstand-day")
     }
 
     @Test

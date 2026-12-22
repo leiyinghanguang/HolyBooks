@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -15,6 +16,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
@@ -43,10 +45,6 @@ internal fun GoldenLampstand() {
 
 private val ivory = Color(0xFFFFEDB1)
 private val amber = Color(0xFFE9B65E)
-private val bronze = Color(0xFFBD813D)
-private val goldLeaf = Brush.verticalGradient(
-    listOf(ivory, amber, ivory, amber), startY = 16f, endY = 92f,
-)
 
 private fun contour(data: String) = PathParser().parsePathString(data).toPath()
 
@@ -182,16 +180,155 @@ private val branchGold = Brush.verticalGradient(
     listOf(Color(0xFFD8AC67), Color(0xFFE8BE78), Color(0xFFBD8848)), startY = 20f, endY = 190f,
 )
 
-private val flame = contour("M0 -2 C-6 -5 -1 -9 0 -14 C1 -9 6 -6 0 -2Z")
-private val cup = contour("M-5 0 H5 Q4 5 0 6 Q-4 5 -5 0Z")
-private val plinth = contour("M-3 78 H3 Q3 86 13 89 H-13 Q-3 86 -3 78Z")
-private val arms = Path().apply {
-    for (branch in 1..3) {
-        val x = branch * 13f
-        val y = 35f + branch * 12f
-        moveTo(0f, y)
-        cubicTo(x * .62f, y, x, y - x * .49f, x, 30f)
+// The front elevation keeps all seven lamps legible. The oil, rims and foot
+// are seen slightly from above. Coordinates are relative to the central shaft.
+private const val LampPitch = 13.3f
+private const val RimY = 17f
+private val umber = Color(0xFF692F11)
+private val glint = Color(0xFFFFF4C0)
+private val giltEdge = Color(0xFFEAB552)
+
+private fun chasedGold(radius: Float) = Brush.horizontalGradient(
+    0f to Color(0xFF975218), .13f to giltEdge, .31f to glint, .53f to Color(0xFFFFD77A),
+    .75f to Color(0xFFAA5A15), .91f to Color(0xFFF1BA53), 1f to Color(0xFF8A4515),
+    startX = -radius, endX = radius,
+)
+
+private val fieldCenter = Offset(0f, 52f)
+private val recess = Path().apply { addOval(Rect(fieldCenter, 47f)) }
+private val reflectedGold = Brush.verticalGradient(
+    0f to Color(0x43FFD870), .19f to Color(0x98EF992F), .49f to Color(0x942D0F08),
+    .83f to Color(0x85521B0D), 1f to Color(0x15FFB83E), startY = 4f, endY = 100f,
+)
+private val border = Brush.verticalGradient(
+    0f to Color(0x12FFDE82), .45f to Color(0xD4FFDD83), 1f to Color(0x34FFC260),
+    startY = 6f, endY = 98f,
+)
+
+// Angled reflections of the gold-clad boards. Build the geometry just once.
+private val panelJoints = Path()
+private val panelFaces = Path().apply {
+    for (i in -3..3) {
+        val left = (i - .5f) * LampPitch
+        val foot = left * .82f
+        moveTo(left, 4f)
+        lineTo(left + LampPitch, 4f)
+        lineTo(foot, 100f)
+        close()
+        panelJoints.moveTo(left, 4f)
+        panelJoints.lineTo(foot, 100f)
     }
+}
+
+private fun DrawScope.lampSurround() {
+    drawPath(recess, reflectedGold)
+    clipPath(recess) {
+        drawPath(panelFaces, Color(0x17FFCC66))
+        drawPath(panelJoints, Color(0x32FFCF6E), style = Stroke(.45f))
+    }
+    drawPath(recess, border, style = Stroke(.65f))
+    drawCircle(border, 49.3f, fieldCenter, alpha = .56f, style = Stroke(.45f))
+}
+
+private val armMetal = Brush.verticalGradient(
+    listOf(giltEdge, glint, Color(0xFFCB862E), glint, giltEdge, glint),
+    startY = 22f, endY = 68f,
+)
+private val branches = Path().apply {
+    for (i in 1..3) {
+        val x = LampPitch * i
+        val y = 31f + 12f * i
+        moveTo(0f, y)
+        cubicTo(x * .68f, y, x, y - .43f * (y - 23f), x, 23f)
+    }
+}
+private val almond = contour(
+    "M0 3.5 C-2 2.5 -2.4 -.9 -2.8 -3 Q0 -.7 0 1 Q0 -.7 2.8 -3 C2.4 -.9 2 2.5 0 3.5Z",
+)
+private val petal = contour("M0 2.2 Q-2.6 0 0 -4 Q2.7 -.1 0 2.2Z")
+private val blossomGold = chasedGold(2.5f)
+
+private fun DrawScope.blossom(x: Float, y: Float, angle: Float, length: Float) {
+    translate(x, y) {
+        rotate(angle, Offset.Zero) {
+            scale(length, length, Offset.Zero) {
+                drawPath(almond, umber, style = Stroke(.94f))
+                drawPath(almond, giltEdge)
+                drawPath(petal, umber, style = Stroke(.72f))
+                drawPath(petal, blossomGold)
+                drawLine(glint, Offset(-.8f, -.6f), Offset(0f, -2.9f), .62f, StrokeCap.Round)
+            }
+        }
+    }
+}
+
+private fun DrawScope.lampBranches() {
+    drawPath(branches, umber, style = Stroke(3.1f))
+    drawPath(branches, armMetal, style = Stroke(2.25f))
+    translate(-.42f, -.42f) {
+        drawPath(branches, glint, alpha = .9f, style = Stroke(.7f))
+    }
+    // Three almond cups on each branch, aligned with the local curve.
+    blossom(5.4f, 41.8f, 63f, .67f)
+    blossom(10.5f, 36.5f, 28f, .69f)
+    blossom(13f, 29f, 9f, .75f)
+    blossom(9.8f, 53.5f, 71f, .86f)
+    blossom(20.6f, 45.1f, 35f, .87f)
+    blossom(26.2f, 30.5f, 8f, .9f)
+    blossom(14.2f, 65.1f, 74f, 1f)
+    blossom(30.9f, 53.5f, 38f, 1f)
+    blossom(39.2f, 32.6f, 9f, 1f)
+}
+
+private val shaftGold = chasedGold(1.95f)
+private val dome = contour(
+    "M-5 82 Q-13 85 -16 93 Q-14 100 0 100 Q14 100 16 93 Q13 85 5 82 Q0 84 -5 82Z",
+)
+private val footGold = chasedGold(16f)
+private val rim = contour("M-16 93 C-15 99 15 99 16 93 M-6 83 Q0 86 6 83")
+
+private val fluting = Path().apply {
+    for (i in -7..7) {
+        val f = i / 7f
+        moveTo(f * 5f, 85f - f * f)
+        quadraticTo(f * 12.4f, 89.6f - f * f, f * 14.5f, 96.7f - 2.8f * f * f)
+    }
+}
+
+private fun DrawScope.lampBase() {
+    drawOval(Color(0x5C391405), Offset(-18f, 93f), Size(36f, 9f))
+    drawPath(dome, umber, style = Stroke(1.6f))
+    drawPath(dome, footGold)
+    drawPath(fluting, umber, alpha = .54f, style = Stroke(.72f))
+    translate(.65f, 0f) { drawPath(fluting, glint, alpha = .72f, style = Stroke(.58f)) }
+    drawPath(rim, umber, style = Stroke(1.2f))
+    translate(top = .7f) { drawPath(rim, glint, style = Stroke(.65f)) }
+    drawOval(umber, Offset(-6.2f, 79.6f), Size(12.4f, 4.4f))
+    drawOval(giltEdge, Offset(-5.7f, 79.7f), Size(11.4f, 3.5f))
+    drawOval(glint, Offset(-4.8f, 79.6f), Size(9.6f, 2f))
+}
+
+private val oilBowl = contour("M-5.1 0 Q-4.3 5.7 0 6.4 Q4.3 5.7 5.1 0 Q0 2.7 -5.1 0Z")
+private val bowlGold = chasedGold(5.1f)
+private val fire = contour("M0 -.5 C-5.6 -3.2 .3 -8.4 .4 -11 C.7 -7.3 6 -3 .1 -.5Z")
+private val wickLight = contour("M0 -.4 Q-2.6 -1.8 0 -6.4 Q2.7 -1.8 0 -.4Z")
+private val flameGlow = Brush.radialGradient(
+    listOf(Color(0xFFFFCA42), Color(0x6CFFB02B), Color.Transparent),
+    center = Offset(0f, -4f), radius = 10.5f,
+)
+private val flameGold = Brush.verticalGradient(
+    listOf(Color(0xFFFFB334), Color(0xFFFFF193), Color(0xFFFFC247)), -11f, 0f,
+)
+
+private fun DrawScope.oilLamp() {
+    drawCircle(flameGlow, 10.5f, Offset(0f, -4f))
+    drawPath(oilBowl, umber, style = Stroke(1f))
+    drawPath(oilBowl, bowlGold)
+    drawOval(glint, Offset(-5.35f, -1.65f), Size(10.7f, 3.3f))
+    drawOval(Color(0xFF944213), Offset(-4.3f, -.96f), Size(8.6f, 1.96f))
+    drawLine(glint, Offset(-2.1f, 5.9f), Offset(2.1f, 5.9f), .92f, StrokeCap.Round)
+    drawPath(fire, flameGold)
+    drawPath(wickLight, Color(0xFFFFFFEA))
 }
 
 internal fun DrawScope.drawSevenLamps() {
@@ -200,32 +337,21 @@ internal fun DrawScope.drawSevenLamps() {
         Brush.radialGradient(listOf(Color(0x48FFC457), Color.Transparent), glow, 53f),
         radius = 53f, center = glow,
     )
-    fun bar(halfWidth: Float, y: Float, width: Float) {
-        drawLine(goldLeaf, Offset(-halfWidth, y), Offset(halfWidth, y), width, StrokeCap.Round)
+    lampSurround()
+    lampBase()
+    drawLine(umber, Offset(0f, 22f), Offset(0f, 81f), 4.2f)
+    drawLine(shaftGold, Offset(0f, 22f), Offset(0f, 81f), 3.4f)
+    lampBranches()
+    scale(-1f, 1f, Offset.Zero) { lampBranches() }
+    blossom(0f, 31f, 0f, 1.15f)
+    for (joint in 0..2) {
+        val y = 43f + joint * 12f
+        drawCircle(umber, 3.1f, Offset(0f, y))
+        drawCircle(blossomGold, 2.7f, Offset(0f, y))
+        drawCircle(glint, .9f, Offset(-.8f, y - .8f))
+        blossom(0f, y + 5.8f, 0f, 1.05f)
     }
-    for (side in listOf(-1f, 1f)) {
-        scale(side, 1f, Offset.Zero) {
-            drawPath(arms, bronze, style = Stroke(3.9f))
-            drawPath(arms, goldLeaf, style = Stroke(2.6f))
-        }
-    }
-    drawLine(goldLeaf, Offset(0f, 22f), Offset(0f, 82f), 4f)
-    for (joint in 0..3) {
-        val y = 35f + 12 * joint
-        drawCircle(amber, 3.9f, Offset(0f, y))
-        bar(3.3f, y - 1f, 1.6f)
-    }
-    drawPath(plinth, goldLeaf)
-    bar(5f, 80f, 2.4f)
-    bar(14f, 89f, 2.6f)
-    bar(19f, 94f, 3.5f)
     for (lamp in -3..3) {
-        translate(lamp * 13f, if (lamp == 0) 17f else 25f) {
-            drawCircle(Color(0x35FFD269), 6.5f, Offset(0f, -7f))
-            drawPath(flame, Color(0xFFFFF2BF))
-            drawPath(cup, amber)
-            drawLine(ivory, Offset(-5f, 0f), Offset(5f, 0f), 1.9f, StrokeCap.Round)
-            drawCircle(ivory, 1.8f, Offset(0f, 6f))
-        }
+        translate(lamp * LampPitch, RimY) { oilLamp() }
     }
 }
