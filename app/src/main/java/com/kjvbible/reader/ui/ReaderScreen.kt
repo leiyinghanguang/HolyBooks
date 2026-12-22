@@ -563,6 +563,8 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 24.dp),
                         ) {
                             items(ui.primary, key = { it.verse }) { verse ->
+                                // Keep the ornament in the verse's item, outside the tappable and highlighted text.
+                                if (!ui.edition.isQuran && verse.hasMercySeatHeading()) MercySeatHeading()
                                 VerseRow(
                                     translation = comparisonText(ui, translations[verse.verse]),
                                     markedColor = vm.tools.color(ui.edition.code,verse),

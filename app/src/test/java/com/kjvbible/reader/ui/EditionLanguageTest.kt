@@ -437,6 +437,69 @@ class EditionLanguageTest {
     }
 
     @Test
+    @Config(qualifiers = "zh-rCN-w390dp-h844dp-night-320dpi")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun mercySeatScrollsWithItsVerseAtChapterStartMiddleAndEnd() {
+        selectEdition("cuv")
+        val ornament = compose.onNodeWithTag("mercySeat")
+        fun goTo(book: Int, chapter: Int, verse: Int) {
+            compose.runOnIdle { vm.openChapter(book, chapter, verse) }
+            waitUntil("Chapter failed to load") { vm.reader?.book?.id == book && vm.reader?.chapter == chapter }
+            compose.waitForIdle()
+            val reader = requireNotNull(vm.reader)
+            val marked = reader.primary.single { it.hasMercySeatHeading() }
+            assertEquals(verse, marked.verse)
+            val index = readerTargetItemIndex(reader, verse)
+            assertEquals(verse - 1, index)
+            assertEquals(verse, readerVerseAtItemIndex(reader, index))
+            val text = compose.onNodeWithText(marked.text, useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val heading = ornament.getUnclippedBoundsInRoot()
+            assertTrue(heading.bottom <= text.top)
+            val list = compose.onNodeWithTag("readerList").getUnclippedBoundsInRoot()
+            assertTrue(heading.top >= list.top && text.bottom <= list.bottom)
+        }
+
+        goTo(2, 20, 1)
+        capture("exodus-night")
+        compose.onNodeWithTag("readerList").performScrollToIndex(5)
+        ornament.assertDoesNotExist()
+        goTo(5, 5, 6)
+        capture("deuteronomy-night")
+        compose.runOnIdle { vm.setDarkTheme(false) }
+        goTo(66, 11, 19)
+        capture("revelation-day")
+        compose.runOnIdle { vm.setDarkTheme(true) }
+        capture("revelation-night")
+    }
+
+    @Test
+    fun comparisonAndPlaybackShareOneHeadingAtTheEndOfRevelation() {
+        selectEdition("kjv")
+        compose.runOnIdle { vm.openChapter(66, 11, 19) }
+        waitUntil("Revelation 11 did not load") { vm.reader?.chapter == 11 }
+        val last = requireNotNull(vm.reader).primary.last()
+        val track = vm.audioTracks(0).first()
+        org.robolectric.shadows.ShadowMediaPlayer.addMediaInfo(
+            org.robolectric.shadows.util.DataSource.toDataSource(track.url),
+            org.robolectric.shadows.ShadowMediaPlayer.MediaInfo(900_000, 0),
+        )
+        compose.runOnIdle {
+            vm.setCompare(vm.editions.single { it.code == "cuv" })
+            vm.speakVerse(last)
+        }
+        waitUntil("Playing the last verse with a translation") {
+            vm.speechState.value.playing && vm.reader?.secondary != null
+        }
+        compose.onNodeWithTag("mercySeat").assertExists()
+        compose.onNodeWithText(last.text).assertExists()
+        compose.onNodeWithText("现出他的约柜", substring = true).assertExists()
+        val state = vm.speechState.value
+        assertTrue(isSpeechVerse(state, 66, 11, 19))
+        assertFalse(isSpeechVerse(state, 66, 11, 18))
+        compose.runOnIdle { vm.stopSpeech() }
+    }
+
+    @Test
     fun openingChapterWithFocusVerseScrollsToThatVerse() {
         selectEdition("kjv")
         compose.runOnIdle { vm.openChapter(1, 1, 24) }
