@@ -37,12 +37,14 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kjvbible.reader.R
 import com.kjvbible.reader.data.LibrarySetup
+import com.kjvbible.reader.ui.theme.ScriptureFont
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -72,6 +74,16 @@ internal fun LibraryOpening(stage: LibrarySetup) {
                 )
                 ShelfFinial(Modifier.weight(1f), reverse = true, color = gold)
             }
+            Text(
+                text = stringResource(R.string.launch_motto),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = ScriptureFont, fontSize = 18.sp, lineHeight = 27.sp,
+                    lineBreak = LineBreak.Heading,
+                ),
+                color = gold,
+                textAlign = TextAlign.Center,
+            )
             Spacer(Modifier.height(24.dp))
             val bar = Modifier.fillMaxWidth(.76f).height(3.dp)
             val track = gold.copy(alpha = .18f)

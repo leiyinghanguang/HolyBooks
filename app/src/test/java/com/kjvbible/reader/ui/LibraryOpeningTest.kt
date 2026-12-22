@@ -53,6 +53,7 @@ class LibraryOpeningTest {
         compose.mainClock.advanceTimeBy(32)
         compose.onNodeWithTag("librarySetup").assertExists()
         compose.onNodeWithText("正在解压离线经文 · 42%").assertExists()
+        compose.onNodeWithText("万王之王是上帝的话语").assertExists()
         val start = capture("start")
         compose.mainClock.advanceTimeBy(480)
         assertFalse(start.sameAs(capture("night")))
@@ -62,6 +63,7 @@ class LibraryOpeningTest {
         }
         compose.mainClock.advanceTimeBy(640)
         compose.onNodeWithText("正在建立全文搜索索引…").assertExists()
+        compose.onNodeWithText("万王之王是上帝的话语").assertExists()
         compose.onNodeWithText("正在解压离线经文 · 42%").assertDoesNotExist()
         capture("light")
         host.pause().stop().destroy()

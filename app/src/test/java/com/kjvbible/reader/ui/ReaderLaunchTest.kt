@@ -63,6 +63,7 @@ class ReaderLaunchTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             waitForLibrary()
             compose.onNodeWithText("选择版本").assertExists()
+            compose.onNodeWithText("万王之王是上帝的话语").assertExists()
             compose.onNodeWithTag("selectedEditionGlow-kjv").assertExists()
             compose.onNodeWithContentDescription("返回").assertDoesNotExist()
             compose.onNodeWithTag("editionCard-asv").performTouchInput { click() }

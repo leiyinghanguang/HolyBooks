@@ -1,6 +1,9 @@
 package com.kjvbible.reader.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -139,7 +142,7 @@ internal class EditionPickerState {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState) {
+internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState, showMotto: Boolean) {
     val managing = state.managing
     val search = state.search
     val installed = if (managing) state.originalEditions else vm.visibleEditions
@@ -182,12 +185,26 @@ internal fun EditionPickerScreen(vm: BibleViewModel, state: EditionPickerState) 
                                     singleLine = true,
                                 )
                             } else {
-                                Text(
-                                    text = stringResource(R.string.picker_library),
-                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                Column {
+                                    Text(
+                                        text = stringResource(R.string.picker_library),
+                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    AnimatedVisibility(
+                                        visible = showMotto,
+                                        exit = fadeOut(tween(240)) + shrinkVertically(tween(280)),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.launch_motto),
+                                            color = MaterialTheme.colorScheme.tertiary,
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontFamily = FontFamily.Serif, lineHeight = 18.sp,
+                                            ),
+                                        )
+                                    }
+                                }
                             }
                         },
                         navigationIcon = {

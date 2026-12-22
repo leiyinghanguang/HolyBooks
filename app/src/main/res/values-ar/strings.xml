@@ -54,6 +54,7 @@
     <string name="search_progress_counting">%1$d نتيجة، جارٍ البحث…</string>
     <string name="load_more">تحميل المزيد</string>
     <string name="search_failed">تعذر إكمال البحث. حاول مرة أخرى.</string>
+    <string name="launch_motto">ملك الملوك هو كلمة الله</string>
     <string name="library_unpacking">جارٍ فك ضغط النصوص · %1$d٪</string>
     <string name="library_indexing">جارٍ إعداد البحث في النصوص…</string>
     <string name="library_failed">تعذّر تجهيز المكتبة. تحقّق من مساحة التخزين المتاحة ثم أعد المحاولة.</string>

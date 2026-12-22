@@ -73,8 +73,37 @@ class EditionLanguageTest {
         activity.setContent { BibleApp(vm) }
     }
 
+    fun capture(name: String) {
+        val output = java.io.File("build/outputs/reading-previews").apply { mkdirs() }
+        val image = compose.runOnIdle {
+            val view = activity.window.decorView
+            android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+                .also { view.draw(android.graphics.Canvas(it)) }
+        }
+        java.io.File(output, name + ".png").outputStream().use {
+            image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w390dp-h844dp-night-320dpi")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun startupMottoFadesWithoutMovingTheEditionList() {
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(64)
+        compose.onNodeWithText("万王之王是上帝的话语").assertExists()
+        val first = compose.onNodeWithTag("editionCard-kjv")
+        val initial = first.getUnclippedBoundsInRoot()
+        capture("opening-picker")
+        compose.mainClock.advanceTimeBy(3600)
+        compose.onNodeWithText("万王之王是上帝的话语").assertDoesNotExist()
+        assertEquals(initial, first.getUnclippedBoundsInRoot())
+        compose.mainClock.autoAdvance = true
+    }
+
     @Test
     fun englishPickerUsesSingleLanguageHeadingsAndNativeEditionNames() {
+        compose.onNodeWithText("The King of kings is the Word of God").assertExists()
         compose.onNodeWithText("Choose edition").assertExists()
         compose.onNodeWithText("Bible").assertExists()
         compose.onNodeWithText("1769 · Public domain").assertExists()
@@ -147,12 +176,14 @@ class EditionLanguageTest {
     @Test
     @Config(qualifiers = "zh-rTW")
     fun pickerStartsInPhoneLanguageThenFollowsTheSelectedEditionLanguage() {
+        compose.onNodeWithText("萬王之王是上帝的話語").assertExists()
         compose.onNodeWithText("選擇版本").assertExists()
         compose.onNodeWithText("聖經").assertExists()
         selectEdition("kjv")
         compose.onNodeWithText("Read").assertExists()
         compose.runOnIdle { vm.openPicker() }
         compose.onNodeWithText("Choose edition").assertExists()
+        compose.onNodeWithText("The King of kings is the Word of God").assertDoesNotExist()
         compose.onNodeWithText("Bible").assertExists()
         compose.onNodeWithText("Manage editions").performClick()
         compose.onNodeWithText("Search editions or languages").assertExists()
@@ -167,6 +198,7 @@ class EditionLanguageTest {
     @Test
     @Config(qualifiers = "ar")
     fun arabicPhoneUsesArabicPicker() {
+        compose.onNodeWithText("ملك الملوك هو كلمة الله").assertExists()
         compose.onNodeWithText("اختيار النسخة").assertExists()
         compose.onNodeWithText("الكتاب المقدس").assertExists()
         compose.onNodeWithText("إدارة النسخ").assertExists()
@@ -425,17 +457,6 @@ class EditionLanguageTest {
         compose.waitForIdle()
         val other = requireNotNull(vm.reader?.secondary).single { it.verse == 16 }
         compose.onNodeWithText(other.text, substring = true).assertExists()
-        fun capture(name: String) {
-            val output = java.io.File("build/outputs/reading-previews").apply { mkdirs() }
-            val image = compose.runOnIdle {
-                val view = activity.window.decorView
-                android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
-                    .also { view.draw(android.graphics.Canvas(it)) }
-            }
-            java.io.File(output, name + ".png").outputStream().use {
-                image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-            }
-        }
         capture("parallel")
         compose.onNodeWithContentDescription("关闭对照").performClick()
         compose.onNodeWithText(other.text, substring = true).assertDoesNotExist()
