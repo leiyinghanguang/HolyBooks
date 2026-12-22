@@ -42,6 +42,6 @@ The Bible book list and chapter selector reuse the four-wing textile and narrow 
 
 The owner’s close-up of the bronze altar inspired the lower viewpoint, upper bronze panels, diamond lattice below the waist, rings and utensils. The arrangement is an artistic interpretation of Exodus 27:1–8. `BronzeAltar.kt` draws the scene and the moving fire in Compose. The first run shows it while unpacking and indexing. Subsequent cold launches show a small version alongside the title only while the motto is visible. The illustration adds no network request, video asset or start-up delay.
 
-## Android 0.8.4
+## Android incense altar
 
-The incense altar introduces Exodus 30:1 and Revelation 8:3–4. Its square top, four horns, gold moulding and two rings follow Exodus 30:1–6. The woven backdrop repeats the four-wing motif from the Bible shelf. The smoke rises in its own drawing layer. This ornament stays in the first verse's existing list item so audio, search results and parallel translations keep their verse positions.
+The incense altar introduces Exodus 30:1 and Revelation 8:3–4. Its square top, four horns, gold moulding and two rings follow Exodus 30:1–6. The altar sits directly on the reading page. The smoke rises in its own layer, with a warm grey tint on light pages and a pale gold tint on dark pages. This ornament stays in the first verse's existing list item so audio, search results and parallel translations keep their verse positions.

@@ -17,10 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -30,8 +28,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.kjvbible.reader.data.Verse
 import kotlin.math.PI
@@ -53,18 +49,12 @@ internal fun IncenseAltarHeading() {
         animationSpec = infiniteRepeatable(tween(9_600, easing = LinearEasing)),
         label = "Rising smoke",
     )
-    val smoke = remember { IncenseSmoke() }
+    val smoke = remember(night) { IncenseSmoke(night) }
     Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(142.dp).testTag("incenseAltar")) {
-        // Mask the woven panel inside its own layer, never the page or adjacent verses.
-        Canvas(Modifier.matchParentSize().graphicsLayer {
-            compositingStrategy = CompositingStrategy.Offscreen
-        }) {
-            inAltarFrame {
-                veil()
-                goldAltar(night)
-            }
+        Canvas(Modifier.matchParentSize()) {
+            inAltarFrame { goldAltar(night) }
         }
-        // Reading the clock here leaves the metalwork, embroidery and text still.
+        // Only the smoke layer reads the clock.
         Canvas(Modifier.matchParentSize().graphicsLayer()) {
             inAltarFrame { smoke.draw(this, phase) }
         }
@@ -84,50 +74,6 @@ private val umber = Color(0xFF74380C)
 private val dark = Color(0xFF3A1B09)
 
 private fun contour(data: String) = PathParser().parsePathString(data).toPath()
-
-private fun DrawScope.veil() {
-    val panel = Size(520f, 284f)
-    val silk = Brush.horizontalGradient(
-        0f to Color(0xFF38222F), .20f to Color(0xFF54203A), .32f to Color(0xFF922F34),
-        .43f to Color(0xFF551F39), .50f to Color(0xFF351C2B), .57f to Color(0xFF541D35),
-        .68f to Color(0xFF8E2C35), .80f to Color(0xFF512038), 1f to Color(0xFF38222F),
-        endX = panel.width,
-    )
-    drawRect(silk, size = panel)
-    for (i in 0..12) {
-        val left = i * 40f
-        val fold = Brush.horizontalGradient(
-            listOf(Color(0x450C0616), Color.Transparent, Color(0x17F5A380), Color(0x450C0616)),
-            left, left + 40f,
-        )
-        drawRect(fold, Offset(left, 0f), Size(40f, 284f))
-    }
-    // The same four-wing embroidery as the Bible shelf, edged in blue and purple.
-    for (x in listOf(99, 139, 381, 421)) {
-        for (sign in listOf(1f, -1f)) {
-            fun thread(distance: Float, color: Color, width: Float) {
-                val u = x + sign * distance
-                drawLine(color, Offset(u, 0f), Offset(u, 284f), width)
-            }
-            thread(19f, Color(0xA2455F9F), 2.4f)
-            thread(16f, Color(0xBF985091), 2f)
-            thread(14f, Color(0xADA97843), 1.2f)
-        }
-        for (y in 6..268 step 30) {
-            drawImage(wingTile, dstOffset = IntOffset(x - 13, y), dstSize = IntSize(26, 26),
-                alpha = if (x == 139 || x == 381) .62f else .38f)
-        }
-    }
-    drawRect(LinenTexture, size = panel)
-    val mask = arrayOf(
-        0f to Color.Transparent, .28f to Color.White, .72f to Color.White, 1f to Color.Transparent,
-    )
-    drawRect(Brush.horizontalGradient(*mask, endX = panel.width), size = panel, blendMode = BlendMode.DstIn)
-    drawRect(Brush.verticalGradient(
-        0f to Color.Transparent, .15f to Color.White, .79f to Color.White, .965f to Color.Transparent,
-        endY = panel.height,
-    ), size = panel, blendMode = BlendMode.DstIn)
-}
 
 private val brightFace = Brush.horizontalGradient(
     0f to umber, .05f to gold, .14f to pale, .24f to Color(0xFFFAD466),
@@ -215,13 +161,16 @@ private fun DrawScope.goldAltar(night: Boolean) {
 
 // Height delays each eddy, so a curl travels up from the coals and dissipates.
 // Multiple translucent edges give the plume a soft core without a blur filter.
-private class IncenseSmoke {
+private class IncenseSmoke(night: Boolean) {
     private val path = Path()
     private val x = FloatArray(45)
     private val radius = FloatArray(x.size)
     private val smoke = Brush.verticalGradient(
-        0f to Color.Transparent, .22f to Color(0x85E1D5E0), .62f to Color(0xDAFFF5DA),
-        .94f to Color(0xFFFFF3CB), 1f to Color.Transparent, startY = 2f, endY = 124f,
+        0f to Color.Transparent,
+        .22f to if (night) Color(0x85E1D5E0) else Color(0x85756769),
+        .62f to if (night) Color(0xDAFFF5DA) else Color(0xDA75665E),
+        .94f to if (night) Color(0xFFFFF3CB) else Color(0xFF926F4B),
+        1f to Color.Transparent, startY = 2f, endY = 124f,
     )
     private val glow = Brush.radialGradient(
         listOf(Color(0x93FFC865), Color.Transparent), Offset(260f, 119f), 31f,

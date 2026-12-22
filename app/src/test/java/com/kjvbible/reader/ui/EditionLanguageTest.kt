@@ -510,14 +510,22 @@ class EditionLanguageTest {
         compose.mainClock.autoAdvance = false
         open(2, 30, 1)
         compose.mainClock.advanceTimeBy(96)
-        val box = altar.fetchSemanticsNode().boundsInRoot
-        val plume = Rect(box.center.x - 65, box.top, box.center.x + 65, box.top + box.height * .36f)
-        val metal = Rect(box.center.x - 42, box.top + box.height * .68f, box.center.x + 42, box.bottom)
-        val still = render(metal)
-        val before = render(plume)
-        compose.mainClock.advanceTimeBy(920)
-        assertFalse(before.sameAs(render(plume)))
-        assertTrue(still.sameAs(render(metal)))
+        fun checkAltarOnPage() {
+            val box = altar.fetchSemanticsNode().boundsInRoot
+            // The space on both sides of the altar should match the page margin.
+            val row = render(Rect(box.left, box.center.y, box.right, box.center.y + 1))
+            val offset = (box.height * .42f).toInt()
+            assertEquals(row.getPixel(0, 0), row.getPixel(row.width / 2 - offset, 0))
+            assertEquals(row.getPixel(0, 0), row.getPixel(row.width / 2 + offset, 0))
+            val plume = Rect(box.center.x - 65, box.top, box.center.x + 65, box.top + box.height * .36f)
+            val metal = Rect(box.center.x - 42, box.top + box.height * .68f, box.center.x + 42, box.bottom)
+            val still = render(metal)
+            val before = render(plume)
+            compose.mainClock.advanceTimeBy(920)
+            assertFalse(before.sameAs(render(plume)))
+            assertTrue(still.sameAs(render(metal)))
+        }
+        checkAltarOnPage()
         capture("incense-exodus")
         compose.mainClock.autoAdvance = true
         list.performScrollToIndex(5)
@@ -528,6 +536,7 @@ class EditionLanguageTest {
         compose.runOnIdle { vm.setDarkTheme(false) }
         compose.mainClock.advanceTimeBy(640)
         compose.waitForIdle()
+        checkAltarOnPage()
         capture("incense-revelation")
         compose.mainClock.autoAdvance = true
         list.performScrollToIndex(3)
