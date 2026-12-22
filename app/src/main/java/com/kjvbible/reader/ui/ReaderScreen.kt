@@ -19,10 +19,14 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -52,6 +56,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -85,6 +91,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -93,11 +101,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -112,12 +123,14 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.kjvbible.reader.R
 import com.kjvbible.reader.data.ChapterRef
+import com.kjvbible.reader.data.Bookmark
 import com.kjvbible.reader.data.QuranVoice
 import com.kjvbible.reader.data.Verse
 import com.kjvbible.reader.tts.SpeechError
 import com.kjvbible.reader.tts.SpeechState
 import com.kjvbible.reader.ui.theme.family
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -241,6 +254,23 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
     val listState = rememberLazyListState()
     val verseHeights = remember(edition?.id, target.bookId, target.chapter) { mutableStateMapOf<Int, Int>() }
     var pendingRibbon by remember(edition?.id, target.bookId, target.chapter) { mutableStateOf<Int?>(null) }
+    var pick by remember(edition?.code, target.bookId, target.chapter) { mutableStateOf<VersePick?>(null) }
+    var showNotes by rememberSaveable(edition?.code, target.bookId, target.chapter) { mutableStateOf(false) }
+    var jumpVerse by remember(edition?.code, target.bookId, target.chapter) { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
+    val entries = remember(vm.bookmarks, edition?.code, target.bookId, target.chapter) {
+        vm.bookmarks.filter {
+            it.editionCode == edition?.code && it.bookId == target.bookId && it.chapter == target.chapter
+        }.associateBy { it.verse }
+    }
+    val notes = remember(entries) { entries.values.filter { !it.note.isNullOrBlank() }.sortedBy { it.verse } }
+    val sideOpen = showNotes && notes.isNotEmpty()
+    LaunchedEffect(jumpVerse) {
+        if (jumpVerse != null) {
+            delay(1800)
+            jumpVerse = null
+        }
+    }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val speech by vm.speechState.collectAsState()
@@ -270,14 +300,18 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
         latestVisibleVerse?.let { verse -> vm.onVisibleVerseChanged(active.book.id, active.chapter, verse) }
     }
 
-    BackHandler {
-        if (selected != null) {
-            selected = null
-        } else {
-            saveVisiblePosition()
-            vm.back()
+    fun readerBack() {
+        when {
+            selected != null -> selected = null
+            pick != null -> pick = null
+            sideOpen -> showNotes = false
+            else -> {
+                saveVisiblePosition()
+                vm.back()
+            }
         }
     }
+    BackHandler(enabled = vm.screen == target) { readerBack() }
 
     LaunchedEffect(
         target.bookId,
@@ -414,9 +448,9 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
         }
     }
 
-    fun copyVerse(verse: Verse) {
+    fun copyText(value: String) {
         val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        manager.setPrimaryClip(ClipData.newPlainText("Scripture", formatted(verse)))
+        manager.setPrimaryClip(ClipData.newPlainText("Scripture", value))
         Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
     }
 
@@ -440,17 +474,28 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                         "${vm.bookName(currentBook)} ${target.chapter}"
                     }
                 }.orEmpty()
-                ReaderTopBar(
+                val selection = pick
+                if (ui != null && selection != null) {
+                    val rows = ui.primary.filter { it.verse in selection.ids }
+                    QuickMarkBar(
+                        pick = selection,
+                        onPick = { pick = it },
+                        onColor = { color -> vm.tools.highlight(ui.edition, rows, color); pick = null },
+                        onBookmark = {
+                            pendingRibbon = rows.firstOrNull { it.verse !in ui.bookmarked }?.verse
+                            vm.bookmarkSelection(rows)
+                            pick = null
+                        },
+                        onCopy = { copyText(rows.joinToString("\n\n") { formatted(it) }); pick = null },
+                    )
+                } else ReaderTopBar(
                     title = title,
                     bible = edition?.isQuran == false,
                     chromeVisible = chromeVisible,
                     rightToLeft = edition?.primaryVersionId == 6,
                     speechActive = speech.playing || speech.paused || speech.loading,
                     followEnabled = vm.speechFollowEnabled,
-                    onBack = {
-                        saveVisiblePosition()
-                        vm.back()
-                    },
+                    onBack = ::readerBack,
                     onSearch = {
                         saveVisiblePosition()
                         vm.searchInChapter(target.bookId, target.chapter)
@@ -514,100 +559,121 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                         }
                     }
                 }
-                Box(modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().weight(1f)) {
+                if (ui != null && notes.isNotEmpty()) {
+                    NotesToggle(notes.size, sideOpen) { showNotes = !showNotes }
+                }
+                BoxWithConstraints(
+                    Modifier.widthIn(max = if (sideOpen) 1080.dp else 760.dp).fillMaxWidth().weight(1f),
+                ) {
+                    val sideWidth = (maxWidth * .36f).coerceIn(110.dp, 320.dp)
                     if (ui == null) {
                         CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                    } else if (ui.edition.isQuran && ui.edition.primaryVersionId == 6) {
-                        val translations = ui.secondary?.associateBy { it.verse }.orEmpty()
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .testTag("readerList")
-                                .chapterSwipeGesture(
+                    } else Row(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                            val arabic = ui.edition.isQuran && ui.edition.primaryVersionId == 6
+                            val translations = ui.secondary?.associateBy { it.verse }.orEmpty()
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize().testTag("readerList").chapterSwipeGesture(
                                     key = "${ui.edition.id}:${ui.book.id}:${ui.chapter}",
-                                    enabled = ui.prev != null || ui.next != null,
-                                    onPrevious = { ui.prev?.let { vm.replaceChapter(it.bookId, it.chapter, NavigationMotion.BACK) } },
-                                    onNext = { ui.next?.let { vm.replaceChapter(it.bookId, it.chapter) } },
-                                ),
-                            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 24.dp),
-                        ) {
-                            ui.bismillah?.let { text ->
-                                item(key = "bismillah") { Bismillah(text, vm.fontSize, vm.readingFont.family) }
-                            }
-                            items(ui.primary, key = { it.verse }) { verse ->
-                                QuranAyahRow(
-                                    modifier = Modifier.onSizeChanged { verseHeights[verse.verse] = it.height },
-                                    markedColor = vm.tools.color(ui.edition.code,verse),
-                                    verse = verse,
-                                    translation = comparisonText(ui, translations[verse.verse]),
-                                    fontSize = vm.fontSize,
-                                    fontFamily = vm.readingFont.family,
-                                    isSelected = selected?.verse == verse.verse,
-                                    isSpeaking = isSpeechVerse(speech, ui.book.id, ui.chapter, verse.verse),
-                                    onClick = {
-                                        chromeVisible = true
-                                        selected = if (selected?.verse == verse.verse) null else verse
+                                    enabled = pick == null,
+                                    onHold = { y ->
+                                        // Only the text portion of a row can start selection, never the artwork.
+                                        val layout = listState.layoutInfo
+                                        val held = layout.visibleItemsInfo.firstOrNull { item ->
+                                            val n = item.key as? Int ?: return@firstOrNull false
+                                            val height = verseHeights[n] ?: return@firstOrNull false
+                                            val bottom = item.offset + item.size + layout.beforeContentPadding
+                                            y >= bottom - height && y < bottom
+                                        }?.key as? Int
+                                        if (held != null) {
+                                            selected = null
+                                            pick = VersePick(held)
+                                            chromeVisible = true
+                                        }
                                     },
-                                )
-                            }
-                            item { Spacer(Modifier.height(120.dp)) }
-                        }
-                    } else {
-                        val translations = ui.secondary?.associateBy { it.verse }.orEmpty()
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .testTag("readerList")
-                                .chapterSwipeGesture(
-                                    key = "${ui.edition.id}:${ui.book.id}:${ui.chapter}",
-                                    enabled = ui.prev != null || ui.next != null,
                                     onPrevious = { ui.prev?.let { vm.replaceChapter(it.bookId, it.chapter, NavigationMotion.BACK) } },
                                     onNext = { ui.next?.let { vm.replaceChapter(it.bookId, it.chapter) } },
                                 ),
-                            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 24.dp),
-                        ) {
-                            items(ui.primary, key = { it.verse }) { verse ->
-                                // Keep the ornament in the verse's item, outside the tappable and highlighted text.
-                                if (!ui.edition.isQuran) {
-                                    when {
-                                        verse.hasMercySeatHeading() -> MercySeatHeading()
-                                        verse.hasIncenseAltarHeading() -> IncenseAltarHeading()
+                                contentPadding = PaddingValues(
+                                    horizontal = if (sideOpen) 3.dp else 14.dp,
+                                    vertical = if (arabic) 4.dp else 8.dp,
+                                ),
+                            ) {
+                                if (arabic) ui.bismillah?.let { text ->
+                                    item(key = "bismillah") { Bismillah(text, vm.fontSize, vm.readingFont.family) }
+                                }
+                                items(ui.primary, key = { it.verse }) { verse ->
+                                    if (!ui.edition.isQuran) {
+                                        when {
+                                            verse.hasMercySeatHeading() -> MercySeatHeading()
+                                            verse.hasIncenseAltarHeading() -> IncenseAltarHeading()
+                                        }
+                                    }
+                                    val n = verse.verse
+                                    val checked = pick?.ids?.contains(n)
+                                    val modifier = Modifier.onSizeChanged { verseHeights[n] = it.height }
+                                        .testTag("verse-$n").semantics { if (checked != null) this.selected = checked }
+                                    val tap: () -> Unit = {
+                                        chromeVisible = true
+                                        val selection = pick
+                                        if (selection == null) selected = verse else pick = selection.tap(n, ui.primary)
+                                    }
+                                    if (arabic) QuranAyahRow(
+                                        modifier = modifier,
+                                        entry = entries[n],
+                                        checked = checked,
+                                        verse = verse,
+                                        translation = comparisonText(ui, translations[n]),
+                                        markedColor = vm.tools.color(ui.edition.code, verse),
+                                        fontSize = vm.fontSize,
+                                        fontFamily = vm.readingFont.family,
+                                        isSelected = checked == true || selected?.verse == n || jumpVerse == n,
+                                        isSpeaking = isSpeechVerse(speech, ui.book.id, ui.chapter, n),
+                                        onClick = tap,
+                                    ) else VerseRow(
+                                        modifier = modifier,
+                                        entry = entries[n],
+                                        checked = checked,
+                                        verse = verse,
+                                        translation = comparisonText(ui, translations[n]),
+                                        markedColor = vm.tools.color(ui.edition.code, verse),
+                                        fontSize = vm.fontSize,
+                                        fontFamily = vm.readingFont.family,
+                                        isSelected = checked == true || selected?.verse == n || jumpVerse == n,
+                                        isSpeaking = isSpeechVerse(speech, ui.book.id, ui.chapter, n),
+                                        onClick = tap,
+                                    )
+                                }
+                                item { Spacer(Modifier.height(120.dp)) }
+                            }
+                            val spoken = speech.verse
+                            if (spoken != null && isSpeechVerse(speech, ui.book.id, ui.chapter, spoken)) {
+                                key(ui.edition.id, ui.book.id, ui.chapter) {
+                                    VerseLight(listState, spoken, verseHeights, Modifier.matchParentSize())
+                                }
+                            }
+                            pendingRibbon?.let { verse ->
+                                if (verse in ui.bookmarked) key(verse) {
+                                    BookmarkRibbon(Modifier.align(Alignment.TopEnd).padding(end = 5.dp)) {
+                                        pendingRibbon = null
                                     }
                                 }
-                                VerseRow(
-                                    modifier = Modifier.onSizeChanged { verseHeights[verse.verse] = it.height },
-                                    translation = comparisonText(ui, translations[verse.verse]),
-                                    markedColor = vm.tools.color(ui.edition.code,verse),
-                                    verse = verse,
-                                    fontSize = vm.fontSize,
-                                    fontFamily = vm.readingFont.family,
-                                    isSelected = selected?.verse == verse.verse,
-                                    isSpeaking = isSpeechVerse(speech, ui.book.id, ui.chapter, verse.verse),
-                                    onClick = {
-                                        chromeVisible = true
-                                        selected = if (selected?.verse == verse.verse) null else verse
-                                    },
-                                )
-                            }
-                            item { Spacer(Modifier.height(120.dp)) }
-                        }
-                    }
-                    if (ui != null) {
-                        val spoken = speech.verse
-                        if (spoken != null && isSpeechVerse(speech, ui.book.id, ui.chapter, spoken)) {
-                            key(ui.edition.id, ui.book.id, ui.chapter) {
-                                VerseLight(listState, spoken, verseHeights, Modifier.matchParentSize())
                             }
                         }
-                        pendingRibbon?.let { verse ->
-                            if (verse in ui.bookmarked) key(verse) {
-                                BookmarkRibbon(Modifier.align(Alignment.TopEnd).padding(end = 5.dp)) {
-                                    pendingRibbon = null
+                        if (sideOpen) NotesColumn(
+                            notes = notes,
+                            focus = jumpVerse ?: visibleVerse,
+                            modifier = Modifier.width(sideWidth).fillMaxHeight(),
+                            onJump = { n ->
+                                scope.launch {
+                                    listState.animateScrollToItem(readerTargetItemIndex(ui, n))
+                                    jumpVerse = n
+                                    chromeVisible = true
                                 }
-                            }
-                        }
+                            },
+                            onEdit = { n -> noteTarget = ui.primary.firstOrNull { it.verse == n } },
+                        )
                     }
                 }
             }
@@ -725,7 +791,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                                 Text(stringResource(R.string.note))
                             }
                             TextButton(onClick = {
-                                copyVerse(current)
+                                copyText(formatted(current))
                                 selected = null
                             }) {
                                 Text(stringResource(R.string.copy))
@@ -738,6 +804,9 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                             }
                         }
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
+                            TextButton({ pick = VersePick(current.verse); selected = null }) {
+                                Text(stringResource(R.string.pick_verses))
+                            }
                             TextButton({rangeStart=current;selected=null}) {Text(stringResource(R.string.mark_range))}
                             TextButton({panel=Panel.Study;selected=null}) {Text(stringResource(R.string.study))}
                         }
@@ -756,7 +825,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
         }
         AlertDialog(
             onDismissRequest = { noteTarget = null },
-            title = { Text(stringResource(R.string.note)) },
+            title = { Text(stringResource(R.string.note) + " · " + vm.reference(target.bookId, target.chapter, pendingNote.verse)) },
             text = {
                 OutlinedTextField(
                     value = note,
@@ -859,33 +928,34 @@ internal fun isSpeechVerse(state: SpeechState, bookId: Int, chapter: Int, verse:
 private fun Modifier.chapterSwipeGesture(
     key: String,
     enabled: Boolean,
+    onHold: (Float) -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
 ): Modifier = pointerInput(key, enabled) {
     if (!enabled) return@pointerInput
     val triggerDistance = 56.dp.toPx()
-    var horizontal = 0f
-    var vertical = 0f
-    detectDragGesturesAfterLongPress(
-        onDragStart = {
-            horizontal = 0f
-            vertical = 0f
-        },
-        onDragEnd = {
-            if (abs(horizontal) >= triggerDistance && abs(horizontal) > abs(vertical) * 1.2f) {
-                if (horizontal < 0) onNext() else onPrevious()
+    val slop = viewConfiguration.touchSlop
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val held = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+        var moved = false
+        // Intercept only after a hold. An ordinary tap still belongs to the verse button.
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.singleOrNull { it.id == held.id } ?: break
+            if (change.isConsumed || event.changes.size > 1) break
+            change.consume()
+            val delta = change.position - held.position
+            if (delta.getDistance() > slop) moved = true
+            if (!change.pressed) {
+                if (abs(delta.x) >= triggerDistance && abs(delta.x) > abs(delta.y) * 1.2f) {
+                    if (delta.x < 0) onNext() else onPrevious()
+                } else if (!moved) {
+                    onHold(held.position.y)
+                }
+                break
             }
-            horizontal = 0f
-            vertical = 0f
-        },
-        onDragCancel = {
-            horizontal = 0f
-            vertical = 0f
-        },
-    ) { change, dragAmount ->
-        horizontal += dragAmount.x
-        vertical += dragAmount.y
-        if (abs(horizontal) > abs(vertical)) change.consume()
+        }
     }
 }
 
@@ -931,11 +1001,25 @@ private fun numberGutter(fontSize: Int): Dp = with(LocalDensity.current) {
 }
 
 @Composable
-private fun VerseNumber(number: Int, fontSize: Int, modifier: Modifier) {
+private fun VerseNumber(number: Int, fontSize: Int, modifier: Modifier, entry: Bookmark?, checked: Boolean?) {
+    Column(modifier) {
+        VerseNumberLabel(number, fontSize)
+        if (checked != null) {
+            Icon(
+                if (checked) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
+                null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.primary,
+            )
+        } else if (entry != null) {
+            SavedGlyphs(entry.bookmarked, !entry.note.isNullOrBlank())
+        }
+    }
+}
+
+@Composable
+private fun VerseNumberLabel(number: Int, fontSize: Int) {
     val size = verseNumberFontSize(fontSize)
     Text(
         text = number.toString(),
-        modifier = modifier,
         style = MaterialTheme.typography.labelSmall.copy(
             fontFamily = FontFamily.Serif,
             fontWeight = FontWeight.SemiBold,
@@ -949,6 +1033,8 @@ private fun VerseNumber(number: Int, fontSize: Int, modifier: Modifier) {
 @Composable
 private fun QuranAyahRow(
     modifier: Modifier,
+    entry: Bookmark?,
+    checked: Boolean?,
     markedColor: Int,
     verse: Verse,
     translation: String?,
@@ -969,6 +1055,8 @@ private fun QuranAyahRow(
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             VerseNumber(
+                entry = entry,
+                checked = checked,
                 number = verse.verse,
                 fontSize = fontSize,
                 modifier = Modifier.width(numberWidth).padding(top = (fontSize * 0.45f).dp),
@@ -1017,6 +1105,8 @@ private fun ParallelVerse(text: String, fontSize: Int, family: FontFamily, modif
 @Composable
 private fun VerseRow(
     modifier: Modifier,
+    entry: Bookmark?,
+    checked: Boolean?,
     translation: String?,
     markedColor: Int,
     verse: Verse,
@@ -1036,6 +1126,8 @@ private fun VerseRow(
             .padding(horizontal = 9.dp, vertical = if (verse.paragraphStart) 10.dp else 4.dp),
     ) {
         VerseNumber(
+            entry = entry,
+            checked = checked,
             number = verse.verse,
             fontSize = fontSize,
             modifier = Modifier.width(numberWidth).padding(top = (fontSize * 0.22f).dp),

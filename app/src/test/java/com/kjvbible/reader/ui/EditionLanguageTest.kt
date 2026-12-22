@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -844,6 +845,102 @@ class EditionLanguageTest {
         compose.onNodeWithContentDescription("Back").assertExists()
         val restoredBounds = compose.onNodeWithTag("readerTopBar").getUnclippedBoundsInRoot()
         assertTrue(restoredBounds.bottom - restoredBounds.top > collapsedHeight)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w390dp-h844dp-night-320dpi")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun verseSelectionNotesAndChapterIndicators() {
+        selectEdition("kjv")
+        compose.onNodeWithText("Genesis").performClick()
+        compose.onNodeWithTag("chapterNumber-1").performClick()
+        waitUntil("Genesis did not load") { vm.reader?.chapter == 1 }
+        val verses = requireNotNull(vm.reader).primary
+        fun tag(name: String) = compose.onNodeWithTag(name)
+        fun back() = compose.runOnIdle { activity.onBackPressedDispatcher.onBackPressed() }
+        tag("verse-1").performTouchInput { longClick() }
+        tag("quickMark").assertExists()
+        tag("verse-3").performClick()
+        tag("verse-2").performClick()
+        capture("multi-select")
+        tag("quickColor-2").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(2, 0, 2), verses.take(3).map { vm.tools.color("kjv", it) })
+            vm.saveNote(verses.first(), "First day of creation")
+        }
+        waitUntil("Note missing") { vm.bookmarkFor(1, 1, 1)?.note != null }
+        assertFalse(requireNotNull(vm.bookmarkFor(1, 1, 1)).bookmarked)
+        tag("verse-1").performTouchInput { longClick() }
+        tag("pickEach").performClick()
+        tag("verse-3").performClick()
+        tag("savePicked").performClick()
+        waitUntil("Bookmarks missing") { vm.reader?.bookmarked == setOf(1, 3) }
+        compose.runOnIdle { vm.toggleBookmark(verses.first()) }
+        waitUntil("Bookmark not removed") { vm.reader?.bookmarked == setOf(3) }
+        tag("notesColumn").assertDoesNotExist()
+        tag("notesToggle").performClick()
+        tag("notesColumn").assertExists()
+        compose.onNodeWithText("First day of creation").assertExists()
+        compose.onNodeWithText(verses.first().text).assertExists()
+        capture("notes-side")
+        tag("noteJump-1").performClick()
+        tag("noteEdit-1").assertExists()
+        back()
+        tag("notesColumn").assertDoesNotExist()
+        tag("readerList").assertExists()
+        back()
+        compose.onNodeWithTag("chapterBookmark-1", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("chapterNote-1", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("chapterMark-1", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("chapterNote-2", useUnmergedTree = true).assertDoesNotExist()
+        capture("chapter-annotations")
+    }
+
+    @Test
+    fun verseSelectionNoteEditorOpensFromSideColumn() {
+        selectEdition("kjv")
+        compose.runOnIdle { vm.openChapter(1, 1) }
+        waitUntil("Genesis did not load") { vm.reader?.chapter == 1 }
+        compose.runOnIdle { vm.saveNote(requireNotNull(vm.reader).primary.first(), "Creation") }
+        waitUntil("Note missing") { vm.bookmarkFor(1, 1, 1)?.note != null }
+        compose.onNodeWithTag("notesToggle").performClick()
+        compose.onNodeWithTag("noteEdit-1").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Creation").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w360dp-h800dp-night-320dpi")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun verseSelectionChineseReaderAndArabicChapterAreIndependent() {
+        selectEdition("cuv")
+        compose.runOnIdle { vm.openChapter(1, 1) }
+        waitUntil("Chinese text missing") { vm.reader?.chapter == 1 }
+        val rows = requireNotNull(vm.reader).primary
+        compose.runOnIdle { vm.saveNote(rows[2], "留意这里的「光」，再读第 4 节。") }
+        waitUntil("Chinese note missing") { vm.bookmarkFor(1, 1, 3)?.note != null }
+        compose.onNodeWithTag("verse-3").performTouchInput { longClick() }
+        compose.onNodeWithTag("verse-1").performClick()
+        compose.onNodeWithTag("verse-2").performClick()
+        capture("multi-select-zh")
+        compose.onNodeWithTag("quickColor-1").performClick()
+        compose.onNodeWithTag("notesToggle").performClick()
+        capture("notes-side-zh")
+        compose.onNodeWithTag("notesToggle").performClick()
+        compose.runOnIdle { vm.back() }
+        compose.waitForIdle()
+        capture("chapter-annotations-zh")
+        selectEdition("quran_ar")
+        compose.runOnIdle { vm.openChapter(1001, 1) }
+        waitUntil("Arabic text missing") { vm.reader?.book?.id == 1001 }
+        compose.onNodeWithTag("notesToggle").assertDoesNotExist()
+        compose.onNodeWithTag("verse-1").performTouchInput { longClick() }
+        compose.onNodeWithTag("verse-2").performClick()
+        compose.onNodeWithTag("quickColor-3").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(1, 0, 1), rows.take(3).map { vm.tools.color("cuv", it) })
+            assertEquals(listOf(3, 3), requireNotNull(vm.reader).primary.take(2).map { vm.tools.color("quran_ar", it) })
+        }
     }
 
     @Test

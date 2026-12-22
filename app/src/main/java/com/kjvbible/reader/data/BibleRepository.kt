@@ -379,41 +379,66 @@ class BibleRepository(
         secondaryText: String?,
         bookmarked: Boolean,
     ) = io {
-        val now = System.currentTimeMillis()
+        bookmarkTransaction {
+            writeBookmark(edition, bookId, chapter, verse, text, secondaryText, bookmarked)
+        }
+    }
+
+    suspend fun addBookmarks(edition: Edition, verses: List<Verse>, secondary: Map<Int, Verse>) = io {
+        bookmarkTransaction {
+            verses.forEach { v ->
+                writeBookmark(edition, v.bookId, v.chapter, v.verse, v.text, secondary[v.verse]?.text, true)
+            }
+        }
+    }
+
+    private inline fun bookmarkTransaction(write: () -> Unit) {
         user.beginTransaction()
         try {
-            val existing = user.rawQuery(
-                "SELECT id FROM saved_entries WHERE edition_code=? AND book_id=? AND chapter=? AND verse=?",
-                arrayOf(edition.code, bookId.toString(), chapter.toString(), verse.toString()),
-            ).use { c -> if (c.moveToFirst()) c.getLong(0) else null }
-            if (existing != null) {
-                user.execSQL(
-                    "UPDATE saved_entries SET is_bookmarked=?, updated_at=? WHERE id=?",
-                    arrayOf<Any?>(if (bookmarked) 1 else 0, now, existing),
-                )
-            } else if (bookmarked) {
-                val values = ContentValues().apply {
-                    put("edition_code", edition.code)
-                    put("content_revision", edition.contentRevision)
-                    put("content_fingerprint", fingerprint(text))
-                    put("book_id", bookId)
-                    put("chapter", chapter)
-                    put("verse", verse)
-                    put("text", text)
-                    put("secondary_text", secondaryText)
-                    put("note", null as String?)
-                    put("is_bookmarked", 1)
-                    put("created_at", now)
-                    put("updated_at", now)
-                }
-                user.insertOrThrow("saved_entries", null, values)
-            }
-            deleteEmptyEntry(existing)
+            write()
             user.setTransactionSuccessful()
         } finally {
             user.endTransaction()
         }
-        Unit
+    }
+
+    private fun writeBookmark(
+        edition: Edition,
+        bookId: Int,
+        chapter: Int,
+        verse: Int,
+        text: String,
+        secondaryText: String?,
+        bookmarked: Boolean,
+    ) {
+        val now = System.currentTimeMillis()
+        val existing = user.rawQuery(
+            "SELECT id FROM saved_entries WHERE edition_code=? AND book_id=? AND chapter=? AND verse=?",
+            arrayOf(edition.code, bookId.toString(), chapter.toString(), verse.toString()),
+        ).use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+        if (existing != null) {
+            user.execSQL(
+                "UPDATE saved_entries SET is_bookmarked=?, updated_at=? WHERE id=?",
+                arrayOf<Any?>(if (bookmarked) 1 else 0, now, existing),
+            )
+        } else if (bookmarked) {
+            val values = ContentValues().apply {
+                put("edition_code", edition.code)
+                put("content_revision", edition.contentRevision)
+                put("content_fingerprint", fingerprint(text))
+                put("book_id", bookId)
+                put("chapter", chapter)
+                put("verse", verse)
+                put("text", text)
+                put("secondary_text", secondaryText)
+                put("note", null as String?)
+                put("is_bookmarked", 1)
+                put("created_at", now)
+                put("updated_at", now)
+            }
+            user.insertOrThrow("saved_entries", null, values)
+        }
+        deleteEmptyEntry(existing)
     }
 
     suspend fun saveNote(

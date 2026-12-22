@@ -131,6 +131,15 @@ internal class ReaderTools(context: Context) {
     }
 
     private var revision by mutableIntStateOf(0)
+    val markRevision get() = revision
+
+    fun markedChapters(code: String, book: Int): Map<Int, Int> {
+        val prefix = "mark.$code.$book."
+        return prefs.all.asSequence()
+            .filter { (key, color) -> key.startsWith(prefix) && color is Int && color > 0 }
+            .mapNotNull { it.key.removePrefix(prefix).substringBefore('.').toIntOrNull() }
+            .groupingBy { it }.eachCount()
+    }
 
     fun refresh() {
         revision++

@@ -34,10 +34,10 @@ import com.kjvbible.reader.data.Verse
 import java.io.File
 import kotlinx.coroutines.*
 
-private val colors =
+internal val markerPalette =
     listOf(0xffe5b03c, 0xff4cb780, 0xff609ee1, 0xffda6288, 0xffa779d2).map { Ink(it) }
 
-internal fun markerColor(id: Int) = colors.getOrNull(id - 1)?.copy(alpha = .33f) ?: Ink.Transparent
+internal fun markerColor(id: Int) = markerPalette.getOrNull(id - 1)?.copy(alpha = .33f) ?: Ink.Transparent
 
 @Composable
 internal fun MarkDialog(vm: BibleViewModel, ui: ReaderUi, first: Verse, close: () -> Unit) {
@@ -87,7 +87,7 @@ internal fun MarkDialog(vm: BibleViewModel, ui: ReaderUi, first: Verse, close: (
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            colors.forEachIndexed { n, color ->
+            markerPalette.forEachIndexed { n, color ->
                 IconButton({
                     vm.tools.highlight(ui.edition, chosen, n + 1)
                     close()

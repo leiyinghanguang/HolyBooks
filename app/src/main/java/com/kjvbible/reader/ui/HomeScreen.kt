@@ -296,6 +296,9 @@ private fun AutoFitHomeTitle(text: String) {
 private fun ReadTab(vm: BibleViewModel, showPlan: () -> Unit) {
     val edition = vm.activeEdition ?: return
     val books = vm.books
+    val savedByBook = remember(vm.bookmarks, edition.code) {
+        vm.bookmarks.filter { it.editionCode == edition.code }.groupBy { it.bookId }.mapValues { it.value.counts() }
+    }
     val oldTestament = books.filter { it.collectionId == 1 && it.sort <= 39 }
     val newTestament = books.filter { it.collectionId == 1 && it.sort > 39 }
 
@@ -381,6 +384,7 @@ private fun ReadTab(vm: BibleViewModel, showPlan: () -> Unit) {
                             BookRow(
                                 book = book,
                                 bookName = vm.bookName(book),
+                                annotations = savedByBook[book.id],
                                 isQuran = edition.isQuran,
                                 modifier = Modifier.weight(1f).then(edges).padding(horizontal = margin),
                             ) { vm.openBook(book.id) }
@@ -453,6 +457,7 @@ private fun SectionLabel(text: String, modifier: Modifier) {
 private fun BookRow(
     book: Book,
     bookName: String,
+    annotations: AnnotationCounts?,
     isQuran: Boolean,
     modifier: Modifier,
     onClick: () -> Unit,
@@ -491,6 +496,7 @@ private fun BookRow(
                     Text(count, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
             }
+            annotations?.let { SavedGlyphs(it.saved > 0, it.notes > 0, Modifier.padding(end = 5.dp)) }
             if (fontScale <= 1.25f) {
                 Text(count, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }

@@ -1,0 +1,15 @@
+<resources>
+    <string name="pick_verses">تحديد الآيات</string>
+    <string name="pick_span">نطاق</string>
+    <string name="pick_each">منفرد</string>
+    <string name="pick_end">اضغط الآية الأخيرة</string>
+    <string name="picked_total">المحدد %1$d</string>
+    <string name="save_picked">حفظ الآيات المحددة</string>
+    <string name="notes_show">عرض الملاحظات (%1$d)</string>
+    <string name="notes_hide">إخفاء الملاحظات</string>
+    <string name="notes_jump">اذهب إلى الآية %1$d</string>
+    <string name="notes_edit">تعديل ملاحظة الآية %1$d</string>
+    <string name="marks_label">التظليل</string>
+    <string name="notes_total">الملاحظات</string>
+    <string name="bookmarks_total">الإشارات</string>
+</resources>

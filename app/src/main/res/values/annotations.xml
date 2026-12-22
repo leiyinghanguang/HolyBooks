@@ -1,0 +1,15 @@
+<resources>
+    <string name="pick_verses">Select verses</string>
+    <string name="pick_span">Range</string>
+    <string name="pick_each">One by one</string>
+    <string name="pick_end">Tap the last verse</string>
+    <string name="picked_total">Selected %1$d</string>
+    <string name="save_picked">Bookmark selected verses</string>
+    <string name="notes_show">Show notes (%1$d)</string>
+    <string name="notes_hide">Hide notes</string>
+    <string name="notes_jump">Go to verse %1$d</string>
+    <string name="notes_edit">Edit note for verse %1$d</string>
+    <string name="marks_label">Highlights</string>
+    <string name="notes_total">Notes</string>
+    <string name="bookmarks_total">Bookmarks</string>
+</resources>

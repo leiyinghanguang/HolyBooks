@@ -1089,33 +1089,41 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private suspend fun reloadAnnotations() {
+        val saved = repo.bookmarks()
+        bookmarks = saved
+        reader = reader?.let { current ->
+            val ids = saved.filter {
+                it.bookmarked && it.editionCode == current.edition.code &&
+                    it.bookId == current.book.id && it.chapter == current.chapter
+            }.mapTo(mutableSetOf()) { it.verse }
+            current.copy(bookmarked = ids)
+        }
+    }
+
+    fun bookmarkSelection(verses: List<Verse>) {
+        val ui = reader ?: return
+        val missing = verses.filter { it.bookId == ui.book.id && it.chapter == ui.chapter && it.verse !in ui.bookmarked }
+        if (missing.isEmpty()) return
+        viewModelScope.launch {
+            repo.addBookmarks(ui.edition, missing, ui.secondary?.associateBy { it.verse }.orEmpty())
+            reloadAnnotations()
+        }
+    }
+
     fun toggleBookmark(verse: Verse) {
         val ui = reader ?: return
         viewModelScope.launch {
-            if (ui.bookmarked.contains(verse.verse)) {
-                repo.setBookmarked(
-                    edition = ui.edition,
-                    bookId = ui.book.id,
-                    chapter = ui.chapter,
-                    verse = verse.verse,
-                    text = verse.text,
-                    secondaryText = ui.secondary?.firstOrNull { it.verse == verse.verse }?.text,
-                    bookmarked = false,
-                )
-            } else {
-                val secondary = ui.secondary?.firstOrNull { it.verse == verse.verse }?.text
-                repo.setBookmarked(
-                    edition = ui.edition,
-                    bookId = ui.book.id,
-                    chapter = ui.chapter,
-                    verse = verse.verse,
-                    text = verse.text,
-                    secondaryText = secondary,
-                    bookmarked = true,
-                )
-            }
-            reader = reader?.copy(bookmarked = repo.bookmarkIds(ui.edition.code, ui.book.id, ui.chapter))
-            bookmarks = repo.bookmarks()
+            repo.setBookmarked(
+                edition = ui.edition,
+                bookId = ui.book.id,
+                chapter = ui.chapter,
+                verse = verse.verse,
+                text = verse.text,
+                secondaryText = ui.secondary?.firstOrNull { it.verse == verse.verse }?.text,
+                bookmarked = verse.verse !in ui.bookmarked,
+            )
+            reloadAnnotations()
         }
     }
 
@@ -1132,25 +1140,21 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
                 secondaryText = secondary,
                 note = note?.trim()?.takeIf { it.isNotEmpty() },
             )
-            reader = reader?.copy(bookmarked = repo.bookmarkIds(ui.edition.code, ui.book.id, ui.chapter))
-            bookmarks = repo.bookmarks()
+            reloadAnnotations()
         }
     }
 
     fun deleteBookmark(id: Long) {
         viewModelScope.launch {
             repo.deleteBookmark(id)
-            bookmarks = repo.bookmarks()
-            reader?.let { ui ->
-                reader = ui.copy(bookmarked = repo.bookmarkIds(ui.edition.code, ui.book.id, ui.chapter))
-            }
+            reloadAnnotations()
         }
     }
 
     fun deleteNote(id: Long) {
         viewModelScope.launch {
             repo.deleteNote(id)
-            bookmarks = repo.bookmarks()
+            reloadAnnotations()
         }
     }
 

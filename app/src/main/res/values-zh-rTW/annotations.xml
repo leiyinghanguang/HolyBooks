@@ -1,0 +1,15 @@
+<resources>
+    <string name="pick_verses">多選經節</string>
+    <string name="pick_span">連選</string>
+    <string name="pick_each">逐節</string>
+    <string name="pick_end">點結束節</string>
+    <string name="picked_total">已選 %1$d 節</string>
+    <string name="save_picked">收藏所選經節</string>
+    <string name="notes_show">顯示筆記欄 (%1$d)</string>
+    <string name="notes_hide">收起筆記欄</string>
+    <string name="notes_jump">跳到第 %1$d 節</string>
+    <string name="notes_edit">編輯第 %1$d 節筆記</string>
+    <string name="marks_label">標記</string>
+    <string name="notes_total">筆記</string>
+    <string name="bookmarks_total">書籤</string>
+</resources>

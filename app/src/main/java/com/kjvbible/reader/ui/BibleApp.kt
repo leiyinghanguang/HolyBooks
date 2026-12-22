@@ -138,7 +138,7 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
         }
         // Swipe/back gestures are navigation only. At the picker root they
         // are consumed instead of unexpectedly finishing the activity.
-        BackHandler {
+        BackHandler(enabled = vm.screen !is Screen.Reader || !vm.ready) {
             if (picker.managing) {
                 picker.finish()
                 return@BackHandler

@@ -81,6 +81,17 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
     val book = vm.books.firstOrNull { it.id == bookId }
     val chapters = (1..(book?.chapters ?: 0)).toList()
     val edition = vm.activeEdition
+    val saved = remember(vm.bookmarks, edition?.code, bookId) {
+        vm.bookmarks.filter { it.editionCode == edition?.code && it.bookId == bookId }
+    }
+    val marks = remember(edition?.code, bookId, vm.tools.markRevision) {
+        vm.tools.markedChapters(edition?.code.orEmpty(), bookId)
+    }
+    val totals = saved.counts(marks.values.sum())
+    val byChapter = remember(saved, marks) {
+        val entries = saved.groupBy { it.chapter }
+        (entries.keys + marks.keys).associateWith { n -> entries[n].orEmpty().counts(marks[n] ?: 0) }
+    }
     val stories = if (edition?.isQuran == false) bibleStoriesForBook(bookId) else emptyList()
     val storyLanguage = edition?.language
     var zoomedStory by remember { mutableStateOf<BibleStory?>(null) }
@@ -169,13 +180,14 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
                             }
                         }
                     }
+                    if (totals.any) item(key = "chapter-legend") { ChapterLegend(totals, frame) }
                     items(chapters.chunked(columns), key = { it.first() }) { row ->
                         // Keep the spacing inside the cloth, including the last partial row.
                         val bottom = if (row.last() == chapters.size) 9.dp else 0.dp
                         Row(frame.fillMaxWidth().padding(top = 9.dp, bottom = bottom)) {
                             row.forEach { chapter ->
                                 val opening = vm.screen as? Screen.Reader
-                                ChapterNumber(chapter, Modifier.weight(1f), opening?.bookId == bookId && opening.chapter == chapter) {
+                                ChapterNumber(chapter, Modifier.weight(1f), opening?.bookId == bookId && opening.chapter == chapter, byChapter[chapter]) {
                                     if (vm.screen == Screen.Chapters(bookId)) vm.openChapter(bookId, chapter)
                                 }
                             }
@@ -225,28 +237,29 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
 }
 
 @Composable
-private fun ChapterNumber(chapter: Int, modifier: Modifier, opening: Boolean, onClick: () -> Unit) {
+private fun ChapterNumber(chapter: Int, modifier: Modifier, opening: Boolean, marks: AnnotationCounts?, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         modifier = modifier.padding(horizontal = 5.dp).testTag("chapterNumber-$chapter"),
         shape = RoundedCornerShape(5.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outline),
+        color = if (marks == null) colors.surface else colors.tertiaryContainer.copy(alpha = .66f),
+        border = BorderStroke(1.dp, if (marks == null) colors.outline else colors.tertiary),
         shadowElevation = 1.dp,
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(3.dp)
                 .border(1.dp, colors.outlineVariant, RoundedCornerShape(2.dp))
-                .traceChapterEdge(opening)
-                .padding(vertical = 6.dp),
+                .traceChapterEdge(opening),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = chapter.toString(),
+                modifier = Modifier.padding(vertical = 9.dp),
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, fontWeight = FontWeight.Bold),
                 color = colors.primary,
             )
+            if (marks != null) ChapterBadges(chapter, marks)
         }
     }
 }
