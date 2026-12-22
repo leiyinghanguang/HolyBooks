@@ -149,7 +149,9 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
                     item(key = "chapter-heading") {
                         ClothPanel(edition?.isQuran == true, Modifier.testTag("chapterBanner"), squareBottom = true) {
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(
+                                    if (bible) PaddingValues(top = 6.dp) else PaddingValues(vertical = 12.dp),
+                                ),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(3.dp),
                             ) {
@@ -163,6 +165,7 @@ fun ChaptersScreen(vm: BibleViewModel, bookId: Int) {
                                     style = MaterialTheme.typography.bodyMedium,
                                     textAlign = TextAlign.Center,
                                 )
+                                if (bible) ChapterOrnaments()
                             }
                         }
                     }

@@ -7,6 +7,7 @@
     <string name="tab_search">بحث</string>
     <string name="tab_bookmarks">العلامات</string>
     <string name="olive_lampstand">منارة ذهبية عليها سبعة مصابيح، وعلى جانبيها شجرتا زيتون</string>
+    <string name="chapter_ornaments">منارة ذهبية عليها سبعة مصابيح على اليسار، ومذبح البخور الذهبي في الوسط، ومائدة خبز الوجوه على اليمين</string>
     <string name="bible_book_total">الكتاب المقدس · %1$d سفرًا</string>
     <string name="surah_total">%1$d سورة</string>
     <string name="bible_section">الكتاب المقدس</string>

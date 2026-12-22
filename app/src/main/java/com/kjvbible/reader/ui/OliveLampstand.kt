@@ -430,7 +430,7 @@ private val flameGold = Brush.verticalGradient(
     startY = -13f, endY = 0f,
 )
 
-private fun DrawScope.drawFlames(phase: Float, flame: Path) {
+internal fun DrawScope.drawFlames(phase: Float, flame: Path, sideView: Boolean = false) {
     // A shared draft and different harmonics at each wick meet smoothly at 2π.
     val draft = .78f * sin(phase * 2f)
     for (lamp in -3..3) {
@@ -441,7 +441,8 @@ private fun DrawScope.drawFlames(phase: Float, flame: Path) {
             .20f * sin(23f * phase + .7f * p)
         val h = 10.8f + 3f * burn
         val w = 2.85f - .36f * burn + .22f * sin(9f * phase + p)
-        translate(lamp * LampPitch, RimY) {
+        val wick = if (sideView) chapterWicks[lamp + 3] else Offset(lamp * LampPitch, RimY)
+        translate(wick.x, wick.y) {
             translate(.35f * bend, -4.6f - .65f * burn) {
                 scale(1f + .1f * burn, pivot = Offset.Zero) {
                     drawCircle(flameGlow, 10.25f, Offset.Zero, alpha = .78f + .2f * burn)
@@ -508,5 +509,36 @@ private fun DrawScope.lampstandBody() {
     }
     for (lamp in -3..3) {
         translate(lamp * LampPitch, RimY) { oilLamp() }
+    }
+}
+
+// Seen from the entrance, the right-hand cups recede into the room.
+// Use the same projected positions for the branches, cups and upright flames.
+private val chapterWicks = (-3..3).map { lamp ->
+    val depth = lamp / (1f + lamp * .04f)
+    Offset(10.5f * depth, 25f - 3.7f * depth)
+}
+
+private val chapterArms = Path().apply {
+    for (i in 1..3) {
+        val y = 34f + i * 11f
+        for (direction in listOf(-1, 1)) {
+            val rim = chapterWicks[3 + direction * i]
+            moveTo(0f, y)
+            cubicTo(rim.x * .7f, y + (rim.y - 25f) * .7f, rim.x, rim.y + 19f, rim.x, rim.y + 5f)
+        }
+    }
+}
+
+internal fun DrawScope.chapterLampstand() {
+    lampBase()
+    drawLine(shaftGold, chapterWicks[3], Offset(0f, 81f), 5f)
+    drawPath(chapterArms, armMetal, style = Stroke(3.6f))
+    for (i in 1..3) drawCircle(blossomGold, 3.9f, Offset(0f, 34f + i * 11f))
+    for (i in 3 downTo -3) {
+        val wick = chapterWicks[i + 3]
+        translate(wick.x, wick.y) {
+            scale(1f / (1f + i * .04f), pivot = Offset.Zero) { oilLamp() }
+        }
     }
 }

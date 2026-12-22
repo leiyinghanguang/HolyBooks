@@ -61,7 +61,7 @@ internal fun IncenseAltarHeading() {
     }
 }
 
-private inline fun DrawScope.inAltarFrame(block: DrawScope.() -> Unit) {
+internal inline fun DrawScope.inAltarFrame(block: DrawScope.() -> Unit) {
     val unit = minOf(size.width / 520f, size.height / 284f)
     translate(center.x - 260f * unit, center.y - 142f * unit) {
         scale(unit, unit, Offset.Zero) { block() }
@@ -87,7 +87,7 @@ private val crown = Brush.horizontalGradient(
     listOf(umber, pale, gold, pale, Color(0xFFA46412), pale, gold, umber), 210f, 310f,
 )
 
-private fun DrawScope.goldAltar(night: Boolean) {
+internal fun DrawScope.goldAltar(night: Boolean) {
     val edging = if (night) Color(0xFFF0C170) else Color(0xFFA86A22)
     val base = Offset(260f, 270f)
     scale(1f, .12f, base) {
@@ -161,7 +161,7 @@ private fun DrawScope.goldAltar(night: Boolean) {
 
 // Height delays each eddy, so a curl travels up from the coals and dissipates.
 // Multiple translucent edges give the plume a soft core without a blur filter.
-private class IncenseSmoke(night: Boolean) {
+internal class IncenseSmoke(night: Boolean) {
     private val path = Path()
     private val x = FloatArray(45)
     private val radius = FloatArray(x.size)

@@ -1062,19 +1062,80 @@ class EditionLanguageTest {
     }
 
     @Test
+    @Config(qualifiers = "zh-rCN-w390dp-h844dp-night-320dpi")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun chapterOrnamentsStayBelowTheCountAcrossThemes() {
+        selectEdition("cuv")
+        val description = activity.getString(com.kjvbible.reader.R.string.chapter_ornaments)
+        val ornaments = compose.onNodeWithContentDescription(description)
+        ornaments.assertDoesNotExist()
+        compose.runOnIdle { vm.openBook(1) }
+        val bounds = ornaments.getUnclippedBoundsInRoot()
+        val banner = compose.onNodeWithTag("chapterBanner").getUnclippedBoundsInRoot()
+        assertEquals((banner.left + banner.right).value, (bounds.left + bounds.right).value, 1f)
+        val title = compose.onNodeWithText("创世记").getUnclippedBoundsInRoot()
+        val count = compose.onNodeWithText("50 章").getUnclippedBoundsInRoot()
+        assertTrue(title.top > banner.top && title.bottom <= count.top)
+        assertTrue(count.bottom <= bounds.top && bounds.bottom < banner.bottom)
+        compose.onNodeWithTag("incenseAltar").assertDoesNotExist()
+        capture("ornaments-night")
+        compose.runOnIdle { vm.setDarkTheme(false) }
+        assertEquals(bounds, ornaments.getUnclippedBoundsInRoot())
+        capture("ornaments-day")
+    }
+
+    @Test
+    @Config(qualifiers = "en-w340dp-h780dp-night-480dpi")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun chapterFlamesAndSmokeMoveWhileTheTableStaysStill() {
+        selectEdition("kjv")
+        compose.onNodeWithTag("bookList").performScrollToNode(hasText("Deuteronomy"))
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Deuteronomy").performClick()
+        val description = activity.getString(com.kjvbible.reader.R.string.chapter_ornaments)
+        // Both pages contain the book title while the navigation transition is in progress.
+        compose.waitUntil(10_000) {
+            compose.mainClock.advanceTimeBy(64)
+            compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodesWithText("Deuteronomy").fetchSemanticsNodes().size == 1
+        }
+        compose.mainClock.advanceTimeBy(96)
+        val area = compose.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot
+        val title = compose.onNodeWithText("Deuteronomy").getUnclippedBoundsInRoot()
+        val count = compose.onNodeWithText("34 chapters").getUnclippedBoundsInRoot()
+        assertTrue(title.bottom <= count.top)
+        capture("ornaments-english")
+        capture("ornaments-banner", compose.onNodeWithTag("chapterBanner").fetchSemanticsNode().boundsInRoot)
+        val first = render(area)
+        compose.mainClock.advanceTimeBy(448)
+        val second = render(area)
+        val width = first.width / 3
+        fun still(third: Int) = Bitmap.createBitmap(first, third * width, 0, width, first.height)
+            .sameAs(Bitmap.createBitmap(second, third * width, 0, width, first.height))
+        assertFalse("Lamp flames", still(0))
+        assertFalse("Incense smoke", still(1))
+        assertTrue("Table of showbread", still(2))
+        compose.mainClock.autoAdvance = true
+    }
+
+    @Test
     @Config(qualifiers = "en-w320dp-h640dp-320dpi")
     fun chapterCurtainsLeaveTappableNumbersAndAnEvenLastRow() {
         selectEdition("kjv")
         compose.onNodeWithText("Genesis").performClick()
+        val description = activity.getString(com.kjvbible.reader.R.string.chapter_ornaments)
+        val ornaments = compose.onNodeWithContentDescription(description)
         val list = compose.onNodeWithTag("chapterList")
         val bounds = list.getUnclippedBoundsInRoot()
         val banner = compose.onNodeWithTag("chapterBanner").getUnclippedBoundsInRoot()
         val first = compose.onNodeWithTag("chapterNumber-1").getUnclippedBoundsInRoot()
         assertEquals(bounds.width, banner.width)
+        assertTrue(ornaments.getUnclippedBoundsInRoot().height.value <= 13f)
         assertTrue(first.top >= banner.bottom)
         assertEquals(17f, (first.left - bounds.left).value, .5f)
         assertTrue(first.width.value >= 48f && first.height.value >= 48f)
         list.performScrollToNode(hasTestTag("chapterNumber-50"))
+        ornaments.assertDoesNotExist()
         val last = compose.onNodeWithTag("chapterNumber-50")
         assertEquals(first.width.value, last.getUnclippedBoundsInRoot().width.value, 1f)
         last.performClick()
