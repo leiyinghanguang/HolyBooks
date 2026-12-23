@@ -47,8 +47,8 @@ def validate(root: Path, packaged_only: bool = False) -> None:
     database.deserialize(gzip.decompress(asset.read_bytes()))
     assert database.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
     validate_android(asset.with_suffix(".xz"), database)
-    assert database.execute("PRAGMA user_version").fetchone()[0] == 10
-    assert database.execute("SELECT value FROM meta WHERE key='content_version'").fetchone()[0] == "10"
+    assert database.execute("PRAGMA user_version").fetchone()[0] == 11
+    assert database.execute("SELECT value FROM meta WHERE key='content_version'").fetchone()[0] == "11"
     assert database.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 180
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=1").fetchone()[0] == 66
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=2").fetchone()[0] == 114
@@ -104,7 +104,37 @@ def validate(root: Path, packaged_only: bool = False) -> None:
             )
         }
         assert packaged_arabic == source_arabic, "Arabic text differs from Tanzil"
-        assert (root / "texts/quran-ds-v4-pro-en.txt").read_bytes() == (sources / "DS V4 Pro-english.txt").read_bytes()
+
+    # English r2 changes exactly four passages. Reconstruct r1 for the optional
+    # original-file comparison and check the four archived bookmark fingerprints.
+    assert editions[7][4] == "r2"
+    changes = {
+        (2, 61): ("exchange what is lower for what is better", "give up what is better for what is inferior"),
+        (2, 108): ("exchanges disbelief for faith", "chooses disbelief in place of faith"),
+        (20, 77): ("fear overtaking", "fear being overtaken"),
+        (38, 14): ("Indeed all but denied the messengers", "Every one of them denied the messengers"),
+    }
+    english = {(s, a): text for s, a, text in database.execute(
+        "SELECT book_id-1000, verse, text FROM verses WHERE version_id=8 ORDER BY book_id, verse"
+    )}
+    archived = {}
+    for (s, a), (before, after) in changes.items():
+        path = root / f"texts/history/quran-ds-v4-pro-en-r1-{s}-{a}.txt"
+        prior = path.read_text(encoding="utf-8").rstrip("\n")
+        assert prior.count(before) == 1 and english[s, a] == prior.replace(before, after), (s, a)
+        archived[s, a] = hashlib.sha256(prior.encode()).hexdigest()
+        english[s, a] = prior
+    assert archived == {(s, a): digest for s, a, digest in database.execute(
+        "SELECT book_id-1000, verse, fingerprint FROM historical_verse_fingerprints "
+        "WHERE edition_code='quran_ds_en' AND revision='r1' AND chapter=1"
+    )}
+    original = [f"{s}\t{a}\t{text}" for (s, a), text in english.items()]
+    assert hashlib.sha256("\n".join(original).encode()).hexdigest() == (
+        "8c2a68f2d21004c409b07a367833301761fc72b21a68c07e0c5c747af6874860"
+    ), "Unexpected change outside the four approved English corrections"
+    if not packaged_only:
+        assert original == (sources / "DS V4 Pro-english.txt").read_text(encoding="utf-8-sig").splitlines()
+    print("English r2: four corrections and all 6,236 archived r1 verses verified")
 
     corrected_verse = database.execute(
         "SELECT text FROM verses WHERE version_id=9 AND book_id=1002 AND verse=30"

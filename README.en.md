@@ -18,7 +18,7 @@ An Android scripture reader built with Kotlin and Jetpack Compose. Five Bible ed
 
 - **Arabic Uthmani original** — Tanzil v1.1; 114 surahs and 6,236 verses preserved verbatim, with no bracketed annotations added.
 - **DeepSeek Flash 2 Chinese** — 6,236 verses. [Revision r5](texts/quran-deepseek-flash-2-zh.txt) updates nine terms in 36 verses across 18 surahs, including the names of the Torah, Gospel and Psalms. [Previous Chinese text](texts/history/quran-deepseek-flash-2-zh-r4.txt).
-- **DS V4 Pro English** — 6,236 verses, imported exactly as supplied.
+- **DS V4 Pro English** — 6,236 verses. [Revision r2](texts/quran-ds-v4-pro-en.txt) updates only 2:61, 2:108, 20:77 and 38:14. Device text-to-speech follows the new text. Existing English recordings retain the earlier wording in these four verses.
 
 Each Quran edition has its own reading interface, search index, bookmarks and speech language. The Chinese and English editions do not display Arabic chapter names. The Arabic edition uses an Arabic interface and right-to-left layout. The English edition uses English chapter names, not transliterated Arabic titles.
 
@@ -73,7 +73,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Version `0.8.11` (`versionCode = 64`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
+Version `0.8.12` (`versionCode = 65`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 
@@ -94,7 +94,7 @@ See [ios/README.md](ios/README.md) for build and signing instructions.
 
 ## Rebuild and validate
 
-Keep the original eBible files, `tanzil.xml`, auxiliary surah-name metadata and `DS V4 Pro-english.txt` in the local `.sources/` directory:
+The builder reads both Quran translations from `texts/`. Keep the original eBible files, `tanzil.xml` and auxiliary surah-name metadata in `.sources/`. Full validation also uses the original `DS V4 Pro-english.txt` to verify the four changes since r1.
 
 ```powershell
 python tools/build_library_db.py .sources app/src/main/assets
@@ -105,7 +105,7 @@ The validator compares every Arabic verse with Tanzil, checks every verse of bot
 
 Use Python 3.11 or later to rebuild both library assets. Run `python tools/validate_library.py . --packaged-only` to compare the two files and check the rebuilt search results without the original source files.
 
-When the content changes, update `user_version` and `content_version` in the builder, `LibraryInstaller.VERSION` on Android and `bundledVersion` on iOS. Library version 10 records stable edition codes, revision dates and notes. Internal version id 7 remains permanently retired for `quran_ds_zh`; the current Flash 2 text uses id 9. Bookmark state, note text and saved verse snapshots live in the separate user database and migrate in one transaction without clearing the old records.
+When the content changes, update `user_version` and `content_version` in the builder, `LibraryInstaller.VERSION` on Android and `bundledVersion` on iOS. Library version 11 records stable edition codes, revision dates and notes. Internal version id 7 remains permanently retired for `quran_ds_zh`; the current Flash 2 text uses id 9. Bookmark state, note text and saved verse snapshots live in the separate user database and migrate in one transaction without clearing the old records.
 
 ## Rights and release signing
 

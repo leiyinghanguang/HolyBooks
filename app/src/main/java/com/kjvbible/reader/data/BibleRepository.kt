@@ -718,8 +718,11 @@ class BibleRepository(
     ): LegacyClassification {
         if (editionId != 7) {
             return content.rawQuery(
-                "SELECT code, content_revision FROM editions WHERE id=?",
-                arrayOf(editionId.toString()),
+                "SELECT e.code, COALESCE(h.revision, e.content_revision) FROM editions e " +
+                    "LEFT JOIN historical_verse_fingerprints h ON h.edition_code=e.code " +
+                    "AND h.book_id=? AND h.chapter=? AND h.verse=? AND h.fingerprint=? " +
+                    "WHERE e.id=? ORDER BY h.revision DESC LIMIT 1",
+                arrayOf(bookId.toString(), chapter.toString(), verse.toString(), fingerprint(text), editionId.toString()),
             ).use { c ->
                 if (c.moveToFirst()) LegacyClassification(c.getString(0), c.getString(1))
                 else LegacyClassification(null, null)
@@ -737,7 +740,8 @@ class BibleRepository(
         }
         val historical = content.rawQuery(
             "SELECT edition_code, revision FROM historical_verse_fingerprints " +
-                "WHERE book_id=? AND chapter=? AND verse=? AND fingerprint=? " +
+                "WHERE edition_code IN ('quran_deepseek_zh','quran_ds_zh') " +
+                "AND book_id=? AND chapter=? AND verse=? AND fingerprint=? " +
                 "ORDER BY CASE WHEN edition_code='quran_deepseek_zh' THEN 0 ELSE 1 END, revision DESC LIMIT 1",
             arrayOf(bookId.toString(), chapter.toString(), verse.toString(), digest),
         ).use { c ->

@@ -110,6 +110,20 @@ class RepositoryRegressionTest {
     }
 
     @Test
+    fun legacyEnglishBookmarkRetainsTheOriginalWordingAndRevision() = runBlocking {
+        val repo = repository()
+        repo.editions()
+        val original = "Indeed all but denied the messengers, so My punishment came due"
+        createOldUserDatabase(listOf(OldRow(8, 1038, 1, 14, original, "Before revision")))
+        val saved = repo.bookmarks().single()
+        assertEquals("quran_ds_en", saved.editionCode)
+        assertEquals("r1", saved.contentRevision)
+        assertEquals(original, saved.text)
+        assertEquals("Every one of them denied the messengers, so My punishment came due", saved.currentText)
+        assertEquals("Before revision", saved.note)
+    }
+
+    @Test
     fun correctedVerseIsClassifiedAsEarlierRevisionOfSameEdition() = runBlocking {
         val repo = repository()
         val priorText = "当时你的主对众天使说：我要在大地上设置一位代治者。他们说：你要在其中设置作恶并流血的人吗？我们以赞美颂扬你，并尊崇你。他说：我知道你们不知道的。"

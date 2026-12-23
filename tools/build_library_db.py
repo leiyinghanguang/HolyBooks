@@ -9,8 +9,7 @@ Sources (put them in .sources/):
   engylt_vpl.txt         eBible.org, public domain
   cmn-cu89s_vpl.txt      eBible.org, public domain (和合本 1919)
   tanzil.xml             Tanzil Quran Text, CC BY 3.0, verbatim only
-  Chinese Quran revisions are read from the checked-in texts/ directory.
-  DS V4 Pro-english.txt      User-provided English Quran translation (tab-separated)
+  Chinese and English Quran revisions are read from the checked-in texts/ directory.
   sura_zh.json           QuranEnc localized surah names (zh)
   sura_ar.json           QuranEnc localized surah names (ar)
   sura_en.json           QuranEnc localized surah names (en)
@@ -468,10 +467,9 @@ def build(src: str, out_dir: str) -> None:
         )
         verse_id += 1
 
-    chinese = load_quran_translation(
-        os.path.join(os.path.dirname(__file__), "..", "texts"), "quran-deepseek-flash-2-zh.txt"
-    )
-    english = load_quran_translation(src, "DS V4 Pro-english.txt")
+    translations = os.path.join(os.path.dirname(__file__), "..", "texts")
+    chinese = load_quran_translation(translations, "quran-deepseek-flash-2-zh.txt")
+    english = load_quran_translation(translations, "quran-ds-v4-pro-en.txt")
     reference = {(sura, ayah) for sura, ayah, _ in ayahs}
     if any(reference != {(s, a) for s, a, _ in rows} for rows in (chinese, english)):
         raise ValueError("Supplied translations must have exactly the same verse coordinates as the Arabic source")
@@ -567,17 +565,17 @@ def build(src: str, out_dir: str) -> None:
     cur.executemany(
         "INSERT INTO meta (key, value) VALUES (?,?)",
         [
-            ("content_version", "10"),
-            ("built_from", "eBible.org · Tanzil Project · quran-deepseek-flash-2-zh.txt · DS V4 Pro-english.txt"),
+            ("content_version", "11"),
+            ("built_from", "eBible.org · Tanzil Project · quran-deepseek-flash-2-zh.txt · quran-ds-v4-pro-en.txt"),
             ("quran_arabic", "Tanzil Quran Text (Uthmani) v1.1, CC BY 3.0, verbatim"),
             ("quran_chinese", "quran-deepseek-flash-2-zh.txt, Chinese revision r5"),
-            ("quran_english", "DS V4 Pro English, supplied by the project owner, verbatim"),
+            ("quran_english", "quran-ds-v4-pro-en.txt, English revision r2"),
         ],
     )
 
     db.commit()
     cur.execute("INSERT INTO verses_fts (verses_fts) VALUES ('rebuild')")
-    cur.execute("PRAGMA user_version = 10")
+    cur.execute("PRAGMA user_version = 11")
     db.commit()
     cur.execute("VACUUM")
     db.commit()

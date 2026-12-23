@@ -7,9 +7,21 @@
     "cuv": {"revision": "r1", "revised_at": "2026-12-11", "note": "Chinese Union Version 1919, simplified"},
     "quran_ar": {"revision": "r1", "revised_at": "2026-12-11", "note": "Tanzil Uthmani v1.1"},
     "quran_deepseek_zh": {"revision": "r5", "revised_at": "2026-12-23", "note": "Revised nine terms in 36 Chinese Quran verses including the names of three scriptures"},
-    "quran_ds_en": {"revision": "r1", "revised_at": "2026-12-11", "note": "DS V4 Pro English"}
+    "quran_ds_en": {"revision": "r2", "revised_at": "2026-12-23", "note": "Revised the English wording of 2:61, 2:108, 20:77 and 38:14"}
   },
   "historical": [
+    {
+      "edition_code": "quran_ds_en",
+      "revision": "r1",
+      "revised_at": "2026-12-11",
+      "note": "DS V4 Pro English",
+      "snapshots": [
+        {"book_id": 1002, "chapter": 1, "verse": 61, "path": "texts/history/quran-ds-v4-pro-en-r1-2-61.txt"},
+        {"book_id": 1002, "chapter": 1, "verse": 108, "path": "texts/history/quran-ds-v4-pro-en-r1-2-108.txt"},
+        {"book_id": 1020, "chapter": 1, "verse": 77, "path": "texts/history/quran-ds-v4-pro-en-r1-20-77.txt"},
+        {"book_id": 1038, "chapter": 1, "verse": 14, "path": "texts/history/quran-ds-v4-pro-en-r1-38-14.txt"}
+      ]
+    },
     {
       "edition_code": "quran_deepseek_zh",
       "revision": "r4",

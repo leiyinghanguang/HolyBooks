@@ -65,7 +65,7 @@
 2	58	And when We said enter this town and eat from it wherever you wish freely, and enter the gate prostrating, and say relief, We will forgive you your sins, and We will increase the good-doers
 2	59	So those who wronged changed a saying other than what was said to them, so We sent down upon those who wronged a punishment from the sky for what they used to transgress
 2	60	And when Moses sought water for his people, so We said strike with your staff the rock, so twelve springs gushed from it, each people knew their drinking place, eat and drink from the provision of God, and do not act wickedly in the earth as corrupters
-2	61	And when you said O Moses, we will not endure one food, so call for us your Lord to bring out for us from what the earth grows, of its herbs and its cucumbers and its garlic and its lentils and its onions, he said will you exchange what is lower for what is better, go down to Egypt, for indeed for you is what you asked, and humiliation and poverty were struck upon them, and they incurred wrath from God, that because they used to disbelieve in the signs of God and kill the prophets without right, that for what they disobeyed and used to transgress
+2	61	And when you said O Moses, we will not endure one food, so call for us your Lord to bring out for us from what the earth grows, of its herbs and its cucumbers and its garlic and its lentils and its onions, he said will you give up what is better for what is inferior, go down to Egypt, for indeed for you is what you asked, and humiliation and poverty were struck upon them, and they incurred wrath from God, that because they used to disbelieve in the signs of God and kill the prophets without right, that for what they disobeyed and used to transgress
 2	62	Indeed those who believed, and those who were Jews, and the Christians, and the Sabians, whoever believed in God and the Last Day and did righteous deeds, so for them is their reward with their Lord, and no fear upon them, nor will they grieve
 2	63	And when We took your covenant and raised above you the mount, take what We gave you with strength and remember what is in it, so that you may fear
 2	64	Then you turned away after that, so had it not been for the grace of God upon you and His mercy, you would have been of the losers
@@ -112,7 +112,7 @@
 2	105	Those who disbelieved from the People of the Book nor the associators do not wish that any good be sent down upon you from your Lord, and God singles out with His mercy whom He wills, and God is possessor of the great grace
 2	106	Whatever We abrogate of a sign or cause it to be forgotten, We bring better than it or its like, do you not know that God over everything is powerful
 2	107	Do you not know that to God belongs the dominion of the heavens and the earth, and you have not besides God any guardian nor any helper
-2	108	Or do you wish to ask your messenger as Moses was asked before, and whoever exchanges disbelief for faith, then he has strayed from the even way
+2	108	Or do you wish to ask your messenger as Moses was asked before, and whoever chooses disbelief in place of faith, then he has strayed from the even way
 2	109	Many of the People of the Book wished if they could turn you back after your faith as disbelievers, out of envy from themselves after the truth became clear to them, so pardon and overlook until God brings His command, indeed God over everything is powerful
 2	110	And establish the prayer and give the zakat, and whatever good you put forward for yourselves you will find it with God, indeed God of what you do is seeing
 2	111	And they said none will enter the Garden except whoever is a Jew or a Christian, those are their wishes, say bring your proof, if you are truthful
@@ -2422,7 +2422,7 @@
 20	74	Indeed, one who comes to his Lord as a criminal, then indeed for him is Hell; he does not die therein and does not live.
 20	75	And one who comes to Him a believer who has done righteous deeds, then those have the high degrees.
 20	76	Gardens of Eden, rivers flow beneath them, abiding therein; and that is the reward of one who purifies himself.
-20	77	And surely We revealed to Moses that travel by night with My servants, then strike for them a path in the sea dry; you do not fear overtaking and you do not dread.
+20	77	And surely We revealed to Moses that travel by night with My servants, then strike for them a path in the sea dry; you do not fear being overtaken and you do not dread.
 20	78	Then Pharaoh pursued them with his soldiers, then of the sea covered them what covered them.
 20	79	And Pharaoh led his people astray, and he did not guide.
 20	80	O Children of Israel, indeed We saved you from your enemy and appointed for you the side of the mountain the right, and sent down upon you the manna and the quails.
@@ -3981,7 +3981,7 @@
 38	11	A host there of the factions, defeated
 38	12	Denied before them the people of Noah and 'Ad and Pharaoh, possessor of the stakes
 38	13	And Thamud and the people of Lot and the companions of the thicket; those are the factions
-38	14	Indeed all but denied the messengers, so My punishment came due
+38	14	Every one of them denied the messengers, so My punishment came due
 38	15	And these await not but one cry, with no return
 38	16	And they said: Our Lord, hasten for us our portion before the Day of Reckoning
 38	17	Be patient over what they say, and remember Our servant David, possessor of strength; indeed he was ever-turning
