@@ -11,7 +11,9 @@ import org.json.JSONException
 import org.json.JSONObject
 
 private const val FULL_RELEASE_TAG = "quran-audio-v1"
-private const val ZH_SERENA_RELEASE_TAG = "quran-audio-zh-serena-v1"
+private const val ZH_RELEASE_TAG = "quran-audio-zh-r3"
+// Lowercase SHA-256 of all 6,236 Chinese verses in order, joined by LF without a trailing LF.
+private const val ZH_TEXT_SHA256 = "be9ad89e7d7f8934a9164f17df94a867c1010e6d3b55093f364ca8953f660a7a"
 private const val RELEASE_DOWNLOAD_ROOT =
     "https://github.com/leiyinghanguang/quran-audio/releases/download"
 private const val MAX_BYTES = 128 * 1024
@@ -24,7 +26,7 @@ internal enum class QuranVoice(val key: String, val edition: String) {
     EN_SERENA("en_serena", "quran_ds_en");
 
     val releaseTag: String
-        get() = if (this == ZH_SERENA) ZH_SERENA_RELEASE_TAG else FULL_RELEASE_TAG
+        get() = if (edition == "quran_deepseek_zh") ZH_RELEASE_TAG else FULL_RELEASE_TAG
 
     val releaseBaseUrl: String
         get() = "$RELEASE_DOWNLOAD_ROOT/$releaseTag/"
@@ -50,13 +52,13 @@ internal class QuranVoicePacks(
         } catch (_: IOException) {
             // A missing or unreadable cache can be replaced when the user checks online.
         }
-        if (!allowNetwork) return@withContext bundled(voice).orEmpty()
+        if (!allowNetwork) return@withContext emptyList()
         val bytes = try {
             fetch(baseUrl + "manifest-" + voice.key + ".json")
         } catch (_: IOException) {
             null
-        } ?: return@withContext bundled(voice).orEmpty()
-        val recordings = parse(voice, bytes, baseUrl) ?: return@withContext bundled(voice).orEmpty()
+        } ?: return@withContext emptyList()
+        val recordings = parse(voice, bytes, baseUrl) ?: return@withContext emptyList()
         try {
             val temp = File.createTempFile("quran", ".tmp", app.noBackupFilesDir)
             try {
@@ -71,16 +73,6 @@ internal class QuranVoicePacks(
         recordings
     }
 
-    private fun bundled(voice: QuranVoice): List<OnlineChapter>? {
-        if (voice != QuranVoice.ZH_SERENA) return null
-        val bytes = try {
-            app.assets.open("quran_voices/manifest-" + voice.key + ".json").use { it.readBytes() }
-        } catch (_: IOException) {
-            return null
-        }
-        return parse(voice, bytes, voice.releaseBaseUrl)
-    }
-
     private fun parse(voice: QuranVoice, bytes: ByteArray, baseUrl: String): List<OnlineChapter>? {
         if (bytes.size !in 1..MAX_BYTES) return null
         try {
@@ -90,6 +82,7 @@ internal class QuranVoicePacks(
                 root.opt("language") != voice.key.substringBefore('_') ||
                 root.getString("speaker").replace("_", "").lowercase() != voice.key.substringAfter('_')
             ) return null
+            if (voice.releaseTag == ZH_RELEASE_TAG && root.opt("textSha256") != ZH_TEXT_SHA256) return null
             val files = root.getJSONArray("files")
             val rows = root.getJSONArray("verseStartMs")
             if (files.length() != counts.size || rows.length() != counts.size) return null

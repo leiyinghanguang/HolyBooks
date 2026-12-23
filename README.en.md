@@ -17,7 +17,7 @@ An Android scripture reader built with Kotlin and Jetpack Compose. Five Bible ed
 ### Quran
 
 - **Arabic Uthmani original** — Tanzil v1.1; 114 surahs and 6,236 verses preserved verbatim, with no bracketed annotations added.
-- **DeepSeek Flash 2 Chinese** — 6,236 verses, imported exactly as supplied by the project owner from `deepseek-flash-quran2.txt`.
+- **DeepSeek Flash 2 Chinese** — 6,236 verses. [Revision r3](texts/quran-deepseek-flash-2-zh.txt) revises first-person singular and plural forms, word choices and names against the Arabic.
 - **DS V4 Pro English** — 6,236 verses, imported exactly as supplied.
 
 Each Quran edition has its own reading interface, search index, bookmarks and speech language. The Chinese and English editions do not display Arabic chapter names. The Arabic edition uses an Arabic interface and right-to-left layout. The English edition uses English chapter names, not transliterated Arabic titles.
@@ -35,7 +35,7 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 - Full-text search, including Chinese character search and Arabic normalization
 - Offline chapter and verse reading using installed Android text-to-speech voices
 - Optional online chapter audio: verse highlighting for both KJV recordings, David Williams' WEB narration and three Chinese Union recordings
-- Quran audio: the Arabic edition defaults to Saad Al-Ghamdi's MP3Quran recitation with ayah highlighting; the Chinese and English translations default to device TTS and can optionally play the same Arabic recitation. The Chinese edition bundles the completed **Serena** timing manifest, so Serena can be selected without an initial online check while its 114 MP3 chapters stream from a public voice pack. Choose **Check for online narration** to add the remaining [translation voices](https://github.com/leiyinghanguang/quran-audio) once available. Each voice requires a validated manifest for all 114 surahs and 6,236 ayahs.
+- Quran audio: the Arabic edition defaults to Saad Al-Ghamdi's MP3Quran recitation with ayah highlighting; the Chinese and English translations default to device TTS and can optionally play the same Arabic recitation. Chinese recordings must match the r3 text. Once available, select **Check for online narration** to get the [voice packs](https://github.com/leiyinghanguang/quran-audio). Each voice requires a validated manifest for all 114 surahs and 6,236 ayahs.
 - Clear fallback to offline TTS when online audio fails, resuming at the verse that was playing rather than the verse originally selected
 - Pause, resume and stop controls; while playing, a follow toggle at the far right (end side in RTL) highlights and reveals the current verse, and the separate stop icon is no longer shown (pause, Back or the back gesture stops playback)
 - Bookmarks, notes, persistent text-size and font-family settings, light and dark themes
@@ -73,7 +73,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Version `0.8.8` (`versionCode = 61`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
+Version `0.8.9` (`versionCode = 62`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 
@@ -81,7 +81,7 @@ Release packages use `upload-keystore.jks` from the private repository **[HolyBo
 
 This private repository is the signing-key location for release builds. Never commit private keys, passwords or local signing configuration to the main `HolyBooks` repository or public documentation. After every release build, use `apksigner verify --print-certs` to confirm that the APK certificate matches `upload_certificate.pem` from the backup repository.
 
-Android packages `app/src/main/assets/library.db.xz` (about 9.05 MB). On a fresh install, a bronze altar with animated flames appears below the opening motto during offline extraction and search indexing. A previously installed version 7 library is reused. All 234 illustrations are available offline in WebP format. New Jerusalem retains its original dimensions of 1106 × 1422 pixels. The other illustrations have a maximum long edge of 512 pixels.
+Android packages `app/src/main/assets/library.db.xz` (about 8.72 MiB). On a fresh install, a bronze altar with animated flames appears below the opening motto during offline extraction and search indexing. Upgrading from library version 7 rebuilds the index and keeps reading positions, bookmarks and notes. All 234 illustrations are available offline in WebP format. New Jerusalem retains its original dimensions of 1106 × 1422 pixels. The other illustrations have a maximum long edge of 512 pixels.
 
 The full gzip library, `library.db.bin`, remains available for iOS and content tools. Gradle excludes it from the APK and app bundle. The original Arabic and both supplied translations are preserved verbatim.
 
@@ -94,7 +94,7 @@ See [ios/README.md](ios/README.md) for build and signing instructions.
 
 ## Rebuild and validate
 
-Keep the original eBible files, `tanzil.xml`, auxiliary surah-name metadata, `deepseek-flash-quran2.txt` and `DS V4 Pro-english.txt` in the local `.sources/` directory:
+Keep the original eBible files, `tanzil.xml`, auxiliary surah-name metadata and `DS V4 Pro-english.txt` in the local `.sources/` directory:
 
 ```powershell
 python tools/build_library_db.py .sources app/src/main/assets

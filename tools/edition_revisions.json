@@ -6,10 +6,17 @@
     "ylt": {"revision": "r1", "revised_at": "2026-12-11", "note": "Young's Literal Translation 1898"},
     "cuv": {"revision": "r1", "revised_at": "2026-12-11", "note": "Chinese Union Version 1919, simplified"},
     "quran_ar": {"revision": "r1", "revised_at": "2026-12-11", "note": "Tanzil Uthmani v1.1"},
-    "quran_deepseek_zh": {"revision": "r2", "revised_at": "2026-12-11", "note": "Corrected 2:30 from 并尊崇你 to 并尊你为圣"},
+    "quran_deepseek_zh": {"revision": "r3", "revised_at": "2026-12-23", "note": "Chinese translation revised against the Arabic, including first-person number and 19:74"},
     "quran_ds_en": {"revision": "r1", "revised_at": "2026-12-11", "note": "DS V4 Pro English"}
   },
   "historical": [
+    {
+      "edition_code": "quran_deepseek_zh",
+      "revision": "r2",
+      "revised_at": "2026-12-11",
+      "note": "Corrected 2:30 from 并尊崇你 to 并尊你为圣",
+      "translation": {"path": "texts/history/quran-deepseek-flash-2-zh-r2.txt", "language": "zh"}
+    },
     {
       "edition_code": "quran_ds_zh",
       "revision": "r1",

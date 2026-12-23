@@ -41,7 +41,7 @@ class LibraryInstallerTest {
             assertEquals(8, editions.size)
             assertEquals((0..100).map { LibrarySetup.Unpacking(it) } + LibrarySetup.Indexing, steps)
             assertFalse(staging.exists())
-            assertEquals(7, prefs.getInt("content_version", 0))
+            assertEquals(8, prefs.getInt("content_version", 0))
             // Exact counts from the previous full version 7 library.
             for ((code, word, expected) in listOf(
                 Triple("kjv", "love", 281),
@@ -58,13 +58,17 @@ class LibraryInstallerTest {
     }
 
     @Test
-    fun existingVersionSevenIsReusedWithNotesAndPositionIntact() = runBlocking {
-        // This is the same indexed gzip library installed by 0.8.1.
+    fun upgradeFromSevenInstallsRevisedTextAndPreservesNotesAndPosition() = runBlocking {
+        // Seed the previous version flag and a stale 19:74 to exercise the upgrade path.
         GZIPInputStream(File("src/main/assets/library.db.bin").inputStream().buffered()).use { input ->
             library.outputStream().use { output -> input.copyTo(output) }
         }
-        prefs.edit().putInt("content_version", 7).commit()
-        val repo = BibleRepository(app) { error("Unexpected unpack on upgrade") }
+        android.database.sqlite.SQLiteDatabase.openDatabase(library.path, null, 0).use { db ->
+            db.version = 7
+            db.execSQL("UPDATE verses SET text='旧文本' WHERE version_id=9 AND book_id=1019 AND verse=74")
+        }
+        prefs.edit().putInt("content_version", 8).commit()
+        val repo = BibleRepository(app) { error("Unexpected unpack before upgrade") }
         try {
             val edition = repo.editions().first { it.code == "kjv" }
             repo.saveLastRead(edition.code, 1, 1, 1)
@@ -74,9 +78,17 @@ class LibraryInstallerTest {
         } finally {
             repo.close()
         }
-        val next = BibleRepository(app) { error("Unexpected unpack after restart") }
+        prefs.edit().putInt("content_version", 7).commit()
+        val steps = mutableListOf<LibrarySetup>()
+        val next = BibleRepository(app) { steps.add(it) }
         try {
             val edition = next.editions().first { it.code == "kjv" }
+            assertTrue(steps.contains(LibrarySetup.Indexing))
+            val zh = next.editions().first { it.code == "quran_deepseek_zh" }
+            val verse = next.chapter(zh.primaryVersionId, 1019, 1).first { it.verse == 74 }
+            assertTrue(verse.text.contains("我们曾毁灭"))
+            assertTrue(verse.text.contains("家当"))
+            assertTrue(next.searchCount(zh.primaryVersionId, "家当") > 0)
             assertEquals(LastRead(1, 1, 1), next.lastRead(edition))
             val saved = next.bookmarks().single()
             assertTrue(saved.bookmarked)
@@ -102,9 +114,9 @@ class LibraryInstallerTest {
         assertEquals(6, prefs.getInt("content_version", 0))
         assertEquals("prior content", library.readText())
         LibraryInstaller.open(app, prefs) {}.use { db ->
-            assertEquals(7, db.version)
+            assertEquals(8, db.version)
             assertTrue(db.isReadOnly)
         }
-        assertEquals(7, prefs.getInt("content_version", 0))
+        assertEquals(8, prefs.getInt("content_version", 0))
     }
 }

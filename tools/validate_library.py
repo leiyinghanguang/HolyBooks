@@ -47,11 +47,8 @@ def validate(root: Path, packaged_only: bool = False) -> None:
     database.deserialize(gzip.decompress(asset.read_bytes()))
     assert database.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
     validate_android(asset.with_suffix(".xz"), database)
-    if packaged_only:
-        database.close()
-        return
-    assert database.execute("PRAGMA user_version").fetchone()[0] == 7
-    assert database.execute("SELECT value FROM meta WHERE key='content_version'").fetchone()[0] == "7"
+    assert database.execute("PRAGMA user_version").fetchone()[0] == 8
+    assert database.execute("SELECT value FROM meta WHERE key='content_version'").fetchone()[0] == "8"
     assert database.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 180
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=1").fetchone()[0] == 66
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=2").fetchone()[0] == 114
@@ -76,47 +73,71 @@ def validate(root: Path, packaged_only: bool = False) -> None:
         assert not any(char in text for char in "()（）[]【】"), f"Arabic bracket at {sura}:{ayah}"
         assert not any("一" <= char <= "鿿" for char in text), f"Chinese in Arabic at {sura}:{ayah}"
 
-    # Compare every Arabic character to the authoritative source.
-    tree = ET.parse(sources / "tanzil.xml")
-    source_arabic = {
-        (int(sura.get("index")), int(ayah.get("index"))): ayah.get("text")
-        for sura in tree.getroot().findall("sura") for ayah in sura.findall("aya")
-    }
-    packaged_arabic = {
-        (sura, ayah): text for sura, ayah, text in database.execute(
-            "SELECT book_id-1000, verse, text FROM verses WHERE version_id=6"
-        )
-    }
-    assert packaged_arabic == source_arabic, "Arabic text differs from Tanzil"
-
-    # Each supplied verse must match byte-for-decoded-character, including punctuation.
-    for version_id, filename in [(9, "deepseek-flash-quran2.txt"), (8, "DS V4 Pro-english.txt")]:
+    # Validate the committed texts even on a build machine without external .sources inputs.
+    for version_id, filename in [
+        (6, "quran-arabic-uthmani.txt"),
+        (8, "quran-ds-v4-pro-en.txt"),
+        (9, "quran-deepseek-flash-2-zh.txt"),
+    ]:
         source_rows = []
-        for line in (sources / filename).read_text(encoding="utf-8-sig").splitlines():
-            sura, ayah, text = line.split("\t", 2)
+        for line in (root / "texts" / filename).read_text(encoding="utf-8-sig").splitlines():
+            if not line or line.startswith("#"):
+                continue
+            sura, ayah, text = line.split("|" if version_id == 6 else "\t", 2)
             source_rows.append((int(sura), int(ayah), text))
         packaged_rows = database.execute(
             "SELECT book_id-1000, verse, text FROM verses WHERE version_id=? ORDER BY book_id, verse",
             (version_id,),
         ).fetchall()
         assert packaged_rows == source_rows, f"Translation differs: {filename}"
-        assert len(source_rows) == 6236
-        assert len(set((sura, ayah) for sura, ayah, _ in source_rows)) == 6236
+        assert len(source_rows) == len({(s, a) for s, a, _ in source_rows}) == 6236
+
+    if not packaged_only:
+        tree = ET.parse(sources / "tanzil.xml")
+        source_arabic = {
+            (int(sura.get("index")), int(ayah.get("index"))): ayah.get("text")
+            for sura in tree.getroot().findall("sura") for ayah in sura.findall("aya")
+        }
+        packaged_arabic = {
+            (sura, ayah): text for sura, ayah, text in database.execute(
+                "SELECT book_id-1000, verse, text FROM verses WHERE version_id=6"
+            )
+        }
+        assert packaged_arabic == source_arabic, "Arabic text differs from Tanzil"
+        assert (root / "texts/quran-ds-v4-pro-en.txt").read_bytes() == (sources / "DS V4 Pro-english.txt").read_bytes()
 
     corrected_verse = database.execute(
         "SELECT text FROM verses WHERE version_id=9 AND book_id=1002 AND verse=30"
     ).fetchone()[0]
-    assert "并尊你为圣" in corrected_verse
-    assert "并尊崇你" not in corrected_verse
+    assert "并尊你为圣" in corrected_verse and "并尊崇你" not in corrected_verse
 
-    # The readable resources preserve the supplied translation files exactly.
-    for filename, source in [
-        ("quran-deepseek-flash-2-zh.txt", "deepseek-flash-quran2.txt"),
-        ("quran-ds-v4-pro-en.txt", "DS V4 Pro-english.txt"),
-    ]:
-        assert hashlib.sha256((root / "texts" / filename).read_bytes()).digest() == hashlib.sha256(
-            (sources / source).read_bytes()
-        ).digest()
+    # The narration manifest must identify this exact text, including punctuation.
+    chinese = {(s, a): t for s, a, t in database.execute(
+        "SELECT book_id-1000, verse, text FROM verses WHERE version_id=9 ORDER BY book_id, verse"
+    )}
+    digest = hashlib.sha256("\n".join(chinese.values()).encode()).hexdigest()
+    voices = root / "app/src/main/java/com/kjvbible/reader/data/QuranVoicePacks.kt"
+    assert f'ZH_TEXT_SHA256 = "{digest}"' in voices.read_text(encoding="utf-8")
+    assert editions[6][4] == "r3"
+    assert "我们曾毁灭" in chinese[19, 74] and "家当" in chinese[19, 74]
+    assert chinese[2, 38].startswith("我们说") and "我的引导" in chinese[2, 38]
+    assert "我以诸东方" in chinese[70, 40] and "我们确有能力" in chinese[70, 40]
+    assert "我们" not in chinese[18, 38]
+    archive = root / "texts/history/quran-deepseek-flash-2-zh-r2.txt"
+    prior = {}
+    for line in archive.read_text(encoding="utf-8-sig").splitlines():
+        sura, ayah, text = line.split("\t", 2)
+        prior[int(sura), int(ayah)] = text
+    assert prior.keys() == chinese.keys()
+    assert {key: hashlib.sha256(t.encode()).hexdigest() for key, t in prior.items()} == {
+        (s, a): h for s, a, h in database.execute(
+            "SELECT book_id-1000, verse, fingerprint FROM historical_verse_fingerprints "
+            "WHERE edition_code='quran_deepseek_zh' AND revision='r2' AND chapter=1"
+        )
+    }
+    changed = [key for key in chinese if chinese[key] != prior[key]]
+    assert len(changed) == 1210 and len({s for s, a in changed}) == 88
+    print("Chinese r3 text and archived r2 verified, SHA-256", digest)
 
     for version_id, query in [(6, '"الله"*'), (9, '"上 帝"'), (8, '"God"*')]:
         count = database.execute(
@@ -235,7 +256,7 @@ def validate(root: Path, packaged_only: bool = False) -> None:
     ).fetchall()
     print("Verse counts:", dict(counts))
     print("Arabic source: 6,236/6,236 verses match; no parentheses or brackets")
-    print("Supplied translations: 12,472/12,472 verses match the source files")
+    print("Translations: 12,472/12,472 verses match the source files")
     print("Database integrity, eight editions, 66 Bible books, 114 surahs: PASS")
 
 
@@ -244,6 +265,6 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", nargs="?", default=".", type=Path)
-    parser.add_argument("--packaged-only", action="store_true", help="Compare APK data to the gzip library without source texts")
+    parser.add_argument("--packaged-only", action="store_true", help="Compare APK data to the gzip library without external .sources files")
     args = parser.parse_args()
     validate(args.root, args.packaged_only)

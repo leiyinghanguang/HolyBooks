@@ -20,8 +20,8 @@ sealed interface LibrarySetup {
 internal object LibraryInstaller {
     private const val NAME = "library.db"
     private const val VERSION_KEY = "content_version"
-    // Only the packaging changed. The full version 7 library is still valid on upgrade.
-    private const val VERSION = 7
+    // Version 8 replaces the read-only library and its derived index, never user.db.
+    private const val VERSION = 8
     private const val MIN_BYTES = 40L * 1024 * 1024
     private const val BUFFER_BYTES = 64 * 1024
 
