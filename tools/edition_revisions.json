@@ -6,10 +6,17 @@
     "ylt": {"revision": "r1", "revised_at": "2026-12-11", "note": "Young's Literal Translation 1898"},
     "cuv": {"revision": "r1", "revised_at": "2026-12-11", "note": "Chinese Union Version 1919, simplified"},
     "quran_ar": {"revision": "r1", "revised_at": "2026-12-11", "note": "Tanzil Uthmani v1.1"},
-    "quran_deepseek_zh": {"revision": "r4", "revised_at": "2026-12-23", "note": "Revised Chinese wording in 334 verses including 19:74, pronouns and proper names"},
+    "quran_deepseek_zh": {"revision": "r5", "revised_at": "2026-12-23", "note": "Revised nine terms in 36 Chinese Quran verses including the names of three scriptures"},
     "quran_ds_en": {"revision": "r1", "revised_at": "2026-12-11", "note": "DS V4 Pro English"}
   },
   "historical": [
+    {
+      "edition_code": "quran_deepseek_zh",
+      "revision": "r4",
+      "revised_at": "2026-12-23",
+      "note": "Revised Chinese wording in 334 verses including 19:74, pronouns and proper names",
+      "translation": {"path": "texts/history/quran-deepseek-flash-2-zh-r4.txt", "language": "zh"}
+    },
     {
       "edition_code": "quran_deepseek_zh",
       "revision": "r3",

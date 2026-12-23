@@ -17,7 +17,7 @@ An Android scripture reader built with Kotlin and Jetpack Compose. Five Bible ed
 ### Quran
 
 - **Arabic Uthmani original** — Tanzil v1.1; 114 surahs and 6,236 verses preserved verbatim, with no bracketed annotations added.
-- **DeepSeek Flash 2 Chinese** — 6,236 verses. [Revision r4](texts/quran-deepseek-flash-2-zh.txt) updates 334 verses across 70 surahs, including 19:74, pronouns and proper names. [Previous Chinese text](texts/history/quran-deepseek-flash-2-zh-r3.txt).
+- **DeepSeek Flash 2 Chinese** — 6,236 verses. [Revision r5](texts/quran-deepseek-flash-2-zh.txt) updates nine terms in 36 verses across 18 surahs, including the names of the Torah, Gospel and Psalms. [Previous Chinese text](texts/history/quran-deepseek-flash-2-zh-r4.txt).
 - **DS V4 Pro English** — 6,236 verses, imported exactly as supplied.
 
 Each Quran edition has its own reading interface, search index, bookmarks and speech language. The Chinese and English editions do not display Arabic chapter names. The Arabic edition uses an Arabic interface and right-to-left layout. The English edition uses English chapter names, not transliterated Arabic titles.
@@ -35,7 +35,7 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 - Full-text search, including Chinese character search and Arabic normalization
 - Offline chapter and verse reading using installed Android text-to-speech voices
 - Optional online chapter audio: verse highlighting for both KJV recordings, David Williams' WEB narration and three Chinese Union recordings
-- Quran audio: the Arabic edition defaults to Saad Al-Ghamdi's MP3Quran recitation with ayah highlighting; the Chinese and English translations default to device TTS and can optionally play the same Arabic recitation. Chinese recordings must match the r4 text. Once available, select **Check for online narration** to get the [voice packs](https://github.com/leiyinghanguang/quran-audio). Each voice requires a validated manifest for all 114 surahs and 6,236 ayahs.
+- Quran audio: the Arabic edition defaults to Saad Al-Ghamdi's MP3Quran recitation with ayah highlighting; the Chinese and English translations default to device TTS and can optionally play the same Arabic recitation. Chinese recordings must match the r5 text. Once available, select **Check for online narration** to get the [voice packs](https://github.com/leiyinghanguang/quran-audio). Each voice requires a validated manifest for all 114 surahs and 6,236 ayahs.
 - Clear fallback to offline TTS when online audio fails, resuming at the verse that was playing rather than the verse originally selected
 - Pause, resume and stop controls; while playing, a follow toggle at the far right (end side in RTL) highlights and reveals the current verse, and the separate stop icon is no longer shown (pause, Back or the back gesture stops playback)
 - Bookmarks, notes, persistent text-size and font-family settings, light and dark themes
@@ -73,7 +73,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Version `0.8.10` (`versionCode = 63`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
+Version `0.8.11` (`versionCode = 64`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 
@@ -105,7 +105,7 @@ The validator compares every Arabic verse with Tanzil, checks every verse of bot
 
 Use Python 3.11 or later to rebuild both library assets. Run `python tools/validate_library.py . --packaged-only` to compare the two files and check the rebuilt search results without the original source files.
 
-When the content changes, update `user_version` and `content_version` in the builder, `LibraryInstaller.VERSION` on Android and `bundledVersion` on iOS. Library version 9 records stable edition codes, revision dates and notes. Internal version id 7 remains permanently retired for `quran_ds_zh`; the current Flash 2 text uses id 9. Bookmark state, note text and saved verse snapshots live in the separate user database and migrate in one transaction without clearing the old records.
+When the content changes, update `user_version` and `content_version` in the builder, `LibraryInstaller.VERSION` on Android and `bundledVersion` on iOS. Library version 10 records stable edition codes, revision dates and notes. Internal version id 7 remains permanently retired for `quran_ds_zh`; the current Flash 2 text uses id 9. Bookmark state, note text and saved verse snapshots live in the separate user database and migrate in one transaction without clearing the old records.
 
 ## Rights and release signing
 
