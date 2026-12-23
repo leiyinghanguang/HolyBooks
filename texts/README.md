@@ -19,7 +19,7 @@ VPL 经文行格式：`书卷缩写 章:节 正文`。段落符号 `¶` 和 `[..
 | 文件 | 版本 | 来源及权利说明 |
 |---|---|---|
 | [quran-arabic-uthmani.txt](quran-arabic-uthmani.txt) | 阿拉伯语 Uthmani 原文，6,236 节 | Tanzil Project v1.1，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)，[tanzil.net](https://tanzil.net)；逐字保留，不添加括号注释 |
-| [quran-deepseek-flash-2-zh.txt](quran-deepseek-flash-2-zh.txt) | DeepSeek Flash 2 中文，6,236 节 | r3 对照阿拉伯文修订了第一人称单复数、用词和专名。[查看 r2](history/quran-deepseek-flash-2-zh-r2.txt)。来源及再分发许可未注明 |
+| [quran-deepseek-flash-2-zh.txt](quran-deepseek-flash-2-zh.txt) | DeepSeek Flash 2 中文，6,236 节 | r4 修订了 19:74 等 334 节的用词、人称和专名。[查看 r3](history/quran-deepseek-flash-2-zh-r3.txt) · [查看 r2](history/quran-deepseek-flash-2-zh-r2.txt)。来源及再分发许可未注明 |
 | [quran-ds-v4-pro-en.txt](quran-ds-v4-pro-en.txt) | DS V4 Pro English, 6,236 verses | 项目所有者提供的 `DS V4 Pro-english.txt`，原样导入；来源及再分发许可未注明 |
 
 `history/quran-ds-v4-pro-zh.txt` 是 0.5.3 之前曾以 `quran_ds_zh` 标识、后来被 DeepSeek Flash 2 替换的 DS V4 Pro 中文历史译本。它只用于识别旧书签来源和核对文本，不是应用内可选择的第九个版本。`history/quran-deepseek-flash-2-zh-r1-2-30.txt` 保存同一中文译本修订前的 2:30 文本；应用升级元数据会为这两类历史内容生成逐节指纹，用户保存的原文快照则始终留在用户库中。

@@ -11,9 +11,9 @@ import org.json.JSONException
 import org.json.JSONObject
 
 private const val FULL_RELEASE_TAG = "quran-audio-v1"
-private const val ZH_RELEASE_TAG = "quran-audio-zh-r3"
+private const val ZH_RELEASE_TAG = "quran-audio-zh-r4"
 // Lowercase SHA-256 of all 6,236 Chinese verses in order, joined by LF without a trailing LF.
-private const val ZH_TEXT_SHA256 = "be9ad89e7d7f8934a9164f17df94a867c1010e6d3b55093f364ca8953f660a7a"
+private const val ZH_TEXT_SHA256 = "b0c332d8eaa3a2a9002d737135f52f281562e713406bf731ffed1d6c848cde0c"
 private const val RELEASE_DOWNLOAD_ROOT =
     "https://github.com/leiyinghanguang/quran-audio/releases/download"
 private const val MAX_BYTES = 128 * 1024

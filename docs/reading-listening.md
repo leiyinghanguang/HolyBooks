@@ -1,4 +1,4 @@
-# Holy Books 安卓 0.8.9
+# Holy Books 安卓 0.8.10
 
 在 [GitHub 发布页](https://github.com/leiyinghanguang/HolyBooks/releases/latest) 下载正式版 APK。已安装旧版的 GitHub 用户可以直接覆盖升级，请保留原应用，以便继续使用书签、笔记和阅读进度。
 
