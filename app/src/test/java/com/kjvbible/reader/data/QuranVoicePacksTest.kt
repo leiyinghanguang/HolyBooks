@@ -21,7 +21,7 @@ class QuranVoicePacksTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private fun base(voice: QuranVoice): String = when (voice) {
         QuranVoice.ZH_SERENA, QuranVoice.ZH_UNCLEFU ->
-            "https://github.com/leiyinghanguang/quran-audio/releases/download/quran-audio-zh-r6/"
+            "https://github.com/leiyinghanguang/quran-audio/releases/download/quran-audio-zh-r7/"
         else ->
             "https://github.com/leiyinghanguang/quran-audio/releases/download/quran-audio-v1/"
     }
@@ -47,7 +47,7 @@ class QuranVoicePacksTest {
             .put("formatVersion", 1)
             .apply {
                 if (voice.edition == "quran_deepseek_zh") {
-                    put("textSha256", "7e7fcb8603bdc3be17945764c037de875879b4f526ca33b3093db1d97b8c39c2")
+                    put("textSha256", "974302df79b4a15737c0bbcc74414420ed4d93193c24b31a6dc275e3833cf5af")
                 }
             }
             .put("pack", voice.key)
@@ -85,7 +85,7 @@ class QuranVoicePacksTest {
     @Test
     fun revisedChineseVoicesRejectOldTextAndRetryWithoutReusingLegacyCache() = runBlocking {
         for (voice in listOf(QuranVoice.ZH_SERENA, QuranVoice.ZH_UNCLEFU)) {
-            val legacy = "quran-audio-zh-r5"
+            val legacy = "quran-audio-zh-r6"
             val data = manifest(voice)
             java.io.File(app.noBackupFilesDir, "quran-audio-$legacy-${voice.key}.json").writeText(data.toString())
             val packs = QuranVoicePacks(app) { data.toString().encodeToByteArray() }
@@ -96,7 +96,7 @@ class QuranVoicePacksTest {
             data.put("baseUrl", baseUrl)
             val hash = data.remove("textSha256")
             assertTrue(packs.load(voice, allowNetwork = true).isEmpty())
-            data.put("textSha256", "53497dc530cf679eff30080b9ad2e848fc8d228b4b5f727cc648127e64f832fc")
+            data.put("textSha256", "7e7fcb8603bdc3be17945764c037de875879b4f526ca33b3093db1d97b8c39c2")
             assertTrue(packs.load(voice, allowNetwork = true).isEmpty())
             data.put("textSha256", hash)
             assertEquals(114, packs.load(voice, allowNetwork = true).size)

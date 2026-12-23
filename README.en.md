@@ -17,7 +17,7 @@ An Android scripture reader built with Kotlin and Jetpack Compose. Five Bible ed
 ### Quran
 
 - **Arabic Uthmani original** — Tanzil v1.1; 114 surahs and 6,236 verses preserved verbatim, with no bracketed annotations added.
-- **DeepSeek Flash 2 Chinese** — 6,236 verses. [Revision r6](texts/quran-deepseek-flash-2-zh.txt) corrects the negation in 4:172 and renders the phrase in 5:117 as “when You took me.” [Previous Chinese text](texts/history/quran-deepseek-flash-2-zh-r5.txt).
+- **DeepSeek Flash 2 Chinese** — 6,236 verses. [Revision r7](texts/quran-deepseek-flash-2-zh.txt) updates 134 verses in 39 surahs, including wording about associating others with God and the Chinese name for Ezra in 9:30. [Previous Chinese text](texts/history/quran-deepseek-flash-2-zh-r6.txt).
 - **DS V4 Pro English** — 6,236 verses. [Revision r2](texts/quran-ds-v4-pro-en.txt) updates only 2:61, 2:108, 20:77 and 38:14. The English recordings now include those revisions. If you saved older recordings, remove and download surahs 2, 20 and 38 again for each voice you use.
 
 Each Quran edition has its own reading interface, search index, bookmarks and speech language. The Chinese and English editions do not display Arabic chapter names. The Arabic edition uses an Arabic interface and right-to-left layout. The English edition uses English chapter names, not transliterated Arabic titles.
@@ -35,7 +35,7 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 - Full-text search, including Chinese character search and Arabic normalization
 - Offline chapter and verse reading using installed Android text-to-speech voices
 - Optional online chapter audio: verse highlighting for both KJV recordings, David Williams' WEB narration and three Chinese Union recordings
-- Quran audio: the Arabic edition defaults to Saad Al-Ghamdi's MP3Quran recitation with ayah highlighting; the Chinese and English translations default to device TTS and can optionally play the same Arabic recitation. Chinese recordings must match the r6 text. Once available, select **Check for online narration** to get the [voice packs](https://github.com/leiyinghanguang/quran-audio). Each voice requires a validated manifest for all 114 surahs and 6,236 ayahs.
+- Quran audio: the Arabic edition defaults to Saad Al-Ghamdi's MP3Quran recitation with ayah highlighting; the Chinese and English translations default to device TTS and can optionally play the same Arabic recitation. Chinese recordings must match the r7 text. Once available, select **Check for online narration** to get the [voice packs](https://github.com/leiyinghanguang/quran-audio). Each voice requires a validated manifest for all 114 surahs and 6,236 ayahs.
 - Clear fallback to offline TTS when online audio fails, resuming at the verse that was playing rather than the verse originally selected
 - Pause, resume and stop controls; while playing, a follow toggle at the far right (end side in RTL) highlights and reveals the current verse, and the separate stop icon is no longer shown (pause, Back or the back gesture stops playback)
 - Bookmarks, notes, persistent text-size and font-family settings, light and dark themes
@@ -73,7 +73,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Version `0.8.13` (`versionCode = 66`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
+Version `0.8.14` (`versionCode = 67`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 

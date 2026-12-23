@@ -21,7 +21,7 @@ internal object LibraryInstaller {
     private const val NAME = "library.db"
     private const val VERSION_KEY = "content_version"
     // An upgrade replaces the read-only library and its derived index, never user.db.
-    private const val VERSION = 12
+    private const val VERSION = 13
     private const val MIN_BYTES = 40L * 1024 * 1024
     private const val BUFFER_BYTES = 64 * 1024
 
