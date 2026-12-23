@@ -41,7 +41,7 @@ class LibraryInstallerTest {
             assertEquals(8, editions.size)
             assertEquals((0..100).map { LibrarySetup.Unpacking(it) } + LibrarySetup.Indexing, steps)
             assertFalse(staging.exists())
-            assertEquals(11, prefs.getInt("content_version", 0))
+            assertEquals(12, prefs.getInt("content_version", 0))
             // Exact counts from the previous full version 9 library.
             for ((code, word, expected) in listOf(
                 Triple("kjv", "love", 281),
@@ -67,7 +67,7 @@ class LibraryInstallerTest {
             db.version = 9
             db.execSQL("UPDATE verses SET text='他以真理把经典降示给你，证实它之前的；并降示了讨拉特和引支勒' WHERE version_id=9 AND book_id=1003 AND verse=3")
         }
-        prefs.edit().putInt("content_version", 11).commit()
+        prefs.edit().putInt("content_version", 12).commit()
         val repo = BibleRepository(app) { error("Unexpected unpack before upgrade") }
         try {
             val edition = repo.editions().first { it.code == "kjv" }
@@ -114,7 +114,7 @@ class LibraryInstallerTest {
             db.execSQL("UPDATE verses SET text=? WHERE version_id=8 AND book_id=1020 AND verse=77", arrayOf(old))
         }
         // Keep the old file open while seeding a real bookmark, then trigger the upgrade.
-        prefs.edit().putInt("content_version", 11).commit()
+        prefs.edit().putInt("content_version", 12).commit()
         val previous = BibleRepository(app) { error("Unexpected install before upgrade") }
         try {
             val en = previous.editions().first { it.code == "quran_ds_en" }
@@ -150,6 +150,56 @@ class LibraryInstallerTest {
     }
 
     @Test
+    fun upgradeFromElevenUpdatesChineseSearchAndKeepsTheSavedVerse() = runBlocking {
+        GZIPInputStream(File("src/main/assets/library.db.bin").inputStream().buffered()).use { input ->
+            library.outputStream().use { output -> input.copyTo(output) }
+        }
+        val archive = File("../texts/history/quran-deepseek-flash-2-zh-r5.txt").readLines()
+        val old = archive.single { it.startsWith("4\t172\t") }.substringAfterLast('\t')
+        val oldFive = archive.single { it.startsWith("5\t117\t") }.substringAfterLast('\t')
+        android.database.sqlite.SQLiteDatabase.openDatabase(library.path, null, 0).use { db ->
+            db.version = 11
+            db.execSQL("UPDATE editions SET content_revision='r5' WHERE code='quran_deepseek_zh'")
+            db.execSQL("UPDATE verses SET text=? WHERE version_id=9 AND book_id=1004 AND verse=172", arrayOf(old))
+            db.execSQL("UPDATE verses SET text=? WHERE version_id=9 AND book_id=1005 AND verse=117", arrayOf(oldFive))
+        }
+        prefs.edit().putInt("content_version", 12).commit()
+        val previous = BibleRepository(app) { error("Unexpected install before upgrade") }
+        try {
+            val zh = previous.editions().first { it.code == "quran_deepseek_zh" }
+            previous.saveLastRead(zh.code, 1004, 1, 172)
+            previous.setBookmarked(zh, 1004, 1, 172, old, null, true)
+            previous.saveNote(zh, 1004, 1, 172, old, null, "弥赛亚")
+        } finally {
+            previous.close()
+        }
+        prefs.edit().putInt("content_version", 11).commit()
+        val next = BibleRepository(app)
+        try {
+            val zh = next.editions().first { it.code == "quran_deepseek_zh" }
+            assertEquals("r6", zh.contentRevision)
+            assertEquals(LastRead(1004, 1, 172), next.lastRead(zh))
+            val version = zh.primaryVersionId
+            val revised = next.chapter(version, 1004, 1).first { it.verse == 172 }.text
+            assertTrue(revised.startsWith("弥赛亚绝不会不屑于做上帝的仆人，亲近的众天使也不会。"))
+            val saved = next.bookmarks().single()
+            assertEquals("r5", saved.contentRevision)
+            assertTrue(saved.bookmarked)
+            assertEquals("弥赛亚", saved.note)
+            assertEquals(old, saved.text)
+            assertEquals(revised, saved.currentText)
+            val five = next.chapter(version, 1005, 1).first { it.verse == 117 }.text
+            assertEquals(oldFive.replace("当你使我死亡时", "当你取走我时"), five)
+            assertEquals(1, next.searchCount(version, "绝不会不屑于", 1004))
+            assertEquals(0, next.searchCount(version, "绝不屑于", 1004))
+            assertEquals(1, next.searchCount(version, "当你取走我时", 1005))
+            assertEquals(0, next.searchCount(version, "当你使我死亡时", 1005))
+        } finally {
+            next.close()
+        }
+    }
+
+    @Test
     fun interruptedInstallKeepsPreviousFileAndNextAttemptCanRecover() {
         library.writeText("prior content")
         prefs.edit().putInt("content_version", 6).commit()
@@ -164,9 +214,9 @@ class LibraryInstallerTest {
         assertEquals(6, prefs.getInt("content_version", 0))
         assertEquals("prior content", library.readText())
         LibraryInstaller.open(app, prefs) {}.use { db ->
-            assertEquals(11, db.version)
+            assertEquals(12, db.version)
             assertTrue(db.isReadOnly)
         }
-        assertEquals(11, prefs.getInt("content_version", 0))
+        assertEquals(12, prefs.getInt("content_version", 0))
     }
 }

@@ -4,9 +4,9 @@
 
 纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 3 个古兰经独立版本**。经文、搜索、书签和离线 TTS 完全离线；KJV、WEB 与和合本可选 GitHub 在线章节音频，古兰经可选 MP3Quran 的 Saad Al-Ghamdi 阿拉伯语诵读。无广告、无统计、无账号。
 
-[安卓 0.8.12 使用指南](docs/reading-listening.md)涵盖可关闭的对照阅读、听经进度、离线录音、阅读计划、研读、经文图片及备份。调试版可与正式版并存，两者数据独立。
+[安卓 0.8.13 使用指南](docs/reading-listening.md)涵盖可关闭的对照阅读、听经进度、离线录音、阅读计划、研读、经文图片及备份。调试版可与正式版并存，两者数据独立。
 
-首次安装时，启动格言下方的铜坛会燃起火焰，坛下显示解压进度和全文搜索索引的准备状态，全程无需联网。从第 7 版经文库升级时，会在本机重新建立索引，阅读位置、书签和笔记保留。234 张故事插图均可离线查看。《新耶路撒冷》保留 1106 × 1422 像素的原图尺寸，其余插图长边最多 512 像素。
+首次安装时，启动格言下方的铜坛会燃起火焰，坛下显示解压进度和全文搜索索引的准备状态，全程无需联网。从旧版经文库升级时，会在本机重新建立索引，阅读位置、书签和笔记保留。234 张故事插图均可离线查看。《新耶路撒冷》保留 1106 × 1422 像素的原图尺寸，其余插图长边最多 512 像素。
 
 ## 版本与资源
 
@@ -21,8 +21,8 @@
 ### 古兰经
 
 - **阿拉伯语 Uthmani 原文**：Tanzil v1.1，114 章 / 6,236 节。逐字保留，无括号注释；不再默认附带马坚中文译本。
-- **DeepSeek Flash 2 中文**：114 章，共 6,236 节。中文修订版 r5 调整了《律法书》《福音》《诗篇》等九项译名，涉及 18 章的 36 节，详见[译文](texts/quran-deepseek-flash-2-zh.txt)及[旧版](texts/history/quran-deepseek-flash-2-zh-r4.txt)。
-- **DS V4 Pro English**：114 章，共 6,236 节。[英文修订版 r2](texts/quran-ds-v4-pro-en.txt) 仅调整 2:61、2:108、20:77 和 38:14。系统朗读使用新文本，现有英文录音仍读这四节的旧措辞。
+- **DeepSeek Flash 2 中文**：114 章，共 6,236 节。中文修订版 r6 将 4:172 改为「弥赛亚绝不会不屑于做上帝的仆人，亲近的众天使也不会」，将 5:117 改为「当你取走我时」。详见[译文](texts/quran-deepseek-flash-2-zh.txt)及[旧版](texts/history/quran-deepseek-flash-2-zh-r5.txt)。
+- **DS V4 Pro English**：114 章，共 6,236 节。[英文修订版 r2](texts/quran-ds-v4-pro-en.txt) 仅调整 2:61、2:108、20:77 和 38:14。这四节的英文录音已更新。若已下载旧录音，请删除并重新下载第 2、20、38 章的对应音色。
 
 三个古兰经版本独立阅读、检索、收藏和朗读，不自动并排显示。
 
@@ -36,7 +36,7 @@
 - 英文、中文逐字及阿拉伯语全文检索；阿拉伯语检索忽略变音符号与 alef 变体
 - **设备离线朗读**：整章连续朗读、单节朗读、暂停／继续、停止
 - **在线章节音频**：KJV、WEB 和和合本的六种在线音源均支持按经文节号跟随高亮，播放失败自动从当前经节回退到离线 TTS
-- **古兰经音频**：阿拉伯语原文默认播放 MP3Quran 的 Saad Al-Ghamdi 逐章诵读并按节高亮；中英文译本默认用设备 TTS 朗读译文，也可在音源菜单改听阿拉伯语诵读。中文配音与 r5 文本绑定。新版录音上线后，在音源菜单选择「查找在线朗读声音」获取。每套声音的 114 章、6,236 节时间通过校验后才显示。配音仓库：[quran-audio](https://github.com/leiyinghanguang/quran-audio)
+- **古兰经音频**：阿拉伯语原文默认播放 MP3Quran 的 Saad Al-Ghamdi 逐章诵读并按节高亮；中英文译本默认用设备 TTS 朗读译文，也可在音源菜单改听阿拉伯语诵读。中文配音与 r6 文本绑定。新版录音上线后，在音源菜单选择「查找在线朗读声音」获取。每套声音的 114 章、6,236 节时间通过校验后才显示。配音仓库：[quran-audio](https://github.com/leiyinghanguang/quran-audio)
 - 书签、纯文本笔记、字号及正文字体调节、日间／夜间主题；首页「阅读设置」可持久保存选择
 - 内置思源宋体、思源黑体、霞鹜文楷阅读裁剪版，中文不再依赖不同手机对系统字体族的实现
 - 点击「管理版本」可在原列表编辑。版本名称、语言标记和当前版本的微光保持原位，右侧图标显示可见、隐藏或锁定状态
@@ -85,7 +85,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-当前版本为 `0.8.12`（`versionCode = 65`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+当前版本为 `0.8.13`（`versionCode = 66`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ### Release 出包签名
 
@@ -105,7 +105,7 @@ Release 包统一使用私有仓库 **[HolyBooks-signing-backup](https://github.
 
 ```text
 app/src/main/
-  assets/library.db.xz               安卓离线经文库（约 8.72 MiB，首次启动在本地建立搜索索引）
+  assets/library.db.xz               安卓离线经文库（约 8.86 MiB，首次启动在本地建立搜索索引）
   assets/library.db.bin              供 iOS 和内容工具使用的完整 gzip 库，安卓打包时排除
   assets/cuv_audio_manifest.json     固定提交的和合本章节 URL 清单
   assets/kjv_audio_manifest.json     固定提交的 KJV 章节 URL 与逐节时间清单
@@ -171,7 +171,7 @@ python tools/validate_library.py .
 
 重建经文库需要 Python 3.11 或以上版本，构建器会同时生成 gzip 和 XZ 两份文件。没有 `.sources/` 时可以运行 `python tools/validate_library.py . --packaged-only`，逐行比对两份库并校验重建后的搜索结果。
 
-如果经文内容改变，请同步修改构建器的 `user_version` 和 `content_version`、Android 的 `LibraryInstaller.VERSION` 和 iOS 的 `bundledVersion`，以便已安装用户获取更新。经文库版本 11 保存稳定译本 code、内容修订号、修订日期和说明；内部版本号 7 只属于已停用的 `quran_ds_zh`，不再复用，当前 Flash 2 使用新内部版本号 9。`texts/history/` 只用于核对历史指纹，不增加可选译本。
+如果经文内容改变，请同步修改构建器的 `user_version` 和 `content_version`、Android 的 `LibraryInstaller.VERSION` 和 iOS 的 `bundledVersion`，以便已安装用户获取更新。经文库版本 12 保存稳定译本 code、内容修订号、修订日期和说明；内部版本号 7 只属于已停用的 `quran_ds_zh`，不再复用，当前 Flash 2 使用新内部版本号 9。`texts/history/` 只用于核对历史指纹，不增加可选译本。
 
 用户数据库独立迁移：书签收藏状态、笔记和保存时经文快照分别保留。Android 的 `SQLiteOpenHelper` 与 iOS 的 `BEGIN IMMEDIATE` 事务在失败时回滚；重复启动不会再次写入。旧的数字译本 7 会按当前文本、历史指纹和保存时间核实来源，不能核实时显示“历史译本 · 来源待确认”。旧库不会被清空、卸载或重建。
 

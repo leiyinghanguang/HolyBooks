@@ -47,8 +47,8 @@ def validate(root: Path, packaged_only: bool = False) -> None:
     database.deserialize(gzip.decompress(asset.read_bytes()))
     assert database.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
     validate_android(asset.with_suffix(".xz"), database)
-    assert database.execute("PRAGMA user_version").fetchone()[0] == 11
-    assert database.execute("SELECT value FROM meta WHERE key='content_version'").fetchone()[0] == "11"
+    assert database.execute("PRAGMA user_version").fetchone()[0] == 12
+    assert database.execute("SELECT value FROM meta WHERE key='content_version'").fetchone()[0] == "12"
     assert database.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 180
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=1").fetchone()[0] == 66
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=2").fetchone()[0] == 114
@@ -148,26 +148,39 @@ def validate(root: Path, packaged_only: bool = False) -> None:
     digest = hashlib.sha256("\n".join(chinese.values()).encode()).hexdigest()
     voices = root / "app/src/main/java/com/kjvbible/reader/data/QuranVoicePacks.kt"
     assert f'ZH_TEXT_SHA256 = "{digest}"' in voices.read_text(encoding="utf-8")
-    assert editions[6][4] == "r5"
+    assert editions[6][4] == "r6"
+    assert 'ZH_RELEASE_TAG = "quran-audio-zh-r6"' in voices.read_text(encoding="utf-8")
     assert chinese[19, 74] == "在他们之前，我们曾毁灭过多少世代！他们的家当和外表都更好。"
     assert chinese[33, 73].count("上帝") == 3 and "赛格尔" in chinese[54, 48]
     assert chinese[2, 38].startswith("我们说") and "我的引导" in chinese[2, 38]
     assert "我以诸东方" in chinese[70, 40] and "我们确有能力" in chinese[70, 40]
     assert "我们" not in chinese[18, 38]
-    for revision in ("r2", "r3", "r4"):
+    archives = {}
+    for revision in ("r2", "r3", "r4", "r5"):
         archive = root / f"texts/history/quran-deepseek-flash-2-zh-{revision}.txt"
         prior = {}
         for line in archive.read_text(encoding="utf-8-sig").splitlines():
             sura, ayah, text = line.split("\t", 2)
             prior[int(sura), int(ayah)] = text
         assert prior.keys() == chinese.keys()
+        archives[revision] = prior
         assert {key: hashlib.sha256(t.encode()).hexdigest() for key, t in prior.items()} == {
             (s, a): h for s, a, h in database.execute(
                 "SELECT book_id-1000, verse, fingerprint FROM historical_verse_fingerprints "
                 "WHERE edition_code='quran_deepseek_zh' AND revision=? AND chapter=1", (revision,)
             )
         }
-    changed = [key for key in chinese if chinese[key] != prior[key]]
+    previous = archives["r5"]
+    assert hashlib.sha256("\n".join(previous.values()).encode()).hexdigest() == (
+        "53497dc530cf679eff30080b9ad2e848fc8d228b4b5f727cc648127e64f832fc"
+    )
+    assert {key for key in chinese if chinese[key] != previous[key]} == {(4, 172), (5, 117)}
+    assert chinese[4, 172] == previous[4, 172].replace(
+        "弥赛亚绝不屑于做上帝的仆人，亲近的众天使也不。",
+        "弥赛亚绝不会不屑于做上帝的仆人，亲近的众天使也不会。"
+    )
+    assert chinese[5, 117] == previous[5, 117].replace("当你使我死亡时", "当你取走我时")
+    changed = [key for key in previous if previous[key] != archives["r4"][key]]
     assert len(changed) == 36 and len({s for s, a in changed}) == 18
     current_text = "\n".join(chinese.values())
     for term in ("讨拉特", "引支勒", "宰逋尔", "塔古特", "宰巴尼耶", "斐尔道斯", "金塔尔", "拉仪那", "拉斯的居民",
@@ -180,7 +193,7 @@ def validate(root: Path, packaged_only: bool = False) -> None:
     assert "乐园中的园圃" in chinese[18, 107] and "继承乐园" in chinese[23, 11]
     assert "请顾念我们" in chinese[4, 46]
     assert all("一大笔财物" in chinese[key] for key in ((3, 75), (4, 20)))
-    print("Chinese r5 text and archived r2/r3/r4 verified, SHA-256", digest)
+    print("Chinese r6 text and archived r2/r3/r4/r5 verified, SHA-256", digest)
 
     for version_id, query in [(6, '"الله"*'), (9, '"上 帝"'), (8, '"God"*')]:
         count = database.execute(
