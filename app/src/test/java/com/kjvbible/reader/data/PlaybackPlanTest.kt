@@ -16,13 +16,14 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class PlaybackPlanTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
-    private val plan = PlaybackPlan(CuvAudioCatalog(app), KjvAudioCatalog(app), WebAudioCatalog(app))
+    private val plan = PlaybackPlan(CuvAudioCatalog(app), KjvAudioCatalog(app), WebAudioCatalog(app), EnglishBibleAudio(app))
 
     @Test
     fun completeQueuesCoverAllTextVersesInOrderWithoutDuplicates() {
         val expected = mapOf(
             "rock" to 31_021, "shepherd" to 31_021, "music" to 31_021,
             "kjv" to 31_102, "kjv_music" to 31_102, "web" to 31_098,
+            "asv" to 31_086, "ylt" to 31_102,
         )
         for ((source, count) in expected) {
             val items = plan.chapters(source, 1, 1)
@@ -47,6 +48,48 @@ class PlaybackPlanTest {
         assertTrue(plan.chapters("web", 44, 8, 37).isEmpty())
         assertTrue(plan.chapters("web", 45, 16, 25).isEmpty())
         assertTrue(plan.chapters("kjv", 66, 22, 22).isEmpty())
+    }
+
+    @Test
+    fun englishRecordingsIsolateChapterBytesAndKeepBlankVersePositions() {
+        for (source in listOf("asv", "ylt")) {
+            val all = plan.chapters(source, 1, 1)
+            assertEquals(1189, all.map { it.url }.distinct().size)
+            assertEquals(1189, all.map { it.byteRange!!.sha256 }.distinct().size)
+            assertEquals(31102, all.sumOf { it.verseStartMs.size })
+            for ((url, group) in all.groupBy { it.url.substringBefore('#') }) {
+                assertTrue(url.startsWith("https://github.com/leiyinghanguang/bibletext-audio/releases/download/"))
+                assertTrue(url.endsWith(".zip"))
+                val expected = if (source == "asv") "asv-aiden" else "ylt-ryan"
+                assertTrue(url.substringAfterLast('/').startsWith(expected))
+                var end = 0L
+                for (item in group) {
+                    val slice = requireNotNull(item.byteRange)
+                    assertTrue(slice.offset > end)
+                    end = slice.offset + slice.size - 1
+                    assertEquals(0, item.verseStartMs.first())
+                    assertEquals(slice, item.clip(1)?.byteRange)
+                }
+            }
+        }
+        assertTrue(plan.chapters("asv", 44, 8, 37).isEmpty())
+        val verses = plan.chapters("asv", 44, 8, 38).first().verseStartMs
+        assertNull(verses[36])
+        assertEquals(38, spokenVerseAt(verses, onlineSeekMs(verses, 38)))
+        assertEquals(37, plan.chapters("ylt", 44, 8, 37).first().clip(37)?.firstVerse)
+    }
+
+    @Test
+    fun aWholeContainerAndWrongRangesAreRejected() {
+        val r = ChapterRange(500, 2000, "0".repeat(64))
+        assertEquals("bytes=500-2499", r.header)
+        assertTrue(r.accepts(206, "bytes 500-2499/2500", 2000))
+        assertTrue(r.accepts(206, "bytes 500-2499/3000", -1))
+        assertTrue(!r.accepts(200, null, 3000))
+        assertTrue(!r.accepts(206, "bytes 0-1999/3000", 2000))
+        assertTrue(!r.accepts(206, "bytes 500-2499/2499", 2000))
+        assertTrue(!r.accepts(206, "bytes 500-2499/3000", 1999))
+        assertTrue(!r.matches(ByteArray(32) { 1 }))
     }
 
     @Test

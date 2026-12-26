@@ -13,6 +13,7 @@ data class OnlineChapter(
     val firstVerse: Int? = null,
     val endMs: Int? = null,
     val deviceVerses: IntRange? = null,
+    val byteRange: ChapterRange? = null,
 )
 
 /** A build-time verified catalog; playback never calls the GitHub API. */

@@ -8,10 +8,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Only URLs from local, verified catalogues are accepted. Segments may share a recording. */
 internal class AudioShelf(context: Context) {
     private val directory = File(context.noBackupFilesDir, "chapter-audio")
+    private val streams = File(context.cacheDir, "chapter-streams")
+    private val streamLock = Mutex()
 
     private fun file(url: String): File {
         val id = MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
@@ -27,6 +31,20 @@ internal class AudioShelf(context: Context) {
     }
 
     fun resolve(url: String) = file(url).takeIf { it.length() > 0 }?.absolutePath
+
+    // Reuse the last two chapters for seeking, repeating a verse and parallel reading.
+    // These expendable cache files are separate from the user's permanent offline library.
+    internal suspend fun streamedChapter(item: OnlineChapter): String = withContext(Dispatchers.IO) {
+        val range = requireNotNull(item.byteRange)
+        streamLock.withLock {
+            val target = File(streams, range.sha256 + ".mp3")
+            if (target.length() != range.size.toLong()) download(item, target)
+            target.setLastModified(System.currentTimeMillis())
+            streams.listFiles()?.filter { it != target && it.extension == "mp3" }
+                ?.sortedByDescending { it.lastModified() }?.drop(1)?.forEach { it.delete() }
+            target.absolutePath
+        }
+    }
 
     var size by mutableLongStateOf(0L)
         private set
@@ -77,22 +95,26 @@ internal class AudioShelf(context: Context) {
         task =
             scope.launch {
                 try {
-                    val urls = queue.map { it.url }.distinct()
-                    total = urls.size
+                    val items = queue.distinctBy { it.url }
+                    total = items.size
                     if (clear)
                         withContext(Dispatchers.IO) {
                             directory
                                 .listFiles()
                                 ?.filter { it.extension == "audio" }
                                 ?.forEach { check(it.delete()) }
+                            streamLock.withLock { streams.listFiles()?.forEach { it.delete() } }
                         }
-                    for (url in urls) {
+                    for (item in items) {
                         ensureActive()
                         withContext(Dispatchers.IO) {
-                            val dest = file(url)
+                            val dest = file(item.url)
                             if (remove) {
                                 if (dest.exists()) check(dest.delete())
-                            } else if (!dest.exists()) download(url, dest)
+                                item.byteRange?.let { range ->
+                                    streamLock.withLock { File(streams, range.sha256 + ".mp3").delete() }
+                                }
+                            } else if (!dest.exists()) download(item, dest)
                         }
                         done++
                         if (done % 12 == 0) scan()
@@ -111,9 +133,11 @@ internal class AudioShelf(context: Context) {
             }
     }
 
-    private suspend fun download(url: String, target: File) {
-        directory.mkdirs()
-        var location = URL(url)
+    private suspend fun download(item: OnlineChapter, target: File) {
+        val folder = requireNotNull(target.parentFile)
+        folder.mkdirs()
+        val range = item.byteRange
+        var location = URL(item.url.substringBefore('#'))
         repeat(5) {
             require(
                 location.protocol == "https" &&
@@ -134,6 +158,7 @@ internal class AudioShelf(context: Context) {
                     connectTimeout = 10000
                     readTimeout = 16000
                     setRequestProperty("Accept-Encoding", "identity")
+                    if (range != null) setRequestProperty("Range", range.header)
                 }
             try {
                 val status = conn.responseCode
@@ -142,14 +167,16 @@ internal class AudioShelf(context: Context) {
                         URL(location, conn.getHeaderField("Location") ?: error("Missing location"))
                     return@repeat
                 }
-                check(status == 200)
+                if (range == null) check(status == 200)
+                else check(range.accepts(status, conn.getHeaderField("Content-Range"), conn.contentLengthLong))
                 val temp = File(target.path + ".part")
                 try {
-                    val total = conn.contentLengthLong
+                    val total = range?.size?.toLong() ?: conn.contentLengthLong
+                    val digest = if (range != null) MessageDigest.getInstance("SHA-256") else null
                     val limit = 256L * 1024 * 1024
                     check(
                         total <= limit &&
-                            directory.usableSpace > maxOf(0, total) + 32L * 1024 * 1024
+                            folder.usableSpace > maxOf(0, total) + 32L * 1024 * 1024
                     )
                     conn.inputStream.use { input ->
                         temp.outputStream().buffered().use { output ->
@@ -160,10 +187,12 @@ internal class AudioShelf(context: Context) {
                                 val n = input.read(buffer)
                                 if (n < 0) break
                                 bytes += n
-                                check(bytes <= limit)
+                                check(bytes <= limit && (total < 0 || bytes <= total))
+                                digest?.update(buffer, 0, n)
                                 output.write(buffer, 0, n)
                             }
                             check(bytes > 1000 && (total < 0 || bytes == total))
+                            if (range != null) check(range.matches(requireNotNull(digest).digest()))
                         }
                     }
                     val meta = MediaMetadataRetriever()

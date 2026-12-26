@@ -528,7 +528,7 @@ fun ReaderScreen(vm: BibleViewModel, target: Screen.Reader) {
                         onListen = vm::speakChapter,
                         onPrev = { ui?.prev?.let { vm.replaceChapter(it.bookId, it.chapter, NavigationMotion.BACK) } },
                         onNext = { ui?.next?.let { vm.replaceChapter(it.bookId, it.chapter) } },
-                        onChooseAudio = if (ui?.edition?.isQuran == true || ui?.edition?.code in setOf("cuv", "kjv", "web")) {
+                        onChooseAudio = if (ui?.edition?.isQuran == true || ui?.edition?.code in recordedBibles) {
                             { showAudioMode = true }
                         } else {
                             null
@@ -1167,8 +1167,8 @@ internal fun AudioPlaybackMode.label() = when (this) {
     AudioPlaybackMode.GHAMDI -> R.string.audio_ghamdi
     AudioPlaybackMode.ZH_SERENA, AudioPlaybackMode.EN_SERENA -> R.string.audio_serena
     AudioPlaybackMode.ZH_UNCLEFU -> R.string.audio_unclefu
-    AudioPlaybackMode.EN_AIDEN -> R.string.audio_aiden
-    AudioPlaybackMode.EN_RYAN -> R.string.audio_ryan
+    AudioPlaybackMode.EN_AIDEN, AudioPlaybackMode.ASV -> R.string.audio_aiden
+    AudioPlaybackMode.EN_RYAN, AudioPlaybackMode.YLT -> R.string.audio_ryan
     AudioPlaybackMode.DEVICE -> R.string.audio_device
 }
 
@@ -1198,6 +1198,8 @@ internal fun AudioModeDialog(
             AudioPlaybackMode.DEVICE,
         )
         "web" -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.WEB, AudioPlaybackMode.DEVICE)
+        "asv" -> listOf(AudioPlaybackMode.ASV, AudioPlaybackMode.DEVICE)
+        "ylt" -> listOf(AudioPlaybackMode.YLT, AudioPlaybackMode.DEVICE)
         "quran_ar", "quran_deepseek_zh", "quran_ds_en" ->
             translatedVoices.filter { it in voices }.map { AudioPlaybackMode.fromId(it.key) } +
                 listOf(AudioPlaybackMode.GHAMDI, AudioPlaybackMode.DEVICE)

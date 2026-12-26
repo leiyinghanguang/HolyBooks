@@ -19,6 +19,24 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class QuranVoicePacksTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
+
+    @Test
+    fun freshInstallIncludesEveryTranslationVoiceWithoutARequest() = runBlocking {
+        val voices = QuranVoicePacks(app) { error("No network on launch") }.bundled()
+        assertEquals(QuranVoice.entries.toSet(), voices.keys)
+        assertEquals(2, voices.keys.count { it.edition == "quran_deepseek_zh" })
+        assertEquals(3, voices.keys.count { it.edition == "quran_ds_en" })
+        for ((voice, chapters) in voices) {
+            assertEquals(114, chapters.size)
+            assertEquals(6236, chapters.sumOf { it.verseStartMs.size })
+            chapters.forEachIndexed { index, row ->
+                assertEquals(1001 + index, row.bookId)
+                assertTrue(row.url.startsWith(base(voice)))
+                assertEquals(0, row.verseStartMs.first())
+                assertEquals(row.verseStartMs.size, spokenVerseAt(row.verseStartMs, row.verseStartMs.last()!!))
+            }
+        }
+    }
     private fun base(voice: QuranVoice): String = when (voice) {
         QuranVoice.ZH_SERENA, QuranVoice.ZH_UNCLEFU ->
             "https://github.com/leiyinghanguang/quran-audio/releases/download/quran-audio-zh-r7/"

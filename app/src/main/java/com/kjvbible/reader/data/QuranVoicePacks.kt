@@ -32,7 +32,7 @@ internal enum class QuranVoice(val key: String, val edition: String) {
         get() = "$RELEASE_DOWNLOAD_ROOT/$releaseTag/"
 }
 
-/** Each voice's timing manifest is published after all 114 MP3s. Only the manifest is cached. */
+/** Local timing indexes for first launch. Missing indexes can still be recovered online. */
 internal class QuranVoicePacks(
     context: Context,
     private val fetch: (String) -> ByteArray? = ::downloadManifest,
@@ -40,6 +40,19 @@ internal class QuranVoicePacks(
     private val app = context.applicationContext
     private val counts by lazy {
         QuranAudioCatalog(app).chapters(1001).map { it.verseStartMs.size }
+    }
+
+    suspend fun bundled(): Map<QuranVoice, List<OnlineChapter>> = withContext(Dispatchers.IO) {
+        buildMap {
+            for (voice in QuranVoice.entries) {
+                val bytes = try {
+                    app.assets.open("quran_voices/manifest-" + voice.key + ".json").use { it.readBytes() }
+                } catch (_: IOException) {
+                    continue
+                }
+                parse(voice, bytes, voice.releaseBaseUrl)?.let { put(voice, it) }
+            }
+        }
     }
 
     suspend fun load(voice: QuranVoice, allowNetwork: Boolean): List<OnlineChapter> = withContext(Dispatchers.IO) {

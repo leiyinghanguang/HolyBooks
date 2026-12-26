@@ -5,6 +5,7 @@ internal class PlaybackPlan(
     private val cuv: CuvAudioCatalog,
     private val kjv: KjvAudioCatalog,
     private val web: WebAudioCatalog,
+    private val english: EnglishBibleAudio,
 ) {
     // Build each queue once. Subsequent seeks and alternate recordings share the same timings.
     private val music by lazy { chinese("music", 341_200) }
@@ -29,6 +30,8 @@ internal class PlaybackPlan(
             "kjv" -> standard
             "kjv_music" -> softMusic
             "web" -> williams
+            "asv" -> english.asv
+            "ylt" -> english.ylt
             else -> return emptyList()
         }
         val index = queue.indexOfFirst { item ->

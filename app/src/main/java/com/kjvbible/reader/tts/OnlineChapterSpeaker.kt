@@ -5,16 +5,26 @@ import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
 import com.kjvbible.reader.data.OnlineChapter
+import com.kjvbible.reader.data.AudioShelf
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Sequential chapter streaming with optional verse timestamps and no GitHub API calls. */
-class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
+internal class OnlineChapterSpeaker(
+    private val shelf: AudioShelf? = null,
+    private val onFailure: () -> Unit,
+) {
     private val _state = MutableStateFlow(SpeechState(initialized = true))
     val state: StateFlow<SpeechState> = _state.asStateFlow()
 
-    internal var localFile: (String) -> String? = { null }
+    internal var localFile: (String) -> String? = { shelf?.resolve(it) }
+    private var pending: Job? = null
     internal var onBoundary: (Int, Int) -> Boolean = { _, _ -> false }
     private var rate=1f
     private var restoreMs=0
@@ -136,6 +146,25 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
             remote = true,
             remoteSource = item.sourceOverride ?: source,
         )
+        val local = localFile(item.url)
+        if (local != null || item.byteRange == null) {
+            prepare(item, token, local ?: item.url)
+            return
+        }
+        progressHandler.postDelayed(prepareTimeout, RANGE_TIMEOUT_MS)
+        pending = CoroutineScope(Dispatchers.Main).launch {
+            try {
+                val path = requireNotNull(shelf).streamedChapter(item)
+                if (token == generation) prepare(item, token, path)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (token == generation) onFailure()
+            }
+        }
+    }
+
+    private fun prepare(item: OnlineChapter, token: Int, path: String) {
         val media = MediaPlayer()
         player = media
         try {
@@ -147,7 +176,7 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .build(),
             )
-            media.setDataSource(localFile(item.url) ?: item.url)
+            media.setDataSource(path)
             media.setOnPreparedListener { prepared ->
                 if (token != generation || prepared !== player) return@setOnPreparedListener
                 val initial = item.seekPosition(itemIndex, startVerse)
@@ -203,6 +232,8 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
     }
 
     private fun releasePlayer() {
+        pending?.cancel()
+        pending = null
         progressHandler.removeCallbacks(progress)
         player?.setOnPreparedListener(null)
         player?.setOnSeekCompleteListener(null)
@@ -228,6 +259,7 @@ class OnlineChapterSpeaker(private val onFailure: () -> Unit) {
 
     private companion object {
         const val PREPARE_TIMEOUT_MS = 10_000L
+        const val RANGE_TIMEOUT_MS = 45_000L
         const val PROGRESS_INTERVAL_MS = 100L
     }
 }

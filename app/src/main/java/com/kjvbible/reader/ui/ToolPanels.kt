@@ -245,7 +245,7 @@ internal fun ToolsPanel(vm: BibleViewModel, initial: Panel, close: () -> Unit) {
                     }
                 }
                 Panel.Listening -> {
-                    if (e.isQuran || e.code in setOf("cuv", "web", "kjv")) {
+                    if (e.isQuran || e.code in recordedBibles) {
                         OptionRow(
                             stringResource(R.string.choose_audio),
                             icon = Icons.Default.RecordVoiceOver,
@@ -269,7 +269,9 @@ internal fun ToolsPanel(vm: BibleViewModel, initial: Panel, close: () -> Unit) {
                         vm.sleep(times[it])
                     }
                     PracticeOptions(vm, e, t.companion(e, vm.editions) != null)
-                    if (e.isQuran && e.code != "quran_ar") {
+                    if (e.isQuran && QuranVoice.entries.any {
+                            it.edition == e.code && it !in vm.availableVoices
+                        }) {
                         HorizontalDivider()
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.auto_voices), Modifier.weight(1f))
@@ -360,8 +362,7 @@ private fun RecordingSample(vm: BibleViewModel, edition: Edition) {
     val player =
         remember(clip) {
             com.kjvbible.reader.tts
-                .OnlineChapterSpeaker { failed = true }
-                .also { it.localFile = vm.shelf::resolve }
+                .OnlineChapterSpeaker(vm.shelf) { failed = true }
         }
     val state by player.state.collectAsState()
     val playing = state.loading || state.playing
@@ -415,7 +416,7 @@ private fun DownloadPanel(vm: BibleViewModel, e: Edition, voices: () -> Unit) {
             Formatter.formatFileSize(context, shelf.size),
         )
     )
-    if (e.isQuran || e.code in setOf("kjv", "web", "cuv"))
+    if (e.isQuran || e.code in recordedBibles)
         OptionRow(
             stringResource(R.string.choose_audio),
             icon = Icons.Default.Headphones,

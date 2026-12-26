@@ -15,6 +15,25 @@ source in `app/src/main/assets/verse_timings/`.
 | `music` | 和合本 · 音乐版 | 31,020 / 31,021 | 31,101 | 81 | `music.json` |
 | `kjv_music` | KJV soft-music narration | 31,072 / 31,102 | 31,102 | 30 | `kjv_music.json` |
 | `web` | David Williams WEB narration | 31,086 / 31,098 | 31,103 | 17 | `web.json` |
+| `asv` | ASV · Aiden (Qwen3-TTS) | 31,086 / 31,086 | 31,102 | 16 | `asv.json` |
+| `ylt` | YLT · Ryan (Qwen3-TTS) | 31,102 / 31,102 | 31,102 | 0 | `ylt.json` |
+
+### ASV and YLT
+
+The 16 empty ASV source slots are silent. The next verse keeps its printed number.
+The [original MP3s](https://github.com/leiyinghanguang/bibletext-audio/releases/tag/asv-aiden-ylt-ryan-v1)
+are stored without recompression in ZIP volumes. Each chapter has a distinct cache key.
+Both online listening and offline downloads request its exact byte range and verify the
+response range, size and SHA-256 before playback. The two most recent chapters can be
+reused during verse repetition and parallel reading. The permanent offline library is separate.
+
+To rebuild the release from the narration output, run
+`python tools/package_english_audio.py PATH_TO_TTS_DIRECTORY EMPTY_RELEASE_DIRECTORY`.
+It checks the text hash against the Android library before generating the packaged indexes
+and copies each recording unchanged. The app also includes the five Quran translation
+timing manifests in `assets/quran_voices/` for first use without a network lookup.
+
+### Timing gaps
 
 Every file has 1,189 chapters. The three Chinese Union sources contain 31,021 actual
 verses; 80 verse numbers are absent from the source text in 61 chapters. Those numbers

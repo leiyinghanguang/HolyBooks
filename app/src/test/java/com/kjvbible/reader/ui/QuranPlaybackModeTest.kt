@@ -6,6 +6,15 @@ import org.junit.Test
 
 class QuranPlaybackModeTest {
     @Test
+    fun bibleVoicesRespectEditionAndDeviceChoice() {
+        assertEquals(AudioPlaybackMode.ASV, biblePlaybackMode("asv", null, "auto"))
+        assertEquals(AudioPlaybackMode.YLT, biblePlaybackMode("ylt", null, "rock"))
+        assertEquals(AudioPlaybackMode.DEVICE, biblePlaybackMode("ylt", "device", "auto"))
+        assertEquals(AudioPlaybackMode.ASV, biblePlaybackMode("asv", "asv", "device"))
+        assertEquals(AudioPlaybackMode.DEVICE, biblePlaybackMode("asv", null, "device"))
+    }
+
+    @Test
     fun onlyValidatedVoicesFromTheChosenTranslationCanBeRestored() {
         val packs = QuranVoice.entries.toSet()
         for (voice in packs) {

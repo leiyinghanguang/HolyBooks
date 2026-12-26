@@ -30,6 +30,7 @@ import com.kjvbible.reader.data.RemoteBibleCatalog
 import com.kjvbible.reader.data.RemoteBibleVersion
 import com.kjvbible.reader.data.Verse
 import com.kjvbible.reader.data.WebAudioCatalog
+import com.kjvbible.reader.data.EnglishBibleAudio
 import com.kjvbible.reader.playback.SpeechMediaCommand
 import com.kjvbible.reader.playback.SpeechMediaCommandBus
 import com.kjvbible.reader.playback.SpeechMediaInfo
@@ -97,6 +98,8 @@ enum class AudioPlaybackMode(val id: String) {
     KJV("kjv"),
     KJV_MUSIC("kjv_music"),
     WEB("web"),
+    ASV("asv"),
+    YLT("ylt"),
     GHAMDI("ghamdi"),
     ZH_SERENA(QuranVoice.ZH_SERENA.key),
     ZH_UNCLEFU(QuranVoice.ZH_UNCLEFU.key),
@@ -110,6 +113,15 @@ enum class AudioPlaybackMode(val id: String) {
         fun fromId(value: String?): AudioPlaybackMode = entries.firstOrNull { it.id == value } ?: AUTO
     }
 }
+
+internal val recordedBibles = setOf("cuv", "kjv", "web", "asv", "ylt")
+
+internal fun biblePlaybackMode(code: String, saved: String?, legacy: String): AudioPlaybackMode =
+    when (code) {
+        "asv", "ylt" -> if ((saved ?: legacy) == "device") AudioPlaybackMode.DEVICE
+            else AudioPlaybackMode.fromId(code)
+        else -> AudioPlaybackMode.fromId(saved ?: legacy)
+    }
 
 internal fun quranPlaybackMode(
     code: String,
@@ -156,7 +168,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     )
     internal val tools = ReaderTools(app)
     val speaker = OfflineSpeaker(app)
-    private val onlineSpeaker = OnlineChapterSpeaker { handleOnlineAudioFailure() }
+    internal val shelf = AudioShelf(app)
+    private val onlineSpeaker = OnlineChapterSpeaker(shelf) { handleOnlineAudioFailure() }
     private val speechBackend = MutableStateFlow(SpeechBackend.TTS)
     val speechState: StateFlow<SpeechState> = combine(
         speaker.state,
@@ -168,7 +181,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     private val cuvAudioCatalog = CuvAudioCatalog(app)
     private val kjvAudioCatalog = KjvAudioCatalog(app)
     private val webAudioCatalog = WebAudioCatalog(app)
-    private val playbackPlan = PlaybackPlan(cuvAudioCatalog, kjvAudioCatalog, webAudioCatalog)
+    private val playbackPlan = PlaybackPlan(cuvAudioCatalog, kjvAudioCatalog, webAudioCatalog, EnglishBibleAudio(app))
     private val quranAudioCatalog by lazy { QuranAudioCatalog(app) }
     private val voicePacks = QuranVoicePacks(app)
     private val recordings = androidx.compose.runtime.mutableStateMapOf<QuranVoice, List<OnlineChapter>>()
@@ -222,7 +235,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         get() {
             val edition = activeEdition ?: return AudioPlaybackMode.AUTO
             if (!edition.isQuran) return bibleModes[edition.code] ?:
-                AudioPlaybackMode.fromId(tools.preferences.getString("voice.${edition.code}", repo.audioMode))
+                biblePlaybackMode(edition.code, tools.preferences.getString("voice.${edition.code}", null), repo.audioMode)
             return quranModes[edition.code] ?: quranPlaybackMode(
                 edition.code, repo.quranAudioMode(edition.code), availableVoices,
             )
@@ -309,7 +322,6 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     private var mediaTransitionJob: Job? = null
 
 
-    internal val shelf = AudioShelf(app)
     private var timer: Job? = null
     internal var sleepMinutes by mutableIntStateOf(0)
         private set
@@ -428,13 +440,11 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
             else if (e.isQuran)
                 quranPlaybackMode(e.code, repo.quranAudioMode(e.code), availableVoices)
             else
-                AudioPlaybackMode.fromId(
-                    tools.preferences.getString("voice." + e.code, repo.audioMode)
-                )
+                biblePlaybackMode(e.code, tools.preferences.getString("voice." + e.code, null), repo.audioMode)
         if (mode == AudioPlaybackMode.DEVICE) return null
         return when (e.code) {
             "kjv" -> if (mode == AudioPlaybackMode.KJV_MUSIC) "kjv_music" else "kjv"
-            "web" -> "web"
+            "web", "asv", "ylt" -> e.code
             "cuv" -> cuvAudioCatalog.sourceKey(mode.id)
             else -> if (e.isQuran) mode.id else null
         }
@@ -599,7 +609,6 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
-        onlineSpeaker.localFile = shelf::resolve
         onlineSpeaker.onBoundary = ::stopAtBoundary
         speaker.onBoundary = ::stopAtBoundary
         onlineSpeaker.playbackRate(tools.speed)
@@ -624,6 +633,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         error = null
         viewModelScope.launch {
             try {
+                // Load offline indexes before exposing the voice menu on a clean install.
+                recordings.putAll(voicePacks.bundled())
                 editions = repo.editions()
                 hiddenEditionCodes = normalizedHiddenEditionCodes(
                     editions = editions,
@@ -1293,7 +1304,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun canUseOnlineAudio(edition: Edition): Boolean =
         if (edition.isQuran) audioMode != AudioPlaybackMode.DEVICE
-        else edition.code in setOf("cuv", "kjv", "web") && audioMode != AudioPlaybackMode.DEVICE
+        else edition.code in recordedBibles && audioMode != AudioPlaybackMode.DEVICE
 
     /** Returns false when the selected verse has no reliable online timing. */
     private fun startOnlineChapter(ui: ReaderUi, startVerse: Int? = null): Boolean =

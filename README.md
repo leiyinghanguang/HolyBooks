@@ -2,9 +2,9 @@
 
 **[English README](README.en.md)** · [经典经文文本](texts/) · [Android APK 下载](https://github.com/leiyinghanguang/HolyBooks/releases/latest)
 
-纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 3 个古兰经独立版本**。经文、搜索、书签和离线 TTS 完全离线；KJV、WEB 与和合本可选 GitHub 在线章节音频，古兰经可选 MP3Quran 的 Saad Al-Ghamdi 阿拉伯语诵读。无广告、无统计、无账号。
+纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 3 个古兰经独立版本**。经文、搜索、书签和离线 TTS 完全离线。五种内置圣经译本均可选 GitHub 在线章节音频，古兰经可选 MP3Quran 的 Saad Al-Ghamdi 阿拉伯语诵读。无广告、无统计、无账号。
 
-[安卓 0.8.14 使用指南](docs/reading-listening.md)涵盖可关闭的对照阅读、听经进度、离线录音、阅读计划、研读、经文图片及备份。调试版可与正式版并存，两者数据独立。
+[安卓 0.8.15 使用指南](docs/reading-listening.md)涵盖可关闭的对照阅读、听经进度、离线录音、阅读计划、研读、经文图片及备份。调试版可与正式版并存，两者数据独立。
 
 首次安装时，启动格言下方的铜坛会燃起火焰，坛下显示解压进度和全文搜索索引的准备状态，全程无需联网。从旧版经文库升级时，会在本机重新建立索引，阅读位置、书签和笔记保留。234 张故事插图均可离线查看。《新耶路撒冷》保留 1106 × 1422 像素的原图尺寸，其余插图长边最多 512 像素。
 
@@ -35,8 +35,8 @@
 - 每次冷启动都显示版本选择页，并高亮上次选中的版本。阅读时可以切换版本，从后台回到应用时保留当前页面。
 - 英文、中文逐字及阿拉伯语全文检索；阿拉伯语检索忽略变音符号与 alef 变体
 - **设备离线朗读**：整章连续朗读、单节朗读、暂停／继续、停止
-- **在线章节音频**：KJV、WEB 和和合本的六种在线音源均支持按经文节号跟随高亮，播放失败自动从当前经节回退到离线 TTS
-- **古兰经音频**：阿拉伯语原文默认播放 MP3Quran 的 Saad Al-Ghamdi 逐章诵读并按节高亮；中英文译本默认用设备 TTS 朗读译文，也可在音源菜单改听阿拉伯语诵读。中文配音与 r7 文本绑定。新版录音上线后，在音源菜单选择「查找在线朗读声音」获取。每套声音的 114 章、6,236 节时间通过校验后才显示。配音仓库：[quran-audio](https://github.com/leiyinghanguang/quran-audio)
+- **圣经朗读**　五个内置译本都能按节高亮。[ASV 的 Aiden 和 YLT 的 Ryan](https://github.com/leiyinghanguang/bibletext-audio/releases/tag/asv-aiden-ylt-ryan-v1)使用 Qwen3-TTS 合成，也可切换到设备朗读。
+- **古兰经朗读**　首次打开译文即可选择中文 Serena、Uncle_Fu，或英文 Aiden、Ryan、Serena。译文默认使用设备朗读，也可选择阿拉伯语诵读。五套[译文配音](https://github.com/leiyinghanguang/quran-audio)的逐节时间表已内置，每套覆盖 114 章、6,236 节。
 - 书签、纯文本笔记、字号及正文字体调节、日间／夜间主题；首页「阅读设置」可持久保存选择
 - 内置思源宋体、思源黑体、霞鹜文楷阅读裁剪版，中文不再依赖不同手机对系统字体族的实现
 - 点击「管理版本」可在原列表编辑。版本名称、语言标记和当前版本的微光保持原位，右侧图标显示可见、隐藏或锁定状态
@@ -55,18 +55,20 @@
 
 ### 音频与离线朗读说明
 
-KJV、WEB 与和合本默认优先从 GitHub 按章流式播放，古兰经阿拉伯语原文默认从 MP3Quran 流式播放 Saad Al-Ghamdi 的诵读；不把音频包进 APK。圣经与阿拉伯语诵读使用内置时间表，古兰经译文的在线声音按需检查并缓存时间表。播放时不调用 GitHub 或 MP3Quran API。底部播放栏的音源菜单可选择具体音源或「设备离线 TTS」。从某节点「从本节开始朗读」时，在线音源会跳到该节的起始时间后继续播放并高亮；若所选节没有可靠时间、在线播放失败，或手动选择「设备离线 TTS」，则回退到设备离线 TTS。在线播放中途失败时，会从当前播放到的经节接续离线朗读，而不是回到起播时选择的节号。停止在线播放时先释放播放器并清除加载超时，再启动离线 TTS。
+五种内置圣经译本默认按章从 GitHub 获取录音。ASV 和 YLT 只取当前章所需的 MP3 数据，校验通过后播放。古兰经阿拉伯语原文默认从 MP3Quran 播放 Saad Al-Ghamdi 的诵读。APK 只内置索引和时间表。播放时无需调用 GitHub 或 MP3Quran API。可从底部菜单切换到设备朗读，在线播放失败时将尝试从当前经节接续。
 
 在线音源：
 
+- [ASV · Aiden 和 YLT · Ryan](https://github.com/leiyinghanguang/bibletext-audio/releases/tag/asv-aiden-ylt-ryan-v1) 使用 Qwen3-TTS 合成，每版覆盖 66 卷、1,189 章。ASV 有 31,086 节录音，原文空白的 16 节不补读。YLT 有 31,102 节录音。
+- [古兰经译文](https://github.com/leiyinghanguang/quran-audio)可直接选用中文两种和英文三种合成声音。中文时间表对应 r7 译文。
 - KJV：[upverse-audio](https://github.com/leiyinghanguang/upverse-audio)，使用 `current.json` 所指的 `kjv3b`，清单一并保存逐节起始时间；另有[轻音乐朗读版](https://github.com/leiyinghanguang/kjv-music-audio)，共 1,189 章，单独对齐轻音乐版录音。
 - WEB：[bibletext-audio](https://github.com/leiyinghanguang/bibletext-audio)，David Williams 公有领域真人朗读，按 `web-williams-ot-v1` / `web-williams-nt-v1` 两个 Release 提供 1,189 章；逐节时间取自同一批录音的 [BibleText 数据](app/src/main/assets/WEB_TIMINGS_NOTICE.txt)，按应用经文核对。
 - 和合本：[bible-mp3-cn](https://github.com/leiyinghanguang/bible-mp3-cn)，提供磐石版、好牧人版和音乐版。
 - 古兰经：[MP3Quran](https://mp3quran.net)，Saad Al-Ghamdi 阿拉伯语逐章诵读（`server7.mp3quran.net/s_gmd/`），114 章 6,236 节起始时间随应用打包；录音不随 APK 分发。
 
-逐节高亮使用随应用打包的[时间表](app/src/main/assets/verse_timings/)，古兰经使用 `quran_audio_manifest.json`。章节仍然连续播放，片头报幕和前奏结束后再开始高亮。2026-12-19 补回了 255 个缺失起始时间并修正 62 个邻近时间（和合本三个音源及 KJV 轻音乐版）；原始章节文件中剩余 48 处缺口。播放器用同译本完整录音补上 33 处，从其他章节文件接回 12 处，另有 3 处 WEB 缺录需要已安装的英语离线语音补读。补读后自动回到原音源。生成和校验步骤见[音频时间表说明](docs/verse-timings.md)。
+逐节高亮使用随应用打包的[时间表](app/src/main/assets/verse_timings/)，古兰经阿拉伯语诵读使用 `quran_audio_manifest.json`，中英文译文使用 `quran_voices/`。章节仍然连续播放，片头报幕和前奏结束后再开始高亮。2026-12-19 补回了 255 个缺失起始时间并修正 62 个邻近时间（和合本三个音源及 KJV 轻音乐版）；原始章节文件中剩余 48 处缺口。播放器用同译本完整录音补上 33 处，从其他章节文件接回 12 处，另有 3 处 WEB 缺录需要已安装的英语离线语音补读。补读后自动回到原音源。生成和校验步骤见[音频时间表说明](docs/verse-timings.md)。
 
-联网功能包括获取选定译本、查找音色、试听、播放和下载音频。在线播放会直接连接 `raw.githubusercontent.com`，WEB 和古兰经中英文在线朗读还会连接 `github.com` 和 `release-assets.githubusercontent.com`，古兰经诵读连接 `server7.mp3quran.net`，不需要账号；GitHub 与 MP3Quran 可能按其各自政策记录网络请求。圣经其他版本及古兰经中英文译本的默认朗读由 Android 本机 `TextToSpeech` 引擎和设备上**已安装的离线语音**完成。
+联网功能包括获取选定译本、查找音色、试听、播放和下载音频。在线播放会直接连接 `raw.githubusercontent.com`，ASV、YLT、WEB 和古兰经中英文在线朗读还会连接 `github.com` 和 `release-assets.githubusercontent.com`，古兰经诵读连接 `server7.mp3quran.net`，不需要账号；GitHub 与 MP3Quran 可能按其各自政策记录网络请求。圣经其他版本及古兰经中英文译本的默认朗读由 Android 本机 `TextToSpeech` 引擎和设备上**已安装的离线语音**完成。
 
 - 英文、中文能否朗读，取决于设备是否安装对应离线语音。
 - 阿拉伯语需要设备已安装阿拉伯语离线语音；普通手机可能只有英文或中文。
@@ -85,7 +87,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-当前版本为 `0.8.14`（`versionCode = 67`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+当前版本为 `0.8.15`（`versionCode = 68`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ### Release 出包签名
 

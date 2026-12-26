@@ -799,7 +799,42 @@ class EditionLanguageTest {
             assertEquals(1.25f, vm.tools.speed, .001f)
         }
         selectEdition("asv")
-        compose.runOnIdle { assertTrue(vm.audioTracks(2).isEmpty()) }
+        compose.runOnIdle {
+            assertEquals(AudioPlaybackMode.ASV, vm.audioMode)
+            assertEquals(1189, vm.audioTracks(2).size)
+            vm.selectAudioMode(AudioPlaybackMode.DEVICE)
+            assertTrue(vm.audioTracks(2).isEmpty())
+        }
+        selectEdition("ylt")
+        compose.runOnIdle {
+            assertEquals(AudioPlaybackMode.YLT, vm.audioMode)
+            assertEquals(1189, vm.audioTracks(2).size)
+        }
+        selectEdition("asv")
+        compose.runOnIdle { assertEquals(AudioPlaybackMode.DEVICE, vm.audioMode) }
+    }
+
+    @Test
+    fun translationVoicesAvailableOnFirstOpenWithoutDiscovery() {
+        selectEdition("quran_deepseek_zh")
+        compose.runOnIdle {
+            assertTrue(!vm.tools.discovery)
+            assertEquals(5, vm.availableVoices.size)
+            assertTrue(!vm.checkingVoices("quran_deepseek_zh"))
+            vm.selectAudioMode(AudioPlaybackMode.ZH_UNCLEFU)
+            assertEquals(114, vm.audioTracks(2).size)
+            assertTrue(vm.audioTracks(2).first().url.contains("quran-audio-zh-r7/quran-zh_unclefu"))
+        }
+        selectEdition("quran_ds_en")
+        compose.runOnIdle {
+            for (voice in listOf(AudioPlaybackMode.EN_AIDEN, AudioPlaybackMode.EN_RYAN, AudioPlaybackMode.EN_SERENA)) {
+                vm.selectAudioMode(voice)
+                assertEquals(114, vm.audioTracks(2).size)
+                assertTrue(vm.audioTracks(2).first().url.contains(voice.id))
+            }
+        }
+        selectEdition("quran_deepseek_zh")
+        compose.runOnIdle { assertEquals(AudioPlaybackMode.ZH_UNCLEFU, vm.audioMode) }
     }
 
     @Test
