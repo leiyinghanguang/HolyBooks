@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -16,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,6 +81,11 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
         teal = vm.screen != Screen.Picker && vm.activeEdition?.isQuran == true,
     ) {
         val picker = remember(vm) { EditionPickerState() }
+        // The reader replaces Home during navigation. Keep the viewport with the search,
+        // including its pixel offset, until the query or its scope changes.
+        val searchListState = key(vm.activeEdition?.id, vm.query, vm.searchBookId, vm.searchChapter) {
+            rememberLazyListState()
+        }
         // An existing library skips the opening screen. Show the motto once without delaying input.
         var showMotto by rememberSaveable { mutableStateOf(true) }
         if (vm.ready && showMotto) {
@@ -127,7 +134,7 @@ fun BibleApp(vm: BibleViewModel = viewModel()) {
                             }
                             else -> when (screen) {
                                 Screen.Picker -> EditionPickerScreen(vm, picker, showMotto)
-                                Screen.Home -> HomeScreen(vm)
+                                Screen.Home -> HomeScreen(vm, searchListState)
                                 is Screen.Chapters -> ChaptersScreen(vm, screen.bookId)
                                 is Screen.Reader -> ReaderScreen(vm, screen)
                             }

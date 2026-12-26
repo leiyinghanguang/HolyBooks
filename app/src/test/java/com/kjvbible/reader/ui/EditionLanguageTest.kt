@@ -1459,6 +1459,38 @@ class EditionLanguageTest {
     }
 
     @Test
+    fun returningFromAVerseKeepsTheSearchViewportUntilQueryOrScopeChanges() {
+        selectEdition("kjv")
+        compose.runOnIdle {
+            vm.tab = 1
+            vm.onQueryChange("God")
+        }
+        waitUntil("Search did not load several pages") { vm.results.size > 200 }
+        fun reference(index: Int) = compose.runOnIdle {
+            val hit = vm.results[index]
+            "${hit.bookName} ${hit.chapter}:${hit.verse}"
+        }
+        val list = compose.onNodeWithTag("searchResults")
+        list.performScrollToIndex(180)
+        val anchor = reference(180)
+        fun position() = compose.onNodeWithText(anchor, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val before = position()
+        compose.onNodeWithText(anchor).performClick()
+        waitUntil("Reader did not open") { vm.screen is Screen.Reader && vm.reader != null }
+        list.assertDoesNotExist()
+        compose.runOnIdle { vm.back() }
+        compose.waitForIdle()
+        assertEquals(before, position())
+        compose.runOnIdle { vm.setSearchScope(vm.books.first().id, null) }
+        waitUntil("Scoped search did not load") { vm.results.size > 20 }
+        compose.onNodeWithText(reference(0)).assertExists()
+        list.performScrollToIndex(15)
+        compose.runOnIdle { vm.onQueryChange("earth") }
+        waitUntil("New query did not load") { vm.results.isNotEmpty() }
+        compose.onNodeWithText(reference(0)).assertExists()
+    }
+
+    @Test
     fun searchContinuesWithoutScrollingAndOpeningAResultLoadsTheRequestedVerse() {
         selectEdition("kjv")
         compose.runOnIdle {

@@ -32,7 +32,7 @@ The **[texts directory](texts/)** contains all eight editions as readable UTF-8 
 - Long-press a verse and tap the other end of the passage, or switch to **One by one** for non-adjacent verses. Highlight, clear, bookmark or copy the selection.
 - Chapter numbers distinguish bookmarks, notes and highlights. **Show notes** opens a column beside the text. Tap a note to find the verse, or the pencil to edit it.
 - In automatic language mode, the edition picker starts in the phone's default language (English, Simplified Chinese, Traditional Chinese or Arabic; other languages fall back to English). After an edition is selected, both the picker and reader follow that edition's language. Section headings use only the active language instead of bilingual labels, with no globe icon before them, while edition names keep their native names. No copyright/source subtitles or footer text in the picker.
-- Full-text search, including Chinese character search and Arabic normalization
+- Full-text search with Chinese character search and Arabic normalization. Open a verse and go back to the same spot in the results.
 - Offline chapter and verse reading using installed Android text-to-speech voices
 - All five built-in Bibles offer chapter recordings and verse highlighting. [ASV with Aiden and YLT with Ryan](https://github.com/leiyinghanguang/bibletext-audio/releases/tag/asv-aiden-ylt-ryan-v1) use Qwen3-TTS. Device speech remains available.
 - The Arabic Quran uses Saad Al-Ghamdi’s recitation. Both translations default to device speech. On first launch the audio menu also offers Serena and Uncle_Fu for Chinese, Aiden, Ryan and Serena for English, and the Arabic recitation. Each [translation voice](https://github.com/leiyinghanguang/quran-audio) has a built-in timing index covering 114 surahs and 6,236 ayahs.
@@ -73,7 +73,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Version `0.8.15` (`versionCode = 68`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
+Version `0.8.16` (`versionCode = 69`) requires Android 8.0 (API 26) or later. Release builds enable R8 minification/obfuscation and resource shrinking.
 
 ### Release signing key location
 

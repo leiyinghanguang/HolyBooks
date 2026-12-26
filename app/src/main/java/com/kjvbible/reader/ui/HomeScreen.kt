@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -110,7 +111,7 @@ internal fun IndexPaper(content: @Composable BoxWithConstraintsScope.() -> Unit)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(vm: BibleViewModel) {
+fun HomeScreen(vm: BibleViewModel, searchListState: LazyListState) {
     var panel by remember {mutableStateOf<Panel?>(null)}
     panel?.let {ToolsPanel(vm,it){panel=null}}
     var showReadingSettings by remember { mutableStateOf(false) }
@@ -190,7 +191,7 @@ fun HomeScreen(vm: BibleViewModel) {
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when (vm.tab) {
                 0 -> ReadTab(vm) { panel=Panel.Plan }
-                1 -> SearchTab(vm)
+                1 -> SearchTab(vm, searchListState)
                 else -> BookmarksTab(vm)
             }
         }

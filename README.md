@@ -4,7 +4,7 @@
 
 纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 3 个古兰经独立版本**。经文、搜索、书签和离线 TTS 完全离线。五种内置圣经译本均可选 GitHub 在线章节音频，古兰经可选 MP3Quran 的 Saad Al-Ghamdi 阿拉伯语诵读。无广告、无统计、无账号。
 
-[安卓 0.8.15 使用指南](docs/reading-listening.md)涵盖可关闭的对照阅读、听经进度、离线录音、阅读计划、研读、经文图片及备份。调试版可与正式版并存，两者数据独立。
+[安卓 0.8.16 使用指南](docs/reading-listening.md)涵盖可关闭的对照阅读、听经进度、离线录音、阅读计划、研读、经文图片及备份。调试版可与正式版并存，两者数据独立。
 
 首次安装时，启动格言下方的铜坛会燃起火焰，坛下显示解压进度和全文搜索索引的准备状态，全程无需联网。从旧版经文库升级时，会在本机重新建立索引，阅读位置、书签和笔记保留。234 张故事插图均可离线查看。《新耶路撒冷》保留 1106 × 1422 像素的原图尺寸，其余插图长边最多 512 像素。
 
@@ -33,7 +33,7 @@
 ## 功能
 
 - 每次冷启动都显示版本选择页，并高亮上次选中的版本。阅读时可以切换版本，从后台回到应用时保留当前页面。
-- 英文、中文逐字及阿拉伯语全文检索；阿拉伯语检索忽略变音符号与 alef 变体
+- 支持英文、中文逐字及阿拉伯语全文检索。阿拉伯语检索忽略变音符号与 alef 变体。打开经文再返回，可从原来的位置继续浏览搜索结果。
 - **设备离线朗读**：整章连续朗读、单节朗读、暂停／继续、停止
 - **圣经朗读**　五个内置译本都能按节高亮。[ASV 的 Aiden 和 YLT 的 Ryan](https://github.com/leiyinghanguang/bibletext-audio/releases/tag/asv-aiden-ylt-ryan-v1)使用 Qwen3-TTS 合成，也可切换到设备朗读。
 - **古兰经朗读**　首次打开译文即可选择中文 Serena、Uncle_Fu，或英文 Aiden、Ryan、Serena。译文默认使用设备朗读，也可选择阿拉伯语诵读。五套[译文配音](https://github.com/leiyinghanguang/quran-audio)的逐节时间表已内置，每套覆盖 114 章、6,236 节。
@@ -87,7 +87,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-当前版本为 `0.8.15`（`versionCode = 68`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+当前版本为 `0.8.16`（`versionCode = 69`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ### Release 出包签名
 

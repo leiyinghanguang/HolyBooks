@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -46,10 +46,9 @@ import com.kjvbible.reader.data.SearchHit
 import com.kjvbible.reader.ui.theme.ScriptureFont
 
 @Composable
-fun SearchTab(vm: BibleViewModel) {
+fun SearchTab(vm: BibleViewModel, listState: LazyListState) {
     val focusManager = LocalFocusManager.current
     val edition = vm.activeEdition
-    val listState = rememberLazyListState()
     var showScope by remember { mutableStateOf(false) }
     val scopeBook = vm.searchBookId?.let { id -> vm.books.firstOrNull { it.id == id } }
     val scopeName = when {
@@ -101,9 +100,6 @@ fun SearchTab(vm: BibleViewModel) {
         }
         LaunchedEffect(vm, vm.screen, vm.tab) {
             if (vm.screen == Screen.Home && vm.tab == 1) vm.resumeSearchIfNeeded()
-        }
-        LaunchedEffect(vm.query, vm.searchBookId, vm.searchChapter) {
-            listState.scrollToItem(0)
         }
         if (vm.results.isNotEmpty()) {
             Row(
