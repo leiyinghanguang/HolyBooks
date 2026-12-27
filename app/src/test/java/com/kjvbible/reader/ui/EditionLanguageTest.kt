@@ -184,6 +184,9 @@ class EditionLanguageTest {
             .performScrollToNode(hasText("Quran"))
         compose.onNodeWithText("Quran").assertExists()
         compose.onNodeWithText("القرآن الكريم").assertExists()
+        compose.onNodeWithTag("editionList").performScrollToNode(hasText("古兰经 · 中文直译稿"))
+        compose.onNodeWithText("古兰经 · 中文直译稿").assertExists()
+        compose.onNodeWithTag("editionList").performScrollToNode(hasText("古兰经 · DeepSeek Flash 2"))
         compose.onNodeWithText("古兰经 · DeepSeek Flash 2").assertExists()
         compose.onNodeWithTag("editionList")
             .performScrollToNode(hasText("Quran · DS V4 Pro English"))
@@ -824,6 +827,13 @@ class EditionLanguageTest {
             vm.selectAudioMode(AudioPlaybackMode.ZH_UNCLEFU)
             assertEquals(114, vm.audioTracks(2).size)
             assertTrue(vm.audioTracks(2).first().url.contains("quran-audio-zh-r7/quran-zh_unclefu"))
+        }
+        selectEdition("quran_literal_zh")
+        compose.runOnIdle {
+            assertEquals(AudioPlaybackMode.DEVICE, vm.audioMode)
+            vm.selectAudioMode(AudioPlaybackMode.ZH_UNCLEFU)
+            assertEquals(AudioPlaybackMode.DEVICE, vm.audioMode)
+            assertTrue(vm.audioTracks(2).isEmpty())
         }
         selectEdition("quran_ds_en")
         compose.runOnIdle {

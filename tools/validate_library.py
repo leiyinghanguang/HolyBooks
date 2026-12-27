@@ -47,8 +47,8 @@ def validate(root: Path, packaged_only: bool = False) -> None:
     database.deserialize(gzip.decompress(asset.read_bytes()))
     assert database.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
     validate_android(asset.with_suffix(".xz"), database)
-    assert database.execute("PRAGMA user_version").fetchone()[0] == 13
-    assert database.execute("SELECT value FROM meta WHERE key='content_version'").fetchone()[0] == "13"
+    assert database.execute("PRAGMA user_version").fetchone()[0] == 14
+    assert database.execute("SELECT value FROM meta WHERE key='content_version'").fetchone()[0] == "14"
     assert database.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 180
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=1").fetchone()[0] == 66
     assert database.execute("SELECT COUNT(*) FROM books WHERE collection_id=2").fetchone()[0] == 114
@@ -59,7 +59,7 @@ def validate(root: Path, packaged_only: bool = False) -> None:
         "FROM editions ORDER BY id"
     ).fetchall()
     assert [row[1] for row in editions] == [
-        "kjv", "asv", "web", "ylt", "cuv", "quran_ar", "quran_deepseek_zh", "quran_ds_en"
+        "kjv", "asv", "web", "ylt", "cuv", "quran_ar", "quran_deepseek_zh", "quran_ds_en", "quran_literal_zh"
     ]
     assert all(row[3] is None for row in editions), "Every edition must be single-language"
     assert database.execute("SELECT COUNT(*) FROM versions WHERE code='quran_ds_zh'").fetchone()[0] == 0
@@ -78,6 +78,7 @@ def validate(root: Path, packaged_only: bool = False) -> None:
         (6, "quran-arabic-uthmani.txt"),
         (8, "quran-ds-v4-pro-en.txt"),
         (9, "quran-deepseek-flash-2-zh.txt"),
+        (10, "quran-literal-zh.txt"),
     ]:
         source_rows = []
         for line in (root / "texts" / filename).read_text(encoding="utf-8-sig").splitlines():
@@ -209,7 +210,7 @@ def validate(root: Path, packaged_only: bool = False) -> None:
     assert all("一大笔财物" in chinese[key] for key in ((3, 75), (4, 20)))
     print("Chinese r7 text (134 changes in 39 surahs) and archived r2/r3/r4/r5/r6 verified, SHA-256", digest)
 
-    for version_id, query in [(6, '"الله"*'), (9, '"上 帝"'), (8, '"God"*')]:
+    for version_id, query in [(6, '"الله"*'), (10, '"正 直 的 路"'), (9, '"上 帝"'), (8, '"God"*')]:
         count = database.execute(
             "SELECT COUNT(*) FROM verses_fts f CROSS JOIN verses v ON v.id=f.rowid "
             "WHERE v.version_id=? AND f.search_text MATCH ?", (version_id, query)
@@ -326,8 +327,8 @@ def validate(root: Path, packaged_only: bool = False) -> None:
     ).fetchall()
     print("Verse counts:", dict(counts))
     print("Arabic source: 6,236/6,236 verses match; no parentheses or brackets")
-    print("Translations: 12,472/12,472 verses match the source files")
-    print("Database integrity, eight editions, 66 Bible books, 114 surahs: PASS")
+    print("Translations: 18,708/18,708 verses match the source files")
+    print("Database integrity, nine editions, 66 Bible books, 114 surahs: PASS")
 
 
 if __name__ == "__main__":

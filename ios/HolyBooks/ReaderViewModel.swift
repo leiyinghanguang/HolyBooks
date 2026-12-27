@@ -190,7 +190,7 @@ final class ReaderViewModel: ObservableObject {
     func openCurrentVerse(bookId: Int, chapter: Int, verse: Int) {
         guard let library, let book = library.books.first(where: { $0.id == bookId }) else { return }
         if edition?.collection != book.collection {
-            let preferredCode = book.collection == 2 ? "quran_deepseek_zh" : edition?.code ?? "kjv"
+            let preferredCode = book.collection == 2 ? "quran_literal_zh" : edition?.code ?? "kjv"
             guard let target = library.editions.first(where: { $0.code == preferredCode && $0.collection == book.collection })
                     ?? library.editions.first(where: { $0.collection == book.collection }) else { return }
             edition = target

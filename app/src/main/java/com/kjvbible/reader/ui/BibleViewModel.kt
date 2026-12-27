@@ -155,6 +155,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
     fun surahName(book: Book): String {
         val edition = activeEdition
         return when {
+            edition?.code == "quran_literal_zh" -> application.resources.getStringArray(R.array.surah_names_literal_zh)
+                .getOrElse(book.sort - 1) { book.nameZh ?: book.name }
             edition?.code == "quran_ds_en" -> application.resources.getStringArray(R.array.surah_names_english)
                 .getOrElse(book.sort - 1) { book.name }
             edition?.language == "zh" -> application.resources.getStringArray(R.array.surah_names_chinese)
@@ -785,7 +787,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         val book = allBooks.firstOrNull { it.id == bookId } ?: return
         val current = activeEdition
         if (current?.collectionId != book.collectionId) {
-            val preferredCode = if (book.collectionId == 2) "quran_deepseek_zh" else current?.code ?: "kjv"
+            val preferredCode = if (book.collectionId == 2) "quran_literal_zh" else current?.code ?: "kjv"
             val target = editions.firstOrNull { it.code == preferredCode && it.collectionId == book.collectionId }
                 ?: editions.firstOrNull { it.collectionId == book.collectionId }
                 ?: return
@@ -1007,6 +1009,8 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         val source = if (activeEdition?.id != null && activeEdition?.id == edition?.id) books else allBooks
         val book = source.firstOrNull { it.id == bookmark.bookId } ?: return "?"
         val name = when {
+            edition?.code == "quran_literal_zh" -> application.resources.getStringArray(R.array.surah_names_literal_zh)
+                .getOrElse(book.sort - 1) { book.nameZh ?: book.name }
             edition?.code == "quran_ds_en" -> application.resources.getStringArray(R.array.surah_names_english)
                 .getOrElse(book.sort - 1) { book.name }
             edition?.language == "zh" && book.collectionId == 2 -> application.resources

@@ -30,6 +30,7 @@ struct Edition: Identifiable, Hashable {
     var badge: String {
         switch code {
         case "quran_ar": "العربية"
+        case "quran_literal_zh": "中文 · AI 直译初稿"
         case "quran_deepseek_zh": "中文"
         case "quran_ds_en": "English"
         default: shortName
@@ -100,6 +101,23 @@ final class ScriptureLibrary {
     let editions: [Edition]
     let books: [Book]
     let englishSurahNames: [String] = Self.placeholderNames
+    private static let literalSurahNames = [
+        "开端章", "黄牛章", "仪姆兰的家属章", "妇女章", "筵席章", "牲畜章", "高处章", "战利品章",
+        "忏悔章", "约拿章", "呼德章", "约瑟章", "雷霆章", "亚伯拉罕章", "石谷章", "蜜蜂章",
+        "夜行章", "山洞章", "马利亚章", "塔哈章", "众先知章", "朝觐章", "信士章", "光明章",
+        "准则章", "众诗人章", "蚂蚁章", "故事章", "蜘蛛章", "罗马人章", "鲁格曼章", "叩头章",
+        "同盟军章", "赛伯邑章", "创造者章", "雅辛章", "列班者章", "萨德章", "队伍章", "赦宥者章",
+        "详明章", "协商章", "金饰章", "烟雾章", "跪伏章", "沙丘章", "穆罕默德章", "胜利章",
+        "寝室章", "戛弗章", "播种者章", "山岳章", "星宿章", "月亮章", "至仁主章", "大事章",
+        "铁章", "辩诉者章", "放逐章", "受考验的妇人章", "列阵章", "聚礼章", "伪信者章", "相欺章",
+        "离婚章", "禁戒章", "国权章", "笔章", "必成真的事章", "天梯章", "挪亚章", "精灵章",
+        "裹衣者章", "披衣者章", "复活章", "人章", "被派遣者章", "消息章", "拔出者章", "皱眉章",
+        "卷起章", "破裂章", "称量不公章", "绽裂章", "星座章", "夜间来访者章", "至高章", "大灾章",
+        "黎明章", "城章", "太阳章", "黑夜章", "晨光章", "开阔章", "无花果章", "附着物章",
+        "高贵章", "明证章", "地震章", "奔驰者章", "大难章", "竞赛富庶章", "时光章", "诽谤者章",
+        "象章", "古莱什章", "什物章", "多福章", "不信道者章", "援助章", "火焰章", "忠诚章",
+        "曙光章", "世人章",
+    ]
     static let placeholderNames: [String] = [
         "The Opening", "The Cow", "The Family of Imran", "Women", "The Table Spread", "Cattle",
         "The Heights", "The Spoils of War", "Repentance", "Jonah", "Hud", "Joseph", "The Thunder",
@@ -124,7 +142,7 @@ final class ScriptureLibrary {
     ]
 
     private func copyBundledLibraryIfNeeded(to libraryURL: URL) throws {
-        let bundledVersion = 13
+        let bundledVersion = 14
         let installedVersion = UserDefaults.standard.integer(forKey: "libraryVersion")
         let valid = FileManager.default.fileExists(atPath: libraryURL.path) && installedVersion == bundledVersion
         if valid { return }
@@ -172,6 +190,7 @@ final class ScriptureLibrary {
     func books(for edition: Edition) -> [Book] { books.filter { $0.collection == edition.collection } }
 
     func name(of book: Book, edition: Edition) -> String {
+        if edition.code == "quran_literal_zh" { return Self.literalSurahNames[book.sort - 1] }
         if edition.code == "quran_ds_en" { return englishSurahNames[book.sort - 1] }
         if edition.language == "ar" { return book.arabicName ?? book.englishName }
         if edition.language == "zh" { return book.chineseName ?? book.englishName }
