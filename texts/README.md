@@ -21,7 +21,10 @@ VPL 经文行格式：`书卷缩写 章:节 正文`。段落符号 `¶` 和 `[..
 | [quran-arabic-uthmani.txt](quran-arabic-uthmani.txt) | 阿拉伯语 Uthmani 原文，6,236 节 | Tanzil Project v1.1，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)，[tanzil.net](https://tanzil.net)；逐字保留，不添加括号注释 |
 | [quran-deepseek-flash-2-zh.txt](quran-deepseek-flash-2-zh.txt) | DeepSeek Flash 2 中文，6,236 节 | r7 修订 39 章中的 134 节，调整「另立别神」等措辞，9:30 采用「以斯拉」。[查看 r6](history/quran-deepseek-flash-2-zh-r6.txt) · [查看 r5](history/quran-deepseek-flash-2-zh-r5.txt) · [查看 r4](history/quran-deepseek-flash-2-zh-r4.txt) · [查看 r3](history/quran-deepseek-flash-2-zh-r3.txt) · [查看 r2](history/quran-deepseek-flash-2-zh-r2.txt)。来源及再分发许可未注明 |
 | [quran-literal-zh.txt](quran-literal-zh.txt) | 古兰经 · 中文直译稿（r1），6,236 节 | AI 依据 [Tanzil](https://tanzil.net) Uthmani 1.1 阿拉伯语原文，参考原有 DeepSeek Flash 2 中文译本重新翻译。初稿待审校，建议与原文对照阅读。 |
+| [quran-literal-en.txt](quran-literal-en.txt) | Quran · English Literal Draft (r1), 6,236 verses | AI-assisted translation from [Tanzil](https://tanzil.net) Uthmani 1.1, checked against existing texts. Pending independent review. |
 | [quran-ds-v4-pro-en.txt](quran-ds-v4-pro-en.txt) | DS V4 Pro English, 6,236 verses | r2 仅修订 2:61、2:108、20:77 和 38:14。[历史记录](history/)保留四节的 r1 原文。项目所有者提供英文原稿，来源及再分发许可未注明 |
+
+Android 0.8.18 新增独立版本 `quran_literal_en`，与 DS V4 Pro 英文版 r2 并列。新稿从阿拉伯语译为现代英语，参考项目已有译文。名称相同的人物尽量采用英文圣经的常用写法。译义、代词指向及多义词仍需进一步审校。新稿的英文朗读使用设备语音。Aiden、Ryan、Serena 的现有英文录音对应 DS V4 Pro。
 
 Android 0.8.17 新增独立版本 `quran_literal_zh`，与 `quran_deepseek_zh`（DeepSeek Flash 2 中文版 r7）并列。直译稿的中文朗读使用系统文字转语音（TTS），暂无专属录音。Serena 和 Uncle_Fu 的中文录音仍对应 r7。
 
@@ -29,7 +32,7 @@ Android 0.8.17 新增独立版本 `quran_literal_zh`，与 `quran_deepseek_zh`�
 
 阿拉伯语文件使用 `章号|节号|原文`；`##` 是章标题，`#` 是来源或章首太思米说明。第 1 章第 1 节保留在经文中；其他章的太思米按 Tanzil 原始 `bismillah` 属性单独展示，不混入第 1 节；第 9 章不添加太思米。原文没有正文括号，因此没有删除任何阿拉伯语字母或经文内容。
 
-两份中文译文和一份英文译文的文件均使用制表符分隔的 `章号<TAB>节号<TAB>正文`。导入时保留正文中的文字、数字和标点。逐节比对源文件只能确认文字导入是否一致，译义仍需另行审校。
+两份中文译文和两份英文译文的文件均使用制表符分隔的 `章号<TAB>节号<TAB>正文`。导入时保留正文中的文字、数字和标点。逐节比对源文件只能确认文字导入是否一致，译义仍需另行审校。
 
 ### 公开说明
 

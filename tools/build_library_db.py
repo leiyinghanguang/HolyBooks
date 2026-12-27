@@ -400,6 +400,7 @@ def build(src: str, out_dir: str) -> None:
             (8, "quran_ds_en", "en", "latin", "ltr"),
             (9, "quran_deepseek_zh", "zh", "hans", "ltr"),
             (10, "quran_literal_zh", "zh", "hans", "ltr"),
+            (11, "quran_literal_en", "en", "latin", "ltr"),
         ],
     )
 
@@ -471,11 +472,12 @@ def build(src: str, out_dir: str) -> None:
     translations = os.path.join(os.path.dirname(__file__), "..", "texts")
     chinese = load_quran_translation(translations, "quran-deepseek-flash-2-zh.txt")
     literal_zh = load_quran_translation(translations, "quran-literal-zh.txt")
+    literal_en = load_quran_translation(translations, "quran-literal-en.txt")
     english = load_quran_translation(translations, "quran-ds-v4-pro-en.txt")
     reference = {(sura, ayah) for sura, ayah, _ in ayahs}
-    if any(reference != {(s, a) for s, a, _ in rows} for rows in (chinese, english, literal_zh)):
+    if any(reference != {(s, a) for s, a, _ in rows} for rows in (chinese, english, literal_zh, literal_en)):
         raise ValueError("Supplied translations must have exactly the same verse coordinates as the Arabic source")
-    for version_id, rows, language in ((9, chinese, "zh"), (8, english, "en"), (10, literal_zh, "zh")):
+    for version_id, rows, language in ((9, chinese, "zh"), (8, english, "en"), (10, literal_zh, "zh"), (11, literal_en, "en")):
         for sura, aya, text in rows:
             cur.execute(
                 "INSERT INTO verses (id, version_id, book_id, chapter, verse, text, para, search_text) "
@@ -490,6 +492,7 @@ def build(src: str, out_dir: str) -> None:
     counts[9] = len(chinese)
     counts[8] = len(english)
     counts[10] = len(literal_zh)
+    counts[11] = len(literal_en)
 
     revision_metadata = load_revision_metadata()
     current_revisions = revision_metadata["current"]
@@ -555,10 +558,11 @@ def build(src: str, out_dir: str) -> None:
             (6, "quran_ar", 2, "القرآن الكريم", "العربية", "", "ar", 6, None, 6),
             (9, "quran_literal_zh", 2, "古兰经 · 中文直译稿", "直译稿", "", "zh", 10, None, 7),
             (7, "quran_deepseek_zh", 2, "古兰经 · DeepSeek Flash 2", "中文", "", "zh", 9, None, 8),
-            (8, "quran_ds_en", 2, "Quran · DS V4 Pro", "English", "", "en", 8, None, 9),
+            (10, "quran_literal_en", 2, "Quran · English Literal Draft", "Literal EN", "", "en", 11, None, 9),
+            (8, "quran_ds_en", 2, "Quran · DS V4 Pro", "English", "", "en", 8, None, 10),
         ],
     )
-    for edition_id in range(1, 10):
+    for (edition_id,) in cur.execute("SELECT id FROM editions ORDER BY id").fetchall():
         code = cur.execute("SELECT code FROM editions WHERE id=?", (edition_id,)).fetchone()[0]
         meta = current_revisions[code]
         cur.execute(
@@ -569,10 +573,11 @@ def build(src: str, out_dir: str) -> None:
     cur.executemany(
         "INSERT INTO meta (key, value) VALUES (?,?)",
         [
-            ("content_version", "14"),
-            ("built_from", "eBible.org · Tanzil Project · quran-literal-zh.txt · quran-deepseek-flash-2-zh.txt · quran-ds-v4-pro-en.txt"),
+            ("content_version", "15"),
+            ("built_from", "eBible.org · Tanzil Project · quran-literal-zh.txt · quran-literal-en.txt · quran-deepseek-flash-2-zh.txt · quran-ds-v4-pro-en.txt"),
             ("quran_arabic", "Tanzil Quran Text (Uthmani) v1.1, CC BY 3.0, verbatim"),
             ("quran_literal_zh", "quran-literal-zh.txt, Chinese literal draft r1"),
+            ("quran_literal_en", "quran-literal-en.txt, English literal draft r1"),
             ("quran_chinese", "quran-deepseek-flash-2-zh.txt, Chinese revision r7"),
             ("quran_english", "quran-ds-v4-pro-en.txt, English revision r2"),
         ],
@@ -580,7 +585,7 @@ def build(src: str, out_dir: str) -> None:
 
     db.commit()
     cur.execute("INSERT INTO verses_fts (verses_fts) VALUES ('rebuild')")
-    cur.execute("PRAGMA user_version = 14")
+    cur.execute("PRAGMA user_version = 15")
     db.commit()
     cur.execute("VACUUM")
     db.commit()

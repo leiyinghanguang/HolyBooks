@@ -35,6 +35,7 @@ internal fun EditionBinding(edition: Edition, modifier: Modifier) {
         "cuv" -> Color(0xFF974729)
         "quran_literal_zh" -> Color(0xFF71405C)
         "quran_deepseek_zh" -> Color(0xFF28506E)
+        "quran_literal_en" -> Color(0xFF284E70)
         "quran_ds_en" -> Color(0xFF28503B)
         else -> if (edition.isQuran) Color(0xFF0C5354) else Color(0xFF752337)
     }

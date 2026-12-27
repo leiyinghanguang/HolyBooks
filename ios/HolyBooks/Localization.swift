@@ -30,7 +30,7 @@ enum LocaleStrings {
             "no_bookmarks": "还没有书签。阅读时点击经文即可收藏。", "listen_chapter": "朗读本章", "listen_verse": "朗读本节",
             "previous_chapter": "上一章", "next_chapter": "下一章", "bookmark": "书签", "remove_bookmark": "取消书签",
             "note": "笔记", "copy": "复制", "share": "分享", "save": "保存", "cancel": "取消", "close": "关闭",
-            "verses": "节", "about": "关于", "about_text": "阿拉伯语古兰经原文逐字取自 Tanzil Project（Uthmani v1.1，CC BY 3.0）。中文直译稿由 AI 依据阿拉伯文、参考旧译重译，尚待审校。DeepSeek Flash 2 中文和 DS V4 Pro 英文仍可独立选用。朗读使用设备系统语音，经文、书签和笔记均离线保存在设备上。",
+            "verses": "节", "about": "关于", "about_text": "阿拉伯语古兰经原文逐字取自 Tanzil Project（Uthmani v1.1，CC BY 3.0）。中英文直译稿由 AI 依据阿拉伯文、参考旧译重译，尚待审校。DeepSeek Flash 2 中文和 DS V4 Pro 英文仍可独立选用。朗读使用设备系统语音，经文、书签和笔记均离线保存在设备上。",
             "search_progress": "已显示 %d 条，共 %d 条", "load_more": "加载更多",
             "search_progress_counting": "已显示 %d 条，正在统计总数…",
             "delete_note": "删除笔记", "delete_note_confirm": "确定删除这条笔记吗？书签和保存的经文会保留。",

@@ -29,6 +29,7 @@ data class Edition(
         "quran_ar" -> "العربية"
         "quran_literal_zh" -> "中文 · AI 直译初稿"
         "quran_deepseek_zh" -> "中文"
+        "quran_literal_en" -> "English · AI literal draft"
         "quran_ds_en" -> "English"
         else -> shortName
     }

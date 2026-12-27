@@ -157,7 +157,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         return when {
             edition?.code == "quran_literal_zh" -> application.resources.getStringArray(R.array.surah_names_literal_zh)
                 .getOrElse(book.sort - 1) { book.nameZh ?: book.name }
-            edition?.code == "quran_ds_en" -> application.resources.getStringArray(R.array.surah_names_english)
+            edition?.code == "quran_ds_en" || edition?.code == "quran_literal_en" -> application.resources.getStringArray(R.array.surah_names_english)
                 .getOrElse(book.sort - 1) { book.name }
             edition?.language == "zh" -> application.resources.getStringArray(R.array.surah_names_chinese)
                 .getOrElse(book.sort - 1) { book.nameZh ?: book.name }
@@ -1011,7 +1011,7 @@ class BibleViewModel(app: Application) : AndroidViewModel(app) {
         val name = when {
             edition?.code == "quran_literal_zh" -> application.resources.getStringArray(R.array.surah_names_literal_zh)
                 .getOrElse(book.sort - 1) { book.nameZh ?: book.name }
-            edition?.code == "quran_ds_en" -> application.resources.getStringArray(R.array.surah_names_english)
+            edition?.code == "quran_ds_en" || edition?.code == "quran_literal_en" -> application.resources.getStringArray(R.array.surah_names_english)
                 .getOrElse(book.sort - 1) { book.name }
             edition?.language == "zh" && book.collectionId == 2 -> application.resources
                 .getStringArray(R.array.surah_names_chinese).getOrElse(book.sort - 1) { book.nameZh ?: book.name }

@@ -32,6 +32,7 @@ struct Edition: Identifiable, Hashable {
         case "quran_ar": "العربية"
         case "quran_literal_zh": "中文 · AI 直译初稿"
         case "quran_deepseek_zh": "中文"
+        case "quran_literal_en": "English · AI literal draft"
         case "quran_ds_en": "English"
         default: shortName
         }
@@ -142,7 +143,7 @@ final class ScriptureLibrary {
     ]
 
     private func copyBundledLibraryIfNeeded(to libraryURL: URL) throws {
-        let bundledVersion = 14
+        let bundledVersion = 15
         let installedVersion = UserDefaults.standard.integer(forKey: "libraryVersion")
         let valid = FileManager.default.fileExists(atPath: libraryURL.path) && installedVersion == bundledVersion
         if valid { return }
@@ -191,7 +192,7 @@ final class ScriptureLibrary {
 
     func name(of book: Book, edition: Edition) -> String {
         if edition.code == "quran_literal_zh" { return Self.literalSurahNames[book.sort - 1] }
-        if edition.code == "quran_ds_en" { return englishSurahNames[book.sort - 1] }
+        if edition.code == "quran_ds_en" || edition.code == "quran_literal_en" { return englishSurahNames[book.sort - 1] }
         if edition.language == "ar" { return book.arabicName ?? book.englishName }
         if edition.language == "zh" { return book.chineseName ?? book.englishName }
         return book.englishName

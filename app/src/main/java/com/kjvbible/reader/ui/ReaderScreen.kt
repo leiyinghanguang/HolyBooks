@@ -1200,7 +1200,7 @@ internal fun AudioModeDialog(
         "web" -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.WEB, AudioPlaybackMode.DEVICE)
         "asv" -> listOf(AudioPlaybackMode.ASV, AudioPlaybackMode.DEVICE)
         "ylt" -> listOf(AudioPlaybackMode.YLT, AudioPlaybackMode.DEVICE)
-        "quran_ar", "quran_literal_zh", "quran_deepseek_zh", "quran_ds_en" ->
+        "quran_ar", "quran_literal_zh", "quran_deepseek_zh", "quran_literal_en", "quran_ds_en" ->
             translatedVoices.filter { it in voices }.map { AudioPlaybackMode.fromId(it.key) } +
                 listOf(AudioPlaybackMode.GHAMDI, AudioPlaybackMode.DEVICE)
         else -> listOf(AudioPlaybackMode.AUTO, AudioPlaybackMode.DEVICE)

@@ -2,9 +2,9 @@
 
 **[English README](README.en.md)** · [经典经文文本](texts/) · [Android APK 下载](https://github.com/leiyinghanguang/HolyBooks/releases/latest)
 
-纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 4 个古兰经独立版本**。经文、搜索、书签和离线 TTS 完全离线。五种内置圣经译本均可选 GitHub 在线章节音频，古兰经可选 MP3Quran 的 Saad Al-Ghamdi 阿拉伯语诵读。无广告、无统计、无账号。
+纯 Kotlin + Jetpack Compose 的 Android 经文阅读器。**5 个圣经版本 + 5 个古兰经独立版本**。经文、搜索、书签和离线 TTS 完全离线。五种内置圣经译本均可选 GitHub 在线章节音频，古兰经可选 MP3Quran 的 Saad Al-Ghamdi 阿拉伯语诵读。无广告、无统计、无账号。
 
-**Android 0.8.17 新增「古兰经 · 中文直译稿」**。在版本选择页可直接打开初稿，也可在阅读时选择阿拉伯语原文或原有中文译本进行对照。原有八个版本与配音保持不变。
+**Android 0.8.18 新增「Quran · English Literal Draft」**。在古兰经版本列表中选择英文直译稿后，可与阿拉伯语原文、中文直译稿或 DS V4 Pro 英文版逐节对照。各版本单独记录书签、笔记和阅读位置。
 
 [安卓使用指南](docs/reading-listening.md)涵盖可关闭的对照阅读、听经进度、离线录音、阅读计划、研读、经文图片及备份。调试版可与正式版并存，两者数据独立。
 
@@ -25,11 +25,12 @@
 - **阿拉伯语 Uthmani 原文**：Tanzil v1.1，114 章 / 6,236 节。逐字保留，无括号注释；不再默认附带马坚中文译本。
 - **DeepSeek Flash 2 中文**：114 章，共 6,236 节。中文修订版 r7 调整了 39 章中的 134 节，包括「另立别神」的相关表述和 9:30 的人名「以斯拉」。详见[译文](texts/quran-deepseek-flash-2-zh.txt)及[旧版](texts/history/quran-deepseek-flash-2-zh-r6.txt)。
 - **[古兰经 · 中文直译稿](texts/quran-literal-zh.txt)**（`quran_literal_zh`，r1）共 114 章、6,236 节。AI 以 Tanzil Uthmani 1.1 阿拉伯语原文为底本，参考原有中文译本重新翻译。**这是待审校的初稿**，请对照原文阅读。中文朗读使用系统文字转语音（TTS），暂无专属录音。
+- **[古兰经 · 英文直译稿](texts/quran-literal-en.txt)**（`quran_literal_en`，r1）共 114 章、6,236 节。依据 Tanzil Uthmani 1.1 阿拉伯文重新翻译，共有的人名尽量沿用英文圣经的常用拼写。AI 初稿仍待审校，建议与原文对读。英文朗读使用设备语音，暂无专属录音。
 - **DS V4 Pro English**：114 章，共 6,236 节。[英文修订版 r2](texts/quran-ds-v4-pro-en.txt) 仅调整 2:61、2:108、20:77 和 38:14。这四节的英文录音已更新。若已下载旧录音，请删除并重新下载第 2、20、38 章的对应音色。
 
-四个古兰经版本均可独立阅读、检索、收藏和朗读。对照阅读可随时开关。
+五个古兰经版本均可独立阅读、检索、收藏和朗读。对照阅读可随时开关。
 
-**[在 GitHub 直接查看经典经文文本](texts/)**，包括 KJV、ASV、WEB、YLT、和合本及四种古兰经文本。格式、来源和权利说明见 **[texts/README.md](texts/README.md)**。
+**[在 GitHub 直接查看经典经文文本](texts/)**，包括 KJV、ASV、WEB、YLT、和合本及五种古兰经文本。格式、来源和权利说明见 **[texts/README.md](texts/README.md)**。
 
 **[下载已签名的 Android APK](https://github.com/leiyinghanguang/HolyBooks/releases/latest)**（Android 8.0+）。
 
@@ -39,7 +40,7 @@
 - 支持英文、中文逐字及阿拉伯语全文检索。阿拉伯语检索忽略变音符号与 alef 变体。打开经文再返回，可从原来的位置继续浏览搜索结果。
 - **设备离线朗读**：整章连续朗读、单节朗读、暂停／继续、停止
 - **圣经朗读**　五个内置译本都能按节高亮。[ASV 的 Aiden 和 YLT 的 Ryan](https://github.com/leiyinghanguang/bibletext-audio/releases/tag/asv-aiden-ylt-ryan-v1)使用 Qwen3-TTS 合成，也可切换到设备朗读。
-- **古兰经朗读**　三个译本默认使用设备朗读，也可选择阿拉伯语诵读。DeepSeek Flash 2 中文版另有 Serena、Uncle_Fu，DS V4 Pro 英文版另有 Aiden、Ryan、Serena。五套[译文配音](https://github.com/leiyinghanguang/quran-audio)的逐节时间表已内置，每套覆盖 114 章、6,236 节。
+- **古兰经朗读**　四个译本默认使用设备朗读，也可选择阿拉伯语诵读。DeepSeek Flash 2 中文版另有 Serena、Uncle_Fu，DS V4 Pro 英文版另有 Aiden、Ryan、Serena。五套[译文配音](https://github.com/leiyinghanguang/quran-audio)的逐节时间表已内置，每套覆盖 114 章、6,236 节。
 - 书签、纯文本笔记、字号及正文字体调节、日间／夜间主题；首页「阅读设置」可持久保存选择
 - 内置思源宋体、思源黑体、霞鹜文楷阅读裁剪版，中文不再依赖不同手机对系统字体族的实现
 - 点击「管理版本」可在原列表编辑。版本名称、语言标记和当前版本的微光保持原位，右侧图标显示可见、隐藏或锁定状态
@@ -90,7 +91,7 @@ $env:ANDROID_HOME = "C:\path\to\Android\Sdk"
 # 产物：app\build\outputs\apk\debug\app-debug.apk
 ```
 
-当前版本为 `0.8.17`（`versionCode = 70`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
+当前版本为 `0.8.18`（`versionCode = 71`），使用 `compileSdk = 36`、`targetSdk = 36`、`minSdk = 26`（Android 8.0+）。
 
 ### Release 出包签名
 
@@ -127,7 +128,7 @@ app/src/main/
     tts/OnlineChapterSpeaker.kt      在线章节流式播放、逐节进度与失败回调
     ui/PickerLocale.kt               版本选择页的手机系统语言匹配
     ui/BibleViewModel.kt             版本、导航、阅读、搜索、朗读状态
-    ui/EditionPickerScreen.kt        九个内置版本的选择
+    ui/EditionPickerScreen.kt        十个内置版本的选择
     ui/HomeScreen.kt                 阅读／搜索／书签
     ui/ChaptersScreen.kt
     ui/ReaderScreen.kt
@@ -135,9 +136,9 @@ app/src/main/
     ui/BookmarksTab.kt
     ui/Common.kt
     ui/theme/Theme.kt
-texts/                              可直接在 GitHub 阅读／下载的九个文本
+texts/                              可直接在 GitHub 阅读／下载的十个文本
 tools/build_library_db.py           从原始文本重建离线数据库
-tools/validate_library.py           逐节核对阿拉伯语原文和三份译文与源文件是否一致
+tools/validate_library.py           逐节核对阿拉伯语原文和四份译文与源文件是否一致
 tools/build_cuv_audio_manifest.py    生成并完整核对和合本三个音源清单
 tools/build_kjv_audio_manifest.py    生成并逐章核对 KJV URL 和逐节时间
 tools/prepare_kjv_music_audio.py     下载并逐章核验 KJV 轻音乐 ZIP
@@ -169,14 +170,14 @@ python tools/validate_library.py .
 构建器验证 66 卷 / 1,189 章圣经、古兰经 114 章、每版 6,236 节、节号一一对应、阿拉伯语正文无括号，并生成可阅读的阿拉伯语文本。验证脚本还会：
 
 - 对 6,236 节阿拉伯语与 Tanzil XML 逐字比对；
-- 将两个中文译本和一个英文译本共 18,708 节与各自的源文件逐节比对。此项检查只核对导入内容，译义仍需人工审校。
-- 检查九个内置版本、永久停用的内部版本号 7、历史译本指纹和修订元数据；
+- 将两个中文译本和两个英文译本共 24,944 节与各自的源文件逐节比对。此项检查只核对导入内容，译义仍需人工审校。
+- 检查十个内置版本、永久停用的内部版本号 7、历史译本指纹和修订元数据；
 - 验证三种语言的全文检索索引，并将每页 50 条的翻页结果与完整排序结果逐项比对；
 - 检查 SQLite 完整性。
 
 重建经文库需要 Python 3.11 或以上版本，构建器会同时生成 gzip 和 XZ 两份文件。没有 `.sources/` 时可以运行 `python tools/validate_library.py . --packaged-only`，逐行比对两份库并校验重建后的搜索结果。
 
-如果经文内容改变，请同步修改构建器的 `user_version` 和 `content_version`、Android 的 `LibraryInstaller.VERSION` 和 iOS 的 `bundledVersion`，以便已安装用户获取更新。经文库保存稳定的译本标识、修订号、修订日期和说明。内部版本号 7 只属于已停用的 `quran_ds_zh`，不再复用。DeepSeek Flash 2 中文版使用内部版本号 9，中文直译稿使用 10。`texts/history/` 只用于核对历史指纹，不增加可选译本。
+如果经文内容改变，请同步修改构建器的 `user_version` 和 `content_version`、Android 的 `LibraryInstaller.VERSION` 和 iOS 的 `bundledVersion`，以便已安装用户获取更新。经文库保存稳定的译本标识、修订号、修订日期和说明。内部版本号 7 只属于已停用的 `quran_ds_zh`，不再复用。DeepSeek Flash 2 中文版使用内部版本号 9，中文直译稿使用 10，英文直译稿使用 11。`texts/history/` 只用于核对历史指纹，不增加可选译本。
 
 用户数据库独立迁移：书签收藏状态、笔记和保存时经文快照分别保留。Android 的 `SQLiteOpenHelper` 与 iOS 的 `BEGIN IMMEDIATE` 事务在失败时回滚；重复启动不会再次写入。旧的数字译本 7 会按当前文本、历史指纹和保存时间核实来源，不能核实时显示“历史译本 · 来源待确认”。旧库不会被清空、卸载或重建。
 
@@ -188,6 +189,7 @@ python tools/validate_library.py .
 | 和合本 1919（简体，eBible `cmn-cu89s`） | eBible 标注公有领域 |
 | 古兰经阿拉伯语（Tanzil Uthmani v1.1） | CC BY 3.0；逐字复制、须署名并链接 tanzil.net |
 | DeepSeek Flash 2 中文 / DS V4 Pro English | 项目所有者提供，来源及公开再分发许可未注明，见 `texts/README.md` |
+| Quran · English Literal Draft（r1） | 基于 Tanzil Uthmani 1.1 的英文直译稿，AI 翻译，待审校。参见 [文本说明](texts/README.md) |
 | 古兰经 · 中文直译稿（r1） | AI 依据 Tanzil Uthmani 1.1 阿拉伯语原文并参考旧中文译本重译，待审校。来源说明见 [texts/README.md](texts/README.md) |
 
 经文内容的许可与应用代码相互独立。上架或公开传播前，请逐一核实各译本的来源和授权。

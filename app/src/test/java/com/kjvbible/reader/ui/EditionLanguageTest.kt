@@ -431,6 +431,14 @@ class EditionLanguageTest {
     }
 
     @Test
+    fun englishLiteralDraftHasSeparateEnglishTitleAndChapterList() {
+        selectEdition("quran_literal_en")
+        compose.onNodeWithText("Quran · English Literal Draft").assertExists()
+        compose.onNodeWithText("The Opening").assertExists()
+        compose.onNodeWithText("Quran · DS V4 Pro English").assertDoesNotExist()
+    }
+
+    @Test
     fun chineseQuranHasNoArabicChapterSubtitle() {
         selectEdition("quran_deepseek_zh")
         compose.onAllNodesWithText("阅读").assertCountEquals(1)
@@ -832,6 +840,13 @@ class EditionLanguageTest {
         compose.runOnIdle {
             assertEquals(AudioPlaybackMode.DEVICE, vm.audioMode)
             vm.selectAudioMode(AudioPlaybackMode.ZH_UNCLEFU)
+            assertEquals(AudioPlaybackMode.DEVICE, vm.audioMode)
+            assertTrue(vm.audioTracks(2).isEmpty())
+        }
+        selectEdition("quran_literal_en")
+        compose.runOnIdle {
+            assertEquals(AudioPlaybackMode.DEVICE, vm.audioMode)
+            vm.selectAudioMode(AudioPlaybackMode.EN_RYAN)
             assertEquals(AudioPlaybackMode.DEVICE, vm.audioMode)
             assertTrue(vm.audioTracks(2).isEmpty())
         }

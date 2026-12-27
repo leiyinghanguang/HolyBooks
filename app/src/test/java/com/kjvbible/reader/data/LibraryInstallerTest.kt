@@ -38,10 +38,10 @@ class LibraryInstallerTest {
         val repo = BibleRepository(app) { steps.add(it) }
         try {
             val editions = repo.editions().associateBy { it.code }
-            assertEquals(9, editions.size)
+            assertEquals(10, editions.size)
             assertEquals((0..100).map { LibrarySetup.Unpacking(it) } + LibrarySetup.Indexing, steps)
             assertFalse(staging.exists())
-            assertEquals(14, prefs.getInt("content_version", 0))
+            assertEquals(15, prefs.getInt("content_version", 0))
             // Exact counts from the previous full version 9 library.
             for ((code, word, expected) in listOf(
                 Triple("kjv", "love", 281),
@@ -67,7 +67,7 @@ class LibraryInstallerTest {
             db.version = 9
             db.execSQL("UPDATE verses SET text='他以真理把经典降示给你，证实它之前的；并降示了讨拉特和引支勒' WHERE version_id=9 AND book_id=1003 AND verse=3")
         }
-        prefs.edit().putInt("content_version", 14).commit()
+        prefs.edit().putInt("content_version", 15).commit()
         val repo = BibleRepository(app) { error("Unexpected unpack before upgrade") }
         try {
             val edition = repo.editions().first { it.code == "kjv" }
@@ -114,7 +114,7 @@ class LibraryInstallerTest {
             db.execSQL("UPDATE verses SET text=? WHERE version_id=8 AND book_id=1020 AND verse=77", arrayOf(old))
         }
         // Keep the old file open while seeding a real bookmark, then trigger the upgrade.
-        prefs.edit().putInt("content_version", 14).commit()
+        prefs.edit().putInt("content_version", 15).commit()
         val previous = BibleRepository(app) { error("Unexpected install before upgrade") }
         try {
             val en = previous.editions().first { it.code == "quran_ds_en" }
@@ -163,7 +163,7 @@ class LibraryInstallerTest {
             db.execSQL("UPDATE verses SET text=? WHERE version_id=9 AND book_id=1004 AND verse=172", arrayOf(old))
             db.execSQL("UPDATE verses SET text=? WHERE version_id=9 AND book_id=1005 AND verse=117", arrayOf(oldFive))
         }
-        prefs.edit().putInt("content_version", 14).commit()
+        prefs.edit().putInt("content_version", 15).commit()
         val previous = BibleRepository(app) { error("Unexpected install before upgrade") }
         try {
             val zh = previous.editions().first { it.code == "quran_deepseek_zh" }
@@ -211,7 +211,7 @@ class LibraryInstallerTest {
             db.execSQL("UPDATE editions SET content_revision='r6' WHERE code='quran_deepseek_zh'")
             db.execSQL("UPDATE verses SET text=? WHERE version_id=9 AND book_id=1009 AND verse=30", arrayOf(old))
         }
-        prefs.edit().putInt("content_version", 14).commit()
+        prefs.edit().putInt("content_version", 15).commit()
         val previous = BibleRepository(app) { error("Unexpected install before upgrade") }
         try {
             val zh = previous.editions().first { it.code == "quran_deepseek_zh" }
@@ -250,12 +250,15 @@ class LibraryInstallerTest {
         }
         android.database.sqlite.SQLiteDatabase.openDatabase(library.path, null, 0).use { db ->
             db.version = 13
+            db.execSQL("DELETE FROM editions WHERE code='quran_literal_en'")
+            db.execSQL("DELETE FROM verses WHERE version_id=11")
+            db.execSQL("DELETE FROM versions WHERE id=11")
             db.execSQL("DELETE FROM editions WHERE code='quran_literal_zh'")
             db.execSQL("DELETE FROM verses WHERE version_id=10")
             db.execSQL("DELETE FROM versions WHERE id=10")
         }
         // Defer replacement until the original Chinese entry is saved in user.db.
-        prefs.edit().putInt("content_version", 14).commit()
+        prefs.edit().putInt("content_version", 15).commit()
         val previous = BibleRepository(app) { error("Unexpected install before upgrade") }
         val old = "求你引导我们走上正道"
         try {
@@ -273,8 +276,8 @@ class LibraryInstallerTest {
             val editions = next.editions()
             val zh = editions.single { it.code == "quran_deepseek_zh" }
             val literal = editions.single { it.code == "quran_literal_zh" }
-            assertEquals(14, prefs.getInt("content_version", 0))
-            assertEquals(listOf(6, 9, 7, 8), editions.filter { it.isQuran }.map { it.id })
+            assertEquals(15, prefs.getInt("content_version", 0))
+            assertEquals(listOf(6, 9, 7, 10, 8), editions.filter { it.isQuran }.map { it.id })
             assertEquals(9, zh.primaryVersionId)
             assertEquals(10, literal.primaryVersionId)
             assertEquals("r1", literal.contentRevision)
@@ -302,6 +305,64 @@ class LibraryInstallerTest {
     }
 
     @Test
+    fun upgradeFromFourteenAddsIndependentEnglishDraftAndKeepsR2Notes() = runBlocking {
+        GZIPInputStream(File("src/main/assets/library.db.bin").inputStream().buffered()).use { input ->
+            library.outputStream().use { output -> input.copyTo(output) }
+        }
+        android.database.sqlite.SQLiteDatabase.openDatabase(library.path, null, 0).use { db ->
+            db.version = 14
+            db.execSQL("DELETE FROM editions WHERE code='quran_literal_en'")
+            db.execSQL("DELETE FROM verses WHERE version_id=11")
+            db.execSQL("DELETE FROM versions WHERE id=11")
+        }
+        // Defer replacement until the original English entry is saved in user.db.
+        prefs.edit().putInt("content_version", 15).commit()
+        val previous = BibleRepository(app) { error("Unexpected install before upgrade") }
+        val old = "Guide us to the straight path"
+        try {
+            val en = previous.editions().single { it.code == "quran_ds_en" }
+            assertEquals(old, previous.chapter(en.primaryVersionId, 1001, 1).single { it.verse == 6 }.text)
+            previous.setBookmarked(en, 1001, 1, 6, old, null, true)
+            previous.saveNote(en, 1001, 1, 6, old, null, "English note")
+            previous.saveLastRead(en.code, 1001, 1, 6)
+        } finally {
+            previous.close()
+        }
+        prefs.edit().putInt("content_version", 14).commit()
+        val next = BibleRepository(app)
+        try {
+            val editions = next.editions()
+            val en = editions.single { it.code == "quran_ds_en" }
+            val literal = editions.single { it.code == "quran_literal_en" }
+            assertEquals(15, prefs.getInt("content_version", 0))
+            assertEquals(listOf(6, 9, 7, 10, 8), editions.filter { it.isQuran }.map { it.id })
+            assertEquals(8, en.primaryVersionId)
+            assertEquals(11, literal.primaryVersionId)
+            assertEquals("r1", literal.contentRevision)
+            assertEquals("en", literal.language)
+            assertEquals("Quran · English Literal Draft", literal.displayName)
+            val text = next.chapter(literal.primaryVersionId, 1001, 1).single { it.verse == 6 }.text
+            assertEquals("Guide us along the straight path,", text)
+            assertEquals(1, next.searchCount(literal.primaryVersionId, "along", 1001, 1))
+            assertEquals(0, next.searchCount(en.primaryVersionId, "along", 1001, 1))
+            assertEquals(LastRead(1001, 1, 6), next.lastRead(en))
+            assertTrue(next.bookmarkIds(literal.code, 1001, 1).isEmpty())
+            next.setBookmarked(literal, 1001, 1, 6, text, null, true)
+            next.saveNote(literal, 1001, 1, 6, text, null, "Draft note")
+            val saved = next.bookmarks()
+            assertEquals(2, saved.size)
+            assertTrue(saved.all { it.bookmarked && it.text == it.currentText })
+            val original = saved.single { it.editionCode == en.code }
+            assertEquals("r2", original.contentRevision)
+            assertEquals(old, original.text)
+            assertEquals("English note", original.note)
+            assertEquals("Draft note", saved.single { it.editionCode == literal.code }.note)
+        } finally {
+            next.close()
+        }
+    }
+
+    @Test
     fun interruptedInstallKeepsPreviousFileAndNextAttemptCanRecover() {
         library.writeText("prior content")
         prefs.edit().putInt("content_version", 6).commit()
@@ -316,9 +377,9 @@ class LibraryInstallerTest {
         assertEquals(6, prefs.getInt("content_version", 0))
         assertEquals("prior content", library.readText())
         LibraryInstaller.open(app, prefs) {}.use { db ->
-            assertEquals(14, db.version)
+            assertEquals(15, db.version)
             assertTrue(db.isReadOnly)
         }
-        assertEquals(14, prefs.getInt("content_version", 0))
+        assertEquals(15, prefs.getInt("content_version", 0))
     }
 }
